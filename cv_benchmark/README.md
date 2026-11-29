@@ -1,4 +1,4 @@
-# Benchmark d'extraction de CV : lib classique vs OCR vs Docling
+# Benchmark d'extraction de CV : par moteur et par condition d'entrée
 
 ## Installation
 
@@ -59,11 +59,18 @@ les modèles.
 python 01_generate_data.py --n 30        # vérité terrain JSON
 python 02_generate_pdfs.py               # PDF natifs (1 par CV x template)
 python 03_make_scans.py --ratio 0.4      # faux scans (échantillonnage par template)
+
+# Par moteur
 python 04_evaluate.py --family classic   # -> results/results_classic.csv
 python 04_evaluate.py --family ocr       # -> results/results_ocr.csv
 python 04_evaluate.py --family layout    # -> results/results_layout.csv
 python 05_report.py classic              # tableaux -> results/report_classic.md
 python 05_report.py all                  # comparaison de toutes les familles
+
+# Par condition d'entrée (réutilise les caches ci-dessus)
+python 04_evaluate.py --family digital --use-cache   # -> results/results_digital.csv
+python 04_evaluate.py --family scan --use-cache      # -> results/results_scan.csv
+python 06_decision_table.py             # -> results/decision_table.md (+ .csv)
 ```
 
 Test rapide : `python 04_evaluate.py --family classic --limit 5 --approaches pdfplumber`.
@@ -75,8 +82,15 @@ Les textes extraits sont écrits dans `results/extracted/<famille>/<approche>/<p
 avec `times.json` pour les durées et un fichier `.err` en cas d'échec.
 
 - `--use-cache` réutilise les textes existants (et donc aussi les erreurs passées).
+- `--use-cache` réutilise aussi le cache d'une **autre famille** pour la même approche :
+  `digital` reprend `pymupdf`/`pdfplumber` de `classic`, `scan` reprend les trois moteurs
+  OCR de `ocr` et `docling_rapidocr` de `layout`. Seul ce qui n'existe nulle part est
+  recalculé (Docling sans OCR pour `digital`, Docling+RapidOCR si `layout` ne l'a pas
+  encore produit). Les fichiers sont copiés dans le cache de la famille courante, et la
+  console indique `(cache <famille>)` pour chaque reprise.
 - Le cache ne dépend pas de la configuration de l'extracteur : supprimer le dossier de
-  l'approche (ou relancer sans `--use-cache`) après avoir modifié un extracteur.
+  l'approche (ou relancer sans `--use-cache`) après avoir modifié un extracteur. Une
+  reprise inter-familles hérite de la même limite.
 
 ## Données et scans
 
@@ -87,7 +101,12 @@ avec `times.json` pour les durées et un fichier `.err` en cas d'échec.
   comme les PDF natifs.
 - `--clean` supprime les scans existants avant de régénérer (utile quand le tirage change).
 
-## Famille `layout` (Docling)
+## Familles par moteur (`classic`, `ocr`, `layout`)
+
+Ces familles répondent à « quel moteur est le meilleur ». Elles restent la matière
+première : les familles par condition d'entrée s'appuient sur leurs caches.
+
+### `layout` (Docling)
 
 Elle évalue **tous** les PDF (natifs + scans) avec cinq approches : `docling_easyocr`,
 `docling_tesseract`, `docling_rapidocr`, plus `best_classic` (pdfplumber) et `best_ocr`
@@ -102,6 +121,80 @@ français, ce qui fausse la comparaison avec les autres pipelines.
 Docling est lent sur CPU (heures pour 126 PDF × 3 moteurs) : lancer en arrière-plan et
 reprendre avec `--use-cache` en cas d'interruption.
 
+## Familles par condition d'entrée (`digital`, `scan`)
+
+Ces familles répondent à « quel outil pour **ce** document ? » et non « quel moteur
+gagne en moyenne ». Une cellule = (type d'entrée × mise en page) :
+
+| type d'entrée | `kind` des PDF        | mise en page                  |
+|:--------------|:----------------------|:------------------------------|
+| `digital`     | `native` (couche texte) | `one_column`, `sidebar`, `table` |
+| `scan_light`  | `scan_light`          | `one_column`, `sidebar`, `table` |
+| `scan_heavy`  | `scan_heavy`          | `one_column`, `sidebar`, `table` |
+
+| famille   | candidats                                                          | PDF évalués |
+|:----------|:-------------------------------------------------------------------|:------------|
+| `digital` | `pymupdf`, `pdfplumber`, `docling_no_ocr`                          | 90 natifs   |
+| `scan`    | `tesseract`, `rapidocr`, `easyocr`, `docling_rapidocr`             | 36 scans    |
+
+`docling_no_ocr` est Docling avec `do_ocr = False` : il reconstruit l'ordre de lecture
+et les tableaux à partir de la couche texte, sans OCR. Les deux familles réutilisent les
+extractions déjà faites par `classic`/`ocr`/`layout` (voir « Cache ») : elles ne coûtent
+que ce qui manque, soit Docling sans OCR sur 90 natifs et Docling+RapidOCR sur 36 scans.
+
+## Table de décision (étape 6)
+
+`06_decision_table.py` lit `results_digital.csv` + `results_scan.csv`, moyenne chaque
+approche par cellule, et désigne un gagnant : meilleur `field_recall`, départage
+`token_f1` puis temps d'extraction. Sorties : `results/decision_table.md` (lisible) et
+`results/decision_table.csv` (une ligne par approche et par cellule, avec rangs).
+
+```bash
+python 06_decision_table.py                       # les deux conditions
+python 06_decision_table.py --arm scan            # -> decision_table_scan.md
+python 06_decision_table.py --metric field_recall_fuzzy
+python 06_decision_table.py --metric cer          # plus bas = mieux
+```
+
+Règles de lecture :
+
+- la métrique est une **moyenne par cellule**, jamais un score global : un moteur peut
+  gagner une cellule et s'effondrer sur la suivante ;
+- `N à égalité` dans la vue d'ensemble signale que plusieurs approches ont le même score
+  et que le gagnant n'est départagé que par le temps : la cellule est **saturée**, le
+  choix se fait sur le coût, pas sur la qualité ;
+- une approche qui ne couvre pas 100 % des PDF d'une cellule (`--min-coverage`, 1.0 par
+  défaut) est affichée mais exclue du classement, et listée dans « Données manquantes » ;
+- `--arm` écrit un fichier suffixé pour ne pas écraser la table complète.
+
+### Résultat sur ce corpus (30 CV, 36 scans)
+
+| entrée     | one_column                    | sidebar                         | table                                  |
+|:-----------|:------------------------------|:--------------------------------|:---------------------------------------|
+| digital    | **pymupdf** 1.000 (0,05 s)    | **pdfplumber** 1.000 (0,2 s)    | **pymupdf** 1.000 (0,04 s)             |
+| scan_light | **rapidocr** 0.989 (5,9 s)    | **rapidocr** 0.994 (6,0 s)      | **docling_rapidocr** 0.995 (10,5 s)    |
+| scan_heavy | **rapidocr** 1.000 (5,6 s)    | **rapidocr** 0.992 (5,9 s)      | **docling_rapidocr** 0.976 (15,3 s)    |
+
+Ce que la table dit, et ce qu'elle ne dit pas :
+
+- **Numérique : le moins cher gagne.** Les trois candidats trouvent tous les champs
+  (`field_recall` 1.000, sauf `pymupdf` qui manque un champ sur 8 des 30 `sidebar`),
+  donc le temps tranche. Docling sans OCR est 50 à 130 fois plus lent que `pymupdf`
+  sans gagner une seule cellule : sur ce corpus de CV d'une page à couche texte propre,
+  il ne sert à rien. `pdfplumber` est le seul à 1.000 partout ; `pymupdf` est le plus
+  rapide et `docling_no_ocr` ne rattrape que ces 8 cas, pour 13 à 50 fois le temps de
+  `pdfplumber`/`pymupdf`.
+- **Scan : `rapidocr` par défaut.** Il gagne 4 cellules sur 6 et n'est jamais loin.
+  Docling+RapidOCR ne passe devant que sur les `table` (+0,018 en scan léger, égalité en
+  scan fort départagée au `token_f1`), pour 1,7 à 2,5 fois le temps.
+- **Docling OCR n'est pas un refuge.** Sur `scan_heavy × sidebar`, il tombe à 0.787
+  contre 0.992 pour `rapidocr` : le modèle de structure perd du texte quand l'image est
+  très dégradée. Ne pas router un sidebar scanné vers Docling.
+- `tesseract` est deux fois plus rapide que `rapidocr` (≈3 s contre 6 s). Sur les scans
+  légers il est à 1 à 2 points, et même devant sur `table` (0.991 contre 0.977) ; sur
+  les scans fortement dégradés il décroche (0.870, 0.882) et s'effondre sur `sidebar`
+  (0.489 contre 0.992). `easyocr` est le plus lent et le plus faible : à écarter.
+
 ## Métriques
 
 `cer`, `token_f1`, `field_recall`, `field_recall_fuzzy`, `exp_order`, `n_chars` (voir
@@ -112,7 +205,14 @@ colonne). Il est donc sensible à l'ordre de lecture : les templates `sidebar` e
 sont pénalisés même lorsque tous les champs sont extraits. Pour comparer les mises en
 page, privilégier `token_f1` et `field_recall`.
 
+Docling exporte en **Markdown** (`#` de titres, `|` de tableaux, en-têtes répétés),
+contrairement aux libs classiques et aux OCR qui rendent du texte brut. `common.normalize`
+neutralise les puces, les `|` et les lignes de séparation, donc `field_recall` et
+`token_f1` restent comparables ; le CER, lui, est mécaniquement plus élevé pour Docling
+(0.34 contre 0.28 sur `digital × sidebar`, à champs identiques). Comparer Docling au
+reste sur `field_recall`/`token_f1`, pas sur le CER.
+
 ## Ajouter un template
 
 Copier `templates/one_column.html`, le modifier, relancer l'étape 2 (nom du fichier =
-nom du template), puis relancer les étapes 3 et 4.
+nom du template), puis relancer les étapes 3 et 4, et enfin `06_decision_table.py`.

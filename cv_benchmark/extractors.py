@@ -77,27 +77,43 @@ def rapidocr_(path):
 
 # ---------- C. Docling avec OCR au choix ----------
 @lru_cache(maxsize=None)
-def _docling(ocr: str):
+def _docling(ocr: str | None):
+    """Convertisseur Docling mémoïsé. ``ocr=None`` -> OCR désactivé."""
     from docling.document_converter import DocumentConverter, PdfFormatOption
     from docling.datamodel.base_models import InputFormat
     from docling.datamodel.pipeline_options import (
         PdfPipelineOptions, EasyOcrOptions, TesseractCliOcrOptions, RapidOcrOptions)
     opts = PdfPipelineOptions()
-    opts.do_ocr = True
-    opts.ocr_options = {
-        "easyocr": EasyOcrOptions(lang=["fr", "en"]),
-        "tesseract": TesseractCliOcrOptions(lang=["fra", "eng"],
-                                            tesseract_cmd=TESSERACT_EXE,
-                                            path=_tessdata_dir()),
-        # lang="fr" -> PP-OCRv6 français (le défaut de Docling est "ch").
-        "rapidocr": RapidOcrOptions(lang=["fr"]),
-    }[ocr]
+    opts.do_ocr = ocr is not None
+    opts.do_table_structure = True
+    if ocr is not None:
+        opts.ocr_options = {
+            "easyocr": EasyOcrOptions(lang=["fr", "en"]),
+            "tesseract": TesseractCliOcrOptions(lang=["fra", "eng"],
+                                                tesseract_cmd=TESSERACT_EXE,
+                                                path=_tessdata_dir()),
+            # lang="fr" -> PP-OCRv6 français (le défaut de Docling est "ch").
+            "rapidocr": RapidOcrOptions(lang=["fr"]),
+        }[ocr]
     return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts)})
 
 def docling_(ocr):
     return lambda path: _docling(ocr).convert(path).document.export_to_markdown()
 
+def docling_no_ocr_(path):
+    """Docling orienté structure sur la couche texte, sans OCR.
+
+    Utile pour un PDF numérique à mise en page complexe : l'ordre de lecture et les
+    tableaux sont reconstruits, sans le coût ni la dégradation de l'OCR.
+    """
+    return _docling(None).convert(path).document.export_to_markdown()
+
 # ---------- Registre ----------
+# Deux découpages coexistent :
+#  - par moteur (classic / ocr / layout) : matière première historique ;
+#  - par condition d'entrée (digital / scan) : sert la table de décision (06).
+# Les familles se recouvrent volontairement : le cache d'extraction est partagé
+# entre elles par 04_evaluate.py --use-cache (pymupdf -> classic et digital, etc.).
 FAMILIES = {
     "classic": dict(kinds=["native"],
                     extractors={"pdfplumber": pdfplumber_, "pymupdf": pymupdf_,
@@ -110,4 +126,14 @@ FAMILIES = {
                                 "docling_rapidocr": docling_("rapidocr"),
                                 # à ajouter après les benchmarks A et B : les gagnants
                                 "best_classic": pdfplumber_, "best_ocr": rapidocr_}),
+    # --- par condition d'entrée ---
+    "digital": dict(kinds=["native"],
+                    extractors={"pymupdf": pymupdf_,
+                                "pdfplumber": pdfplumber_,
+                                "docling_no_ocr": docling_no_ocr_}),
+    "scan":    dict(kinds=["scan_light", "scan_heavy"],
+                    extractors={"tesseract": tesseract_,
+                                "rapidocr": rapidocr_,
+                                "easyocr": easyocr_,
+                                "docling_rapidocr": docling_("rapidocr")}),
 }

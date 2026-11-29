@@ -4,10 +4,17 @@ Usage :
   python 04_evaluate.py --family classic
   python 04_evaluate.py --family ocr --approaches tesseract rapidocr
   python 04_evaluate.py --family layout --use-cache
+  python 04_evaluate.py --family digital --use-cache
+  python 04_evaluate.py --family scan --use-cache
   python 04_evaluate.py --family classic --limit 10     # test rapide
 
 Cache  : results/extracted/<famille>/<approche>/<pdf>.txt  (+ .err si échec) + times.json
 Sortie : results/results_<famille>.csv
+
+Avec --use-cache, un texte déjà extrait pour la même approche dans une AUTRE famille
+est réutilisé (copié dans le cache courant) : les familles `digital`/`scan` ne
+relancent donc pas PyMuPDF, Tesseract, etc., seulement ce qui manque (Docling sans
+OCR pour `digital`, Docling+RapidOCR pour `scan`).
 
 Attention : le cache ne connaît pas la configuration de l'extracteur. Après avoir
 modifié un extracteur, supprimer results/extracted/<famille>/<approche>/ ou relancer
@@ -16,12 +23,42 @@ sans --use-cache.
 import argparse
 import json
 import time
+from pathlib import Path
 
 import pandas as pd
 
 from common import JSON_DIR, PDF_DIR, RESULTS
 from extractors import FAMILIES
 from metrics import all_metrics
+
+
+def _shared_caches() -> dict[str, list[Path]]:
+    """Cache existants indexés par nom d'approche, toutes familles confondues.
+
+    Les familles se recouvrent volontairement (pymupdf dans `classic` et `digital`,
+    tesseract dans `ocr` et `scan`...) : un texte déjà extrait ailleurs est réutilisé.
+    """
+    index: dict[str, list[Path]] = {}
+    for d in sorted((RESULTS / "extracted").glob("*/*")):
+        if d.is_dir():
+            index.setdefault(d.name, []).append(d)
+    return index
+
+
+def _reuse(cache: Path, stem: str, index: dict[str, list[Path]]):
+    """(texte, erreur, durée, dossier source) déjà extrait pour cette approche."""
+    for src in index.get(cache.name, []):
+        if src == cache:
+            continue
+        txt_file = src / f"{stem}.txt"
+        if not txt_file.exists():
+            continue
+        err_file = src / f"{stem}.err"
+        error = err_file.read_text(encoding="utf-8") if err_file.exists() else ""
+        times_file = src / "times.json"
+        times = json.loads(times_file.read_text(encoding="utf-8")) if times_file.exists() else {}
+        return txt_file.read_text(encoding="utf-8"), error, times.get(stem, float("nan")), src
+    return None
 
 
 def main():
@@ -52,6 +89,8 @@ def main():
     print(f"Famille '{args.family}' : {len(pdfs)} PDF x {len(approaches)} approches")
 
     rows = []
+    shared = _shared_caches() if args.use_cache else {}
+    reused = 0
     for approach in approaches:
         extract = fam["extractors"][approach]
         cache = RESULTS / "extracted" / args.family / approach
@@ -64,10 +103,23 @@ def main():
             cv = json.loads((JSON_DIR / f"{cv_id}.json").read_text(encoding="utf-8"))
             txt_file = cache / f"{pdf.stem}.txt"
             err_file = cache / f"{pdf.stem}.err"
+            source = ""
             if args.use_cache and txt_file.exists():
                 text = txt_file.read_text(encoding="utf-8")
                 error = err_file.read_text(encoding="utf-8") if err_file.exists() else ""
                 elapsed = times.get(pdf.stem, float("nan"))
+            elif args.use_cache and (found := _reuse(cache, pdf.stem, shared)):
+                text, error, elapsed, src = found
+                txt_file.write_text(text, encoding="utf-8")
+                if error:
+                    err_file.write_text(error, encoding="utf-8")
+                elif err_file.exists():
+                    err_file.unlink()
+                if not pd.isna(elapsed):
+                    times[pdf.stem] = elapsed
+                    times_file.write_text(json.dumps(times), encoding="utf-8")
+                source = f"  (cache {src.parent.name})"
+                reused += 1
             else:
                 t0 = time.perf_counter()
                 try:
@@ -85,9 +137,13 @@ def main():
             rows.append(dict(cv_id=cv_id, template=template, kind=kind, family=args.family,
                              approach=approach, lang=cv["lang"], incomplete=cv["incomplete"],
                              time_s=elapsed, error=error, **all_metrics(cv, text)))
-            print(f"[{approach}] {i}/{len(pdfs)} {pdf.name}" + (f"  ERREUR: {error}" if error else ""))
+            print(f"[{approach}] {i}/{len(pdfs)} {pdf.name}{source}"
+                  + (f"  ERREUR: {error}" if error else ""))
 
         times_file.write_text(json.dumps(times), encoding="utf-8")   # une fois par approche
+
+    if reused:
+        print(f"{reused} extraction(s) reprise(s) du cache d'une autre famille")
 
     if not rows:
         raise SystemExit("Aucune mesure produite : vérifier les PDF présents dans data/pdfs.")
