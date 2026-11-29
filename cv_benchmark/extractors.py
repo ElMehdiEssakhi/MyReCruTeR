@@ -1,7 +1,17 @@
 """Extracteurs regroupés par famille."""
 from functools import lru_cache
 
+from common import ROOT
+
 TESSERACT_EXE = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+# Pack de langues local (pas besoin des droits admin sur Program Files).
+# Contient au minimum fra.traineddata et eng.traineddata.
+TESSDATA_DIR = ROOT / "tessdata"
+
+
+def _tessdata_dir() -> str | None:
+    """Dossier tessdata local s'il contient le pack français, sinon None."""
+    return str(TESSDATA_DIR) if (TESSDATA_DIR / "fra.traineddata").exists() else None
 
 # ---------- A. libs classiques (couche texte) ----------
 def pdfplumber_(path):
@@ -30,7 +40,11 @@ def _pages(path, dpi=200):
 def tesseract_(path):
     import pytesseract
     pytesseract.pytesseract.tesseract_cmd = TESSERACT_EXE
-    return "\n".join(pytesseract.image_to_string(im, lang="fra+eng") for im in _pages(path))
+    tessdata = _tessdata_dir()
+    # Sous Windows, pytesseract conserve les guillemets (shlex posix=False) :
+    # on passe donc le chemin sans quotes (le dépôt ne contient pas d'espace).
+    config = f"--tessdata-dir {tessdata}" if tessdata else ""
+    return "\n".join(pytesseract.image_to_string(im, lang="fra+eng", config=config) for im in _pages(path))
 
 @lru_cache(maxsize=1)
 def _easyocr_reader():
@@ -67,7 +81,9 @@ def _docling(ocr: str):
     opts.do_ocr = True
     opts.ocr_options = {
         "easyocr": EasyOcrOptions(lang=["fr", "en"]),
-        "tesseract": TesseractCliOcrOptions(lang=["fra", "eng"]),
+        "tesseract": TesseractCliOcrOptions(lang=["fra", "eng"],
+                                            tesseract_cmd=TESSERACT_EXE,
+                                            path=_tessdata_dir()),
         "rapidocr": RapidOcrOptions(),
     }[ocr]
     return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts)})

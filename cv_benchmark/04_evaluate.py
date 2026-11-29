@@ -81,6 +81,7 @@ def main():
                 elif err_file.exists():
                     err_file.unlink()
                 times[pdf.stem] = elapsed
+                times_file.write_text(json.dumps(times), encoding="utf-8")
             rows.append(dict(cv_id=cv_id, template=template, kind=kind, family=args.family,
                              approach=approach, lang=cv["lang"], incomplete=cv["incomplete"],
                              time_s=elapsed, error=error, **all_metrics(cv, text)))

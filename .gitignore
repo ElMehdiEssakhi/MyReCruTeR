@@ -13,6 +13,7 @@ wheels/
 cv_benchmark/data/pdfs/
 cv_benchmark/results/extracted/
 cv_benchmark/results/_legacy/
+cv_benchmark/tessdata/
 
 # Test / lint caches
 .pytest_cache/

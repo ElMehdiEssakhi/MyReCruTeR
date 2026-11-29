@@ -28,6 +28,12 @@ pacman -S mingw-w64-ucrt-x86_64-pango
 > Le chemin de Tesseract est actuellement codé en dur dans `extractors.py`
 > (`TESSERACT_EXE`). Adapter cette constante si l'installation n'est pas au chemin par défaut.
 
+> Pack français sans droits admin : placer `fra.traineddata` (et `eng.traineddata`)
+> dans `cv_benchmark/tessdata/`. Ce dossier est utilisé automatiquement par les
+> extracteurs Tesseract s'il contient `fra.traineddata` ; sinon le `tessdata` système
+> est utilisé. Modèles : https://github.com/tesseract-ocr/tessdata_fast (variante
+> utilisée par l'installation Windows standard).
+
 ## Exécution
 
 ```bash
