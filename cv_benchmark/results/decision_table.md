@@ -6,15 +6,15 @@ Les cellules sont des moyennes par (type d'entrée × mise en page). `field_reca
 
 ## Vue d'ensemble
 
-| entrée     | one_column                                 | sidebar                                       | table                                      |
-|:-----------|:-------------------------------------------|:----------------------------------------------|:-------------------------------------------|
-| digital    | **pymupdf**<br>1.000 · 0.0 s · 3 à égalité | **pdfplumber**<br>1.000 · 0.2 s · 2 à égalité | **pymupdf**<br>1.000 · 0.0 s · 3 à égalité |
-| scan_light | **rapidocr**<br>0.989 · 5.9 s              | **rapidocr**<br>0.994 · 6.0 s                 | **docling_rapidocr**<br>0.995 · 10.5 s     |
-| scan_heavy | **rapidocr**<br>1.000 · 5.6 s              | **rapidocr**<br>0.992 · 5.9 s                 | **docling_rapidocr**<br>0.976 · 15.3 s     |
+| entrée     | one_column                                 | sidebar                                    | table                                      |
+|:-----------|:-------------------------------------------|:-------------------------------------------|:-------------------------------------------|
+| digital    | **pymupdf**<br>1.000 · 0.0 s · 3 à égalité | **pymupdf**<br>1.000 · 0.0 s · 3 à égalité | **pymupdf**<br>1.000 · 0.0 s · 3 à égalité |
+| scan_light | **rapidocr**<br>0.989 · 5.9 s              | **rapidocr**<br>0.994 · 6.0 s              | **docling_rapidocr**<br>0.995 · 10.5 s     |
+| scan_heavy | **rapidocr**<br>1.000 · 5.6 s              | **rapidocr**<br>0.992 · 5.9 s              | **docling_rapidocr**<br>0.976 · 15.3 s     |
 
 ## Synthèse
 
-- **digital** : `pymupdf` 2/3, `pdfplumber` 1/3
+- **digital** : `pymupdf` 3/3
 - **scan_light** : `rapidocr` 2/3, `docling_rapidocr` 1/3
 - **scan_heavy** : `rapidocr` 2/3, `docling_rapidocr` 1/3
 
@@ -28,21 +28,21 @@ Classement par `field_recall` ; départage `token_f1` puis temps.
 
 |   rang | approche       |   field_recall |   token_f1 |   field_recall_fuzzy |   cer |   temps_s | couverture   |   erreurs |   vides |
 |-------:|:---------------|---------------:|-----------:|---------------------:|------:|----------:|:-------------|----------:|--------:|
-|      1 | **pymupdf**    |              1 |      0.933 |                    1 | 0.083 |     0.047 | 30/30        |         0 |       0 |
+|      1 | **pymupdf**    |              1 |      0.933 |                    1 | 0.083 |     0.008 | 30/30        |         0 |       0 |
 |      2 | pdfplumber     |              1 |      0.933 |                    1 | 0.083 |     0.159 | 30/30        |         0 |       0 |
 |      3 | docling_no_ocr |              1 |      0.933 |                    1 | 0.083 |     3.56  | 30/30        |         0 |       0 |
 
 ### digital × sidebar — 30 PDF
 
-Gagnant : **pdfplumber** (`field_recall` = 1.000, 0.2 s/PDF)
+Gagnant : **pymupdf** (`field_recall` = 1.000, 0.0 s/PDF)
 
 Classement par `field_recall` ; départage `token_f1` puis temps.
 
 |   rang | approche       |   field_recall |   token_f1 |   field_recall_fuzzy |   cer |   temps_s | couverture   |   erreurs |   vides |
 |-------:|:---------------|---------------:|-----------:|---------------------:|------:|----------:|:-------------|----------:|--------:|
-|      1 | **pdfplumber** |          1     |      0.911 |                    1 | 0.285 |     0.157 | 30/30        |         0 |       0 |
-|      2 | docling_no_ocr |          1     |      0.911 |                    1 | 0.342 |     2.109 | 30/30        |         0 |       0 |
-|      3 | pymupdf        |          0.991 |      0.909 |                    1 | 0.284 |     0.04  | 30/30        |         0 |       0 |
+|      1 | **pymupdf**    |              1 |      0.911 |                    1 | 0.285 |     0.005 | 30/30        |         0 |       0 |
+|      2 | pdfplumber     |              1 |      0.911 |                    1 | 0.285 |     0.157 | 30/30        |         0 |       0 |
+|      3 | docling_no_ocr |              1 |      0.911 |                    1 | 0.342 |     2.109 | 30/30        |         0 |       0 |
 
 ### digital × table — 30 PDF
 
@@ -52,7 +52,7 @@ Classement par `field_recall` ; départage `token_f1` puis temps.
 
 |   rang | approche       |   field_recall |   token_f1 |   field_recall_fuzzy |   cer |   temps_s | couverture   |   erreurs |   vides |
 |-------:|:---------------|---------------:|-----------:|---------------------:|------:|----------:|:-------------|----------:|--------:|
-|      1 | **pymupdf**    |              1 |      0.925 |                    1 | 0.21  |     0.039 | 30/30        |         0 |       0 |
+|      1 | **pymupdf**    |              1 |      0.925 |                    1 | 0.21  |     0.005 | 30/30        |         0 |       0 |
 |      2 | pdfplumber     |              1 |      0.925 |                    1 | 0.21  |     0.175 | 30/30        |         0 |       0 |
 |      3 | docling_no_ocr |              1 |      0.921 |                    1 | 0.287 |     5.144 | 30/30        |         0 |       0 |
 

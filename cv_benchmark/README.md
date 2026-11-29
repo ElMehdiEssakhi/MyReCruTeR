@@ -171,19 +171,24 @@ Règles de lecture :
 
 | entrée     | one_column                    | sidebar                         | table                                  |
 |:-----------|:------------------------------|:--------------------------------|:---------------------------------------|
-| digital    | **pymupdf** 1.000 (0,05 s)    | **pdfplumber** 1.000 (0,2 s)    | **pymupdf** 1.000 (0,04 s)             |
+| digital    | **pymupdf** 1.000 (0,01 s)    | **pymupdf** 1.000 (0,01 s)      | **pymupdf** 1.000 (0,01 s)             |
 | scan_light | **rapidocr** 0.989 (5,9 s)    | **rapidocr** 0.994 (6,0 s)      | **docling_rapidocr** 0.995 (10,5 s)    |
 | scan_heavy | **rapidocr** 1.000 (5,6 s)    | **rapidocr** 0.992 (5,9 s)      | **docling_rapidocr** 0.976 (15,3 s)    |
 
 Ce que la table dit, et ce qu'elle ne dit pas :
 
 - **Numérique : le moins cher gagne.** Les trois candidats trouvent tous les champs
-  (`field_recall` 1.000, sauf `pymupdf` qui manque un champ sur 8 des 30 `sidebar`),
-  donc le temps tranche. Docling sans OCR est 50 à 130 fois plus lent que `pymupdf`
-  sans gagner une seule cellule : sur ce corpus de CV d'une page à couche texte propre,
-  il ne sert à rien. `pdfplumber` est le seul à 1.000 partout ; `pymupdf` est le plus
-  rapide et `docling_no_ocr` ne rattrape que ces 8 cas, pour 13 à 50 fois le temps de
-  `pdfplumber`/`pymupdf`.
+  (`field_recall` 1.000 sur les 90 PDF), et `pymupdf` égale `pdfplumber` sur le
+  `token_f1` (0.9230) comme sur le CER (0.19) : le temps tranche, `pymupdf` gagne les
+  3 cellules (0,006 s contre 0,164 s par PDF). Docling sans OCR coûte 22 fois
+  `pdfplumber` et plus de 500 fois `pymupdf` sans gagner une seule cellule : sur ce
+  corpus de CV d'une page à couche texte propre, il ne sert à rien.
+
+  ⚠️ `pymupdf` n'atteint 1.000 que depuis que le texte est reconstruit ligne par ligne
+  à partir de `page.get_text("words", sort=True)`. L'ancien `get_text("text", sort=True)`
+  recollait parfois deux blocs voisins sans espace (« LinkedIn RecruiterAnglais ») et
+  perdait 8 champs sur les 30 `sidebar` — un artefact de jointure, pas une perte de
+  texte : `"text"` sans tri, `"blocks"` et `"words"` rendent tous 1.000 sur ces 8 cas.
 - **Scan : `rapidocr` par défaut.** Il gagne 4 cellules sur 6 et n'est jamais loin.
   Docling+RapidOCR ne passe devant que sur les `table` (+0,018 en scan léger, égalité en
   scan fort départagée au `token_f1`), pour 1,7 à 2,5 fois le temps.

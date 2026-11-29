@@ -20,9 +20,27 @@ def pdfplumber_(path):
         return "\n".join((p.extract_text() or "") for p in pdf.pages)
 
 def pymupdf_(path):
-    import fitz  # pip install pymupdf
-    with fitz.open(path) as doc:
-        return "\n".join(page.get_text("text", sort=True) for page in doc)
+    """Texte par ligne, reconstruit à partir des mots.
+
+    ``page.get_text("text", sort=True)`` recolle parfois deux blocs voisins sans
+    espace (« LinkedIn RecruiterAnglais ») : le champ est présent mais collé, et
+    la recherche par mot entier le rate. Repasser par les mots garde une espace
+    entre eux et donne le même texte que pdfplumber, 50 fois plus vite.
+    """
+    import pymupdf
+    lines = []
+    with pymupdf.open(path) as doc:
+        for page in doc:
+            key, words = None, []
+            for w in page.get_text("words", sort=True):
+                if (w[5], w[6]) != key:
+                    if words:
+                        lines.append(" ".join(words))
+                    key, words = (w[5], w[6]), []
+                words.append(w[4])
+            if words:
+                lines.append(" ".join(words))
+    return "\n".join(lines)
 
 def pypdf_(path):
     from pypdf import PdfReader
