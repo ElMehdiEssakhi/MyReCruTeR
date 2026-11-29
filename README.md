@@ -21,6 +21,13 @@ families regroup the same caches by **input condition**, to answer “which tool
 this document?”: `digital` (pymupdf, pdfplumber, Docling without OCR) and `scan`
 (tesseract, rapidocr, easyocr, Docling + RapidOCR).
 
+## Router
+
+[`cv_pipeline/`](cv_pipeline/) applies the benchmark's verdict: each PDF is routed to
+`digital` (PyMuPDF, no OCR) or `ocr` (RapidOCR French), with an automatic escalation
+from `digital` to `ocr` when the text layer turns out to be unusable. See its
+[README](cv_pipeline/README.md).
+
 ## Quick start
 
 ```bash

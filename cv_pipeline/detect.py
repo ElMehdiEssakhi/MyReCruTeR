@@ -36,7 +36,8 @@ MAX_GARBAGE_SHARE = 0.02      # caractères de contrôle / de remplacement
 MIN_ALPHA_SHARE = 0.50        # part de lettres hors espaces
 
 # Complexité de mise en page : au-delà, la couche texte existe mais l'ordre de
-# lecture n'est plus fiable (colonnes, tableaux).
+# lecture n'est plus fiable (colonnes, tableaux). Sert au diagnostic (``kind``),
+# plus au choix de route : une couche texte propre se lit complètement.
 MIN_COLUMNS_COMPLEX = 2
 MIN_TABLE_COMPLEX = 1
 MIN_WIDE_GAP_LINES = 0.25     # lignes dont les mots sont séparés par un grand vide
@@ -107,7 +108,7 @@ class Analysis:
     path: Path
     pages: tuple[PageFeatures, ...]
     kind: Literal["scanned", "garbled", "digital_simple", "digital_complex"]
-    route: Literal["classic", "docling", "docling_ocr"]
+    route: Literal["digital", "ocr"]
     reason: str
     evidence: dict = field(default_factory=dict)
 
@@ -267,12 +268,14 @@ def page_features(page: pymupdf.Page) -> PageFeatures:
 def decide(path: Path, pages: tuple[PageFeatures, ...]) -> Analysis:
     """Choisit la route d'extraction à partir des mesures des pages.
 
-    Ordre de priorité : un scan ne peut pas être lu par une lib classique, une
-    couche corrompue non plus ; ensuite seule la complexité de mise en page
-    départage Docling (sans OCR) et une lib classique.
+    Deux routes seulement : ``ocr`` quand aucune couche texte n'est exploitable
+    (scan, couche invisible ou corrompue), ``digital`` sinon. La complexité de
+    mise en page ne change plus la route — une couche texte propre reste
+    complète même en deux colonnes — mais elle est reportée dans ``kind`` et
+    dans la raison, pour signaler un ordre de lecture probablement imparfait.
     """
     if not pages:
-        return Analysis(path, pages, "scanned", "docling_ocr", "pdf sans page", {})
+        return Analysis(path, pages, "scanned", "ocr", "pdf sans page", {})
 
     scanned = sum(1 for p in pages if p.scan_like) / len(pages)
     garbled = sum(1 for p in pages if p.garbled) / len(pages)
@@ -300,7 +303,7 @@ def decide(path: Path, pages: tuple[PageFeatures, ...]) -> Analysis:
             reason = "couche texte invisible sous une image"
         else:
             reason = "trop peu de texte par page"
-        return Analysis(path, pages, "scanned", "docling_ocr", reason, evidence)
+        return Analysis(path, pages, "scanned", "ocr", reason, evidence)
 
     if garbled >= 0.5:
         page = max(pages, key=lambda p: p.cid_share)
@@ -310,7 +313,7 @@ def decide(path: Path, pages: tuple[PageFeatures, ...]) -> Analysis:
             reason = "caractères de remplacement / de contrôle"
         else:
             reason = "trop peu de lettres pour du texte réel"
-        return Analysis(path, pages, "garbled", "docling_ocr", reason, evidence)
+        return Analysis(path, pages, "garbled", "ocr", reason, evidence)
 
     if complex_pages:
         page = complex_pages[0]
@@ -320,9 +323,9 @@ def decide(path: Path, pages: tuple[PageFeatures, ...]) -> Analysis:
             reason = f"{page.columns} colonnes de texte"
         else:
             reason = "lignes à grand vide horizontal (lecture non linéaire)"
-        return Analysis(path, pages, "digital_complex", "docling", reason, evidence)
+        return Analysis(path, pages, "digital_complex", "digital", reason, evidence)
 
-    return Analysis(path, pages, "digital_simple", "classic",
+    return Analysis(path, pages, "digital_simple", "digital",
                     "couche texte propre, mise en page linéaire", evidence)
 
 

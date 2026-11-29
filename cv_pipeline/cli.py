@@ -12,7 +12,7 @@ Extraire un dossier dans ``out/`` (un ``.txt`` + un ``.json`` par PDF) :
 
 Forcer une route (utile pour comparer, ou si un PDF est mal classé) :
 
-    python -m cv_pipeline.cli cv.pdf --force docling_ocr
+    python -m cv_pipeline.cli cv.pdf --force ocr
 """
 from __future__ import annotations
 

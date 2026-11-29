@@ -21,14 +21,14 @@ from typing import Literal
 from .detect import Analysis, analyze
 from .extractors import EXTRACTORS
 
-Route = Literal["classic", "docling", "docling_ocr"]
-ROUTES: tuple[str, ...] = ("classic", "docling", "docling_ocr")
+Route = Literal["digital", "ocr"]
+ROUTES: tuple[str, ...] = ("digital", "ocr")
 
 # En dessous, l'extraction est considérée comme ratée et on escalade.
 MIN_USABLE_CHARS = 50
-# Ordre d'escalade : une lib classique ne peut pas rattraper une page image,
-# Docling sans OCR non plus, donc on finit toujours par l'OCR.
-_ESCALATION = {"classic": "docling_ocr", "docling": "docling_ocr", "docling_ocr": None}
+# Ordre d'escalade : une lib de couche texte ne peut pas lire une page image,
+# donc on finit toujours par l'OCR.
+_ESCALATION = {"digital": "ocr", "ocr": None}
 
 
 @dataclass
