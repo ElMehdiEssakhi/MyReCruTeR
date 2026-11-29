@@ -1,0 +1,96 @@
+{
+  "id": "cv_014",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "slash",
+  "identity": {
+    "full_name": "Amine Chraibi",
+    "email": "amine.chraibi@yahoo.fr",
+    "phone": "06 83 85 12 96",
+    "city": "Tanger",
+    "country": "Maroc"
+  },
+  "summary": "Data Scientist avec 3 ans d'expérience, spécialisé en Power BI, Docker et Tableau.",
+  "experiences": [
+    {
+      "title": "Data Scientist",
+      "company": "Deloitte Maroc",
+      "start": "04/2025",
+      "end": "Présent",
+      "bullets": [
+        "Mise en place de Tableau pour améliorer la fiabilité des livrables",
+        "Réduction de 51% du temps de traitement grâce à Tableau",
+        "Développement et maintenance de solutions avec Tableau et dbt",
+        "Collaboration avec les équipes métier pour définir les besoins"
+      ]
+    },
+    {
+      "title": "Data Analyst",
+      "company": "Maroc Telecom",
+      "start": "04/2024",
+      "end": "04/2025",
+      "bullets": [
+        "Rédaction de la documentation technique et formation de 38 collaborateurs",
+        "Pilotage de projets utilisant Docker dans un contexte agile",
+        "Collaboration avec les équipes métier pour définir les besoins"
+      ]
+    },
+    {
+      "title": "Data Analyst",
+      "company": "Yassir",
+      "start": "08/2021",
+      "end": "04/2024",
+      "bullets": [
+        "Rédaction de la documentation technique et formation de 48 collaborateurs",
+        "Réduction de 12% du temps de traitement grâce à Kafka",
+        "Pilotage de projets utilisant Tableau dans un contexte agile",
+        "Développement et maintenance de solutions avec Kafka et Tableau"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Licence Professionnelle",
+      "institution": "ENSIAS",
+      "start_year": "2019",
+      "end_year": "2021"
+    },
+    {
+      "degree": "Baccalauréat Sciences",
+      "institution": "Lycée Lyautey",
+      "start_year": "2013",
+      "end_year": "2015"
+    }
+  ],
+  "skills": [
+    "Power BI",
+    "Docker",
+    "Tableau",
+    "Kafka",
+    "dbt",
+    "Pandas"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "C1"
+    },
+    {
+      "name": "Anglais",
+      "level": "C1"
+    }
+  ],
+  "certifications": [
+    "Azure Fundamentals"
+  ],
+  "incomplete": false
+}

@@ -1,0 +1,65 @@
+{
+  "id": "cv_013",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "slash",
+  "identity": {
+    "full_name": "Soufiane Benjelloun",
+    "email": "soufiane.benjelloun@outlook.com",
+    "phone": "+212685644982",
+    "city": "Agadir",
+    "country": "Maroc"
+  },
+  "summary": "Responsable RH avec 2 ans d'expérience, spécialisé en Recrutement, Onboarding et Entretiens.",
+  "experiences": [
+    {
+      "title": "Responsable RH",
+      "company": "Inwi",
+      "start": "07/2025",
+      "end": "Présent",
+      "bullets": [
+        "Développement et maintenance de solutions avec Sourcing et Excel",
+        "Mise en place de Sourcing pour améliorer la fiabilité des livrables",
+        "Pilotage de projets utilisant Excel dans un contexte agile"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master en Management",
+      "institution": "HEM Business School",
+      "start_year": "2021",
+      "end_year": "2024"
+    }
+  ],
+  "skills": [
+    "Recrutement",
+    "Onboarding",
+    "Entretiens",
+    "LinkedIn Recruiter",
+    "Excel",
+    "Droit du travail",
+    "Sourcing"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "B2"
+    },
+    {
+      "name": "Anglais",
+      "level": "B1"
+    }
+  ],
+  "certifications": [],
+  "incomplete": false
+}

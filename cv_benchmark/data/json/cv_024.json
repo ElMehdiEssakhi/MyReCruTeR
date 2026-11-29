@@ -1,0 +1,75 @@
+{
+  "id": "cv_024",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "iso",
+  "identity": {
+    "full_name": "Youssef Fassi",
+    "email": "youssef.fassi@yahoo.fr",
+    "phone": "06 32 15 41 66",
+    "city": "Agadir",
+    "country": "Maroc"
+  },
+  "summary": "Data Engineer avec 6 ans d'expérience, spécialisé en SQL, Pandas et Docker.",
+  "experiences": [
+    {
+      "title": "Data Engineer",
+      "company": "BMCE Bank",
+      "start": "2024-09",
+      "end": "Présent",
+      "bullets": [
+        "Développement et maintenance de solutions avec PostgreSQL et Spark",
+        "Réduction de 40% du temps de traitement grâce à PostgreSQL",
+        "Mise en place de PostgreSQL pour améliorer la fiabilité des livrables",
+        "Rédaction de la documentation technique et formation de 19 collaborateurs"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Diplôme d'ingénieur d'État",
+      "institution": "ESITH",
+      "start_year": "2014",
+      "end_year": "2019"
+    },
+    {
+      "degree": "Baccalauréat Sciences",
+      "institution": "Lycée Lyautey",
+      "start_year": "2011",
+      "end_year": "2013"
+    }
+  ],
+  "skills": [
+    "SQL",
+    "Pandas",
+    "Docker",
+    "Tableau",
+    "Python",
+    "Kafka",
+    "scikit-learn",
+    "Power BI",
+    "Spark",
+    "PostgreSQL"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "C1"
+    },
+    {
+      "name": "Anglais",
+      "level": "B2"
+    }
+  ],
+  "certifications": [],
+  "incomplete": false
+}

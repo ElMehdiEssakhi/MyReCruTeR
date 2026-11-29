@@ -1,0 +1,89 @@
+{
+  "id": "cv_008",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "slash",
+  "identity": {
+    "full_name": "Ghita Bennani",
+    "email": "ghita.bennani@yahoo.fr",
+    "phone": "+212789522140",
+    "city": "Marrakech",
+    "country": "Maroc"
+  },
+  "summary": "Responsable RH avec 4 ans d'expérience, spécialisé en Recrutement, Excel et LinkedIn Recruiter.",
+  "experiences": [
+    {
+      "title": "Responsable RH",
+      "company": "Yassir",
+      "start": "08/2025",
+      "end": "Présent",
+      "bullets": [
+        "Pilotage de projets utilisant Formation dans un contexte agile",
+        "Réduction de 54% du temps de traitement grâce à Sourcing",
+        "Collaboration avec les équipes métier pour définir les besoins"
+      ]
+    },
+    {
+      "title": "Gestionnaire de paie",
+      "company": "HPS Switch",
+      "start": "04/2024",
+      "end": "08/2025",
+      "bullets": [
+        "Pilotage de projets utilisant Gestion de la paie dans un contexte agile",
+        "Mise en place de SIRH pour améliorer la fiabilité des livrables",
+        "Collaboration avec les équipes métier pour définir les besoins"
+      ]
+    },
+    {
+      "title": "HR Business Partner",
+      "company": "Akdital",
+      "start": "09/2022",
+      "end": "04/2024",
+      "bullets": [
+        "Rédaction de la documentation technique et formation de 38 collaborateurs",
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Réduction de 23% du temps de traitement grâce à Onboarding",
+        "Mise en place de Onboarding pour améliorer la fiabilité des livrables"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master en Informatique",
+      "institution": "INPT",
+      "start_year": "2021",
+      "end_year": "2024"
+    }
+  ],
+  "skills": [
+    "Recrutement",
+    "Excel",
+    "LinkedIn Recruiter",
+    "Onboarding",
+    "Sourcing",
+    "Gestion de la paie",
+    "SIRH",
+    "Formation"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "B2"
+    },
+    {
+      "name": "Anglais",
+      "level": "B1"
+    }
+  ],
+  "certifications": [],
+  "incomplete": false
+}

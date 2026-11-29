@@ -1,0 +1,106 @@
+{
+  "id": "cv_028",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "iso",
+  "identity": {
+    "full_name": "Imane Mansouri",
+    "email": "imane.mansouri@yahoo.fr",
+    "phone": "+212747496787",
+    "city": "Rabat",
+    "country": "Maroc"
+  },
+  "summary": "Ingénieur Logiciel avec 3 ans d'expérience, spécialisé en Git, Angular et Spring Boot.",
+  "experiences": [
+    {
+      "title": "Ingénieur Logiciel",
+      "company": "Capgemini Maroc",
+      "start": "2024-01",
+      "end": "Présent",
+      "bullets": [
+        "Mise en place de Django pour améliorer la fiabilité des livrables",
+        "Développement et maintenance de solutions avec Django et Git",
+        "Pilotage de projets utilisant Git dans un contexte agile"
+      ]
+    },
+    {
+      "title": "Frontend Developer",
+      "company": "BMCE Bank",
+      "start": "2021-01",
+      "end": "2024-01",
+      "bullets": [
+        "Développement et maintenance de solutions avec FastAPI et Django",
+        "Mise en place de FastAPI pour améliorer la fiabilité des livrables",
+        "Collaboration avec les équipes métier pour définir les besoins"
+      ]
+    },
+    {
+      "title": "Ingénieur Logiciel",
+      "company": "Attijariwafa Bank",
+      "start": "2019-07",
+      "end": "2021-01",
+      "bullets": [
+        "Réduction de 31% du temps de traitement grâce à Angular",
+        "Pilotage de projets utilisant C++ dans un contexte agile",
+        "Rédaction de la documentation technique et formation de 41 collaborateurs"
+      ]
+    },
+    {
+      "title": "Développeur Backend",
+      "company": "Maroc Telecom",
+      "start": "2017-10",
+      "end": "2019-07",
+      "bullets": [
+        "Pilotage de projets utilisant JavaScript dans un contexte agile",
+        "Réduction de 37% du temps de traitement grâce à FastAPI"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Licence Professionnelle",
+      "institution": "ESITH",
+      "start_year": "2018",
+      "end_year": "2020"
+    },
+    {
+      "degree": "Baccalauréat Sciences",
+      "institution": "Lycée Lyautey",
+      "start_year": "2012",
+      "end_year": "2014"
+    }
+  ],
+  "skills": [
+    "Git",
+    "Angular",
+    "Spring Boot",
+    "React",
+    "JavaScript",
+    "C++",
+    "Docker",
+    "Django",
+    "FastAPI",
+    "TypeScript"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "C2"
+    },
+    {
+      "name": "Anglais",
+      "level": "C1"
+    }
+  ],
+  "certifications": [],
+  "incomplete": false
+}

@@ -1,0 +1,91 @@
+{
+  "id": "cv_011",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "slash",
+  "identity": {
+    "full_name": "Amine Bennani",
+    "email": "amine.bennani@outlook.com",
+    "phone": "+212781409870",
+    "city": "Rabat",
+    "country": "Maroc"
+  },
+  "summary": "Comptable avec 8 ans d'expérience, spécialisé en Excel, Budgétisation et Reporting.",
+  "experiences": [
+    {
+      "title": "Comptable",
+      "company": "Deloitte Maroc",
+      "start": "10/2024",
+      "end": "Présent",
+      "bullets": [
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Rédaction de la documentation technique et formation de 56 collaborateurs",
+        "Réduction de 47% du temps de traitement grâce à Reporting",
+        "Mise en place de Reporting pour améliorer la fiabilité des livrables"
+      ]
+    },
+    {
+      "title": "Comptable",
+      "company": "Lydec",
+      "start": "05/2023",
+      "end": "10/2024",
+      "bullets": [
+        "Mise en place de Budgétisation pour améliorer la fiabilité des livrables",
+        "Réduction de 11% du temps de traitement grâce à Budgétisation",
+        "Rédaction de la documentation technique et formation de 41 collaborateurs"
+      ]
+    },
+    {
+      "title": "Analyste Financier",
+      "company": "Attijariwafa Bank",
+      "start": "02/2022",
+      "end": "05/2023",
+      "bullets": [
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Pilotage de projets utilisant VBA dans un contexte agile",
+        "Rédaction de la documentation technique et formation de 27 collaborateurs"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master en Informatique",
+      "institution": "INPT",
+      "start_year": "2018",
+      "end_year": "2020"
+    }
+  ],
+  "skills": [
+    "Excel",
+    "Budgétisation",
+    "Reporting",
+    "VBA",
+    "IFRS",
+    "SQL",
+    "Analyse financière",
+    "Sage",
+    "SAP",
+    "Power BI"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "B2"
+    },
+    {
+      "name": "Anglais",
+      "level": "A2"
+    }
+  ],
+  "certifications": [],
+  "incomplete": false
+}

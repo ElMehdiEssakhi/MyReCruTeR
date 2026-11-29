@@ -1,0 +1,107 @@
+{
+  "id": "cv_016",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "month",
+  "identity": {
+    "full_name": "Ghita Fassi",
+    "email": "ghita.fassi@yahoo.fr",
+    "phone": "+212 6 46 39 21 65",
+    "city": "Fès",
+    "country": "Maroc"
+  },
+  "summary": "Ingénieur Big Data avec 8 ans d'expérience, spécialisé en Git, Kafka et dbt.",
+  "experiences": [
+    {
+      "title": "Ingénieur Big Data",
+      "company": "Deloitte Maroc",
+      "start": "Janvier 2024",
+      "end": "Présent",
+      "bullets": [
+        "Mise en place de TensorFlow pour améliorer la fiabilité des livrables",
+        "Réduction de 57% du temps de traitement grâce à TensorFlow",
+        "Développement et maintenance de solutions avec TensorFlow et Docker"
+      ]
+    },
+    {
+      "title": "Data Engineer",
+      "company": "HPS Switch",
+      "start": "Mars 2022",
+      "end": "Janvier 2024",
+      "bullets": [
+        "Mise en place de dbt pour améliorer la fiabilité des livrables",
+        "Rédaction de la documentation technique et formation de 31 collaborateurs"
+      ]
+    },
+    {
+      "title": "Ingénieur Big Data",
+      "company": "Capgemini Maroc",
+      "start": "Mars 2020",
+      "end": "Mars 2022",
+      "bullets": [
+        "Développement et maintenance de solutions avec Kafka et Docker",
+        "Mise en place de Kafka pour améliorer la fiabilité des livrables",
+        "Réduction de 14% du temps de traitement grâce à Kafka"
+      ]
+    },
+    {
+      "title": "Ingénieur Big Data",
+      "company": "CDG Capital",
+      "start": "Avril 2017",
+      "end": "Mars 2020",
+      "bullets": [
+        "Pilotage de projets utilisant dbt dans un contexte agile",
+        "Réduction de 44% du temps de traitement grâce à Docker",
+        "Développement et maintenance de solutions avec Docker et dbt",
+        "Mise en place de Docker pour améliorer la fiabilité des livrables"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Diplôme d'ingénieur d'État",
+      "institution": "ENSA Marrakech",
+      "start_year": "2018",
+      "end_year": "2020"
+    },
+    {
+      "degree": "Baccalauréat Sciences",
+      "institution": "Lycée Lyautey",
+      "start_year": "2012",
+      "end_year": "2014"
+    }
+  ],
+  "skills": [
+    "Git",
+    "Kafka",
+    "dbt",
+    "TensorFlow",
+    "Docker",
+    "Spark",
+    "Tableau",
+    "Pandas"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "B2"
+    },
+    {
+      "name": "Anglais",
+      "level": "B2"
+    }
+  ],
+  "certifications": [
+    "Google Data Analytics"
+  ],
+  "incomplete": false
+}

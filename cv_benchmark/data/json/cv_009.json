@@ -1,0 +1,110 @@
+{
+  "id": "cv_009",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "slash",
+  "identity": {
+    "full_name": "Soufiane Alaoui",
+    "email": "soufiane.alaoui@yahoo.fr",
+    "phone": "06 99 12 83 58",
+    "city": "Paris",
+    "country": "France"
+  },
+  "summary": "HR Business Partner avec 6 ans d'expérience, spécialisé en Droit du travail, Excel et Entretiens.",
+  "experiences": [
+    {
+      "title": "HR Business Partner",
+      "company": "Maroc Telecom",
+      "start": "09/2024",
+      "end": "Présent",
+      "bullets": [
+        "Rédaction de la documentation technique et formation de 49 collaborateurs",
+        "Pilotage de projets utilisant Sourcing dans un contexte agile",
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Mise en place de Entretiens pour améliorer la fiabilité des livrables"
+      ]
+    },
+    {
+      "title": "HR Business Partner",
+      "company": "Dell Technologies",
+      "start": "06/2023",
+      "end": "09/2024",
+      "bullets": [
+        "Mise en place de Sourcing pour améliorer la fiabilité des livrables",
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Réduction de 27% du temps de traitement grâce à Sourcing"
+      ]
+    },
+    {
+      "title": "HR Business Partner",
+      "company": "CDG Capital",
+      "start": "06/2022",
+      "end": "06/2023",
+      "bullets": [
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Pilotage de projets utilisant LinkedIn Recruiter dans un contexte agile",
+        "Développement et maintenance de solutions avec Gestion de la paie et LinkedIn Recruiter"
+      ]
+    },
+    {
+      "title": "HR Business Partner",
+      "company": "HPS Switch",
+      "start": "10/2019",
+      "end": "06/2022",
+      "bullets": [
+        "Réduction de 31% du temps de traitement grâce à Entretiens",
+        "Pilotage de projets utilisant LinkedIn Recruiter dans un contexte agile"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Diplôme d'ingénieur d'État",
+      "institution": "ENCG Casablanca",
+      "start_year": "2015",
+      "end_year": "2018"
+    },
+    {
+      "degree": "Baccalauréat Sciences",
+      "institution": "Lycée Lyautey",
+      "start_year": "2010",
+      "end_year": "2012"
+    }
+  ],
+  "skills": [
+    "Droit du travail",
+    "Excel",
+    "Entretiens",
+    "LinkedIn Recruiter",
+    "Gestion de la paie",
+    "Formation",
+    "Recrutement",
+    "Sourcing",
+    "Onboarding",
+    "SIRH"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "C1"
+    },
+    {
+      "name": "Anglais",
+      "level": "C1"
+    }
+  ],
+  "certifications": [
+    "Azure Fundamentals",
+    "TOEIC 850"
+  ],
+  "incomplete": false
+}

@@ -1,0 +1,91 @@
+{
+  "id": "cv_010",
+  "lang": "en",
+  "labels": {
+    "summary": "Summary",
+    "experience": "Work Experience",
+    "education": "Education",
+    "skills": "Skills",
+    "languages": "Languages",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Present"
+  },
+  "date_style": "iso",
+  "identity": {
+    "full_name": "Amine Benjelloun",
+    "email": "amine.benjelloun@outlook.com",
+    "phone": "+212683965860",
+    "city": "Fès",
+    "country": "Maroc"
+  },
+  "summary": "",
+  "experiences": [
+    {
+      "title": "Ingénieur Logiciel",
+      "company": "OCP Group",
+      "start": "2025-07",
+      "end": "Present",
+      "bullets": [
+        "Worked with business teams to define requirements",
+        "Reduced processing time by 23% thanks to TypeScript"
+      ]
+    },
+    {
+      "title": "Développeur Full Stack",
+      "company": "Maroc Telecom",
+      "start": "2023-11",
+      "end": "2025-07",
+      "bullets": [
+        "Reduced processing time by 40% thanks to React",
+        "Worked with business teams to define requirements",
+        "Designed and maintained solutions using React and C++"
+      ]
+    },
+    {
+      "title": "Développeur Backend",
+      "company": "Yassir",
+      "start": "2022-02",
+      "end": "2023-11",
+      "bullets": [
+        "Designed and maintained solutions using Spring Boot and JavaScript",
+        "Led projects using JavaScript in an agile environment",
+        "Implemented Spring Boot to improve the reliability of deliverables",
+        "Wrote technical documentation and trained 25 colleagues"
+      ]
+    },
+    {
+      "title": "Développeur Full Stack",
+      "company": "Sopra Steria",
+      "start": "2020-01",
+      "end": "2022-02",
+      "bullets": [
+        "Led projects using Spring Boot in an agile environment",
+        "Worked with business teams to define requirements",
+        "Wrote technical documentation and trained 48 colleagues"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master of Science",
+      "institution": "Université Hassan II",
+      "start_year": "2022",
+      "end_year": "2024"
+    }
+  ],
+  "skills": [
+    "FastAPI",
+    "JavaScript",
+    "Django",
+    "Spring Boot",
+    "Git",
+    "React",
+    "C++",
+    "TypeScript",
+    "Java"
+  ],
+  "languages": [],
+  "certifications": [],
+  "incomplete": true
+}

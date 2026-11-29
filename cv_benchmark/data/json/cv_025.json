@@ -1,0 +1,72 @@
+{
+  "id": "cv_025",
+  "lang": "en",
+  "labels": {
+    "summary": "Summary",
+    "experience": "Work Experience",
+    "education": "Education",
+    "skills": "Skills",
+    "languages": "Languages",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Present"
+  },
+  "date_style": "month",
+  "identity": {
+    "full_name": "Yassine Ouazzani",
+    "email": "yassine.ouazzani@outlook.com",
+    "phone": "+212 7 34 38 27 29",
+    "city": "Agadir",
+    "country": "Maroc"
+  },
+  "summary": "",
+  "experiences": [
+    {
+      "title": "Ingénieur Big Data",
+      "company": "Lydec",
+      "start": "March 2024",
+      "end": "Present",
+      "bullets": [
+        "Wrote technical documentation and trained 29 colleagues",
+        "Designed and maintained solutions using Spark and Pandas"
+      ]
+    },
+    {
+      "title": "Data Engineer",
+      "company": "Inwi",
+      "start": "September 2021",
+      "end": "March 2024",
+      "bullets": [
+        "Led projects using TensorFlow in an agile environment",
+        "Wrote technical documentation and trained 37 colleagues",
+        "Designed and maintained solutions using Power BI and TensorFlow",
+        "Worked with business teams to define requirements"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Bachelor's Degree",
+      "institution": "EMI",
+      "start_year": "2015",
+      "end_year": "2017"
+    },
+    {
+      "degree": "High School Diploma",
+      "institution": "International School",
+      "start_year": "2009",
+      "end_year": "2011"
+    }
+  ],
+  "skills": [
+    "PostgreSQL",
+    "TensorFlow",
+    "Power BI",
+    "Pandas",
+    "dbt",
+    "Spark"
+  ],
+  "languages": [],
+  "certifications": [],
+  "incomplete": true
+}

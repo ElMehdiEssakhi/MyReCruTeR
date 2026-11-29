@@ -1,0 +1,99 @@
+{
+  "id": "cv_003",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "month",
+  "identity": {
+    "full_name": "Anas Alaoui",
+    "email": "anas.alaoui@yahoo.fr",
+    "phone": "+212 6 57 66 76 67",
+    "city": "Paris",
+    "country": "France"
+  },
+  "summary": "Responsable RH avec 4 ans d'expérience, spécialisé en Entretiens, Sourcing et Onboarding.",
+  "experiences": [
+    {
+      "title": "Responsable RH",
+      "company": "OCP Group",
+      "start": "Juillet 2024",
+      "end": "Présent",
+      "bullets": [
+        "Pilotage de projets utilisant Gestion de la paie dans un contexte agile",
+        "Collaboration avec les équipes métier pour définir les besoins"
+      ]
+    },
+    {
+      "title": "Responsable RH",
+      "company": "Lydec",
+      "start": "Mai 2023",
+      "end": "Juillet 2024",
+      "bullets": [
+        "Rédaction de la documentation technique et formation de 11 collaborateurs",
+        "Développement et maintenance de solutions avec Formation et Onboarding",
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Mise en place de Formation pour améliorer la fiabilité des livrables"
+      ]
+    },
+    {
+      "title": "Responsable RH",
+      "company": "Deloitte Maroc",
+      "start": "Juin 2022",
+      "end": "Mai 2023",
+      "bullets": [
+        "Pilotage de projets utilisant Sourcing dans un contexte agile",
+        "Réduction de 58% du temps de traitement grâce à LinkedIn Recruiter"
+      ]
+    },
+    {
+      "title": "Responsable RH",
+      "company": "Inwi",
+      "start": "Avril 2021",
+      "end": "Juin 2022",
+      "bullets": [
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Rédaction de la documentation technique et formation de 37 collaborateurs"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master en Informatique",
+      "institution": "Université Hassan II",
+      "start_year": "2017",
+      "end_year": "2020"
+    }
+  ],
+  "skills": [
+    "Entretiens",
+    "Sourcing",
+    "Onboarding",
+    "LinkedIn Recruiter",
+    "Recrutement",
+    "Formation",
+    "SIRH",
+    "Droit du travail",
+    "Gestion de la paie",
+    "Excel"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "B2"
+    },
+    {
+      "name": "Anglais",
+      "level": "B2"
+    }
+  ],
+  "certifications": [],
+  "incomplete": false
+}

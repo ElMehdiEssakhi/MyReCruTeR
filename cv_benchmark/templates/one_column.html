@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="{{ cv.lang }}"><head><meta charset="utf-8">
+<style>
+@page { size: A4; margin: 15mm; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10pt; color: #222; line-height: 1.35; }
+h1 { font-size: 22pt; margin: 0; color: #1f3a5f; }
+.contact { color: #555; margin: 4pt 0 10pt; }
+h2 { font-size: 12pt; color: #1f3a5f; border-bottom: 1px solid #1f3a5f; margin: 14pt 0 5pt; text-transform: uppercase; }
+.job-title { font-weight: bold; } .meta { color: #666; font-size: 9pt; }
+ul { margin: 3pt 0 8pt 16pt; padding: 0; }
+</style></head><body>
+<h1>{{ cv.identity.full_name }}</h1>
+<div class="contact">{{ cv.identity.email }} | {{ cv.identity.phone }} | {{ cv.identity.city }}, {{ cv.identity.country }}</div>
+{% if cv.summary %}<h2>{{ cv.labels.summary }}</h2><p>{{ cv.summary }}</p>{% endif %}
+<h2>{{ cv.labels.experience }}</h2>
+{% for e in cv.experiences %}
+<div class="job-title">{{ e.title }} - {{ e.company }}</div>
+<div class="meta">{{ e.start }} - {{ e.end }}</div>
+<ul>{% for b in e.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
+{% endfor %}
+<h2>{{ cv.labels.education }}</h2>
+{% for d in cv.education %}<div><b>{{ d.degree }}</b>, {{ d.institution }} ({{ d.start_year }} - {{ d.end_year }})</div>{% endfor %}
+<h2>{{ cv.labels.skills }}</h2>
+<p>{{ cv.skills | join(", ") }}</p>
+{% if cv.languages %}<h2>{{ cv.labels.languages }}</h2>
+<p>{% for l in cv.languages %}{{ l.name }} ({{ l.level }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+{% if cv.certifications %}<h2>{{ cv.labels.certifications }}</h2><ul>{% for c in cv.certifications %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+</body></html>

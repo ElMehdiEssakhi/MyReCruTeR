@@ -1,0 +1,95 @@
+{
+  "id": "cv_023",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "iso",
+  "identity": {
+    "full_name": "Reda Alaoui",
+    "email": "reda.alaoui@yahoo.fr",
+    "phone": "07 73 69 82 84",
+    "city": "Casablanca",
+    "country": "Maroc"
+  },
+  "summary": "Chargé de recrutement avec 6 ans d'expérience, spécialisé en Recrutement, Entretiens et Gestion de la paie.",
+  "experiences": [
+    {
+      "title": "Chargé de recrutement",
+      "company": "CDG Capital",
+      "start": "2025-01",
+      "end": "Présent",
+      "bullets": [
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Développement et maintenance de solutions avec Gestion de la paie et Formation",
+        "Réduction de 47% du temps de traitement grâce à Gestion de la paie",
+        "Rédaction de la documentation technique et formation de 35 collaborateurs"
+      ]
+    },
+    {
+      "title": "Chargé de recrutement",
+      "company": "Sopra Steria",
+      "start": "2023-03",
+      "end": "2025-01",
+      "bullets": [
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Mise en place de SIRH pour améliorer la fiabilité des livrables"
+      ]
+    },
+    {
+      "title": "Responsable RH",
+      "company": "OCP Group",
+      "start": "2021-01",
+      "end": "2023-03",
+      "bullets": [
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Mise en place de Sourcing pour améliorer la fiabilité des livrables",
+        "Rédaction de la documentation technique et formation de 26 collaborateurs"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master en Management",
+      "institution": "EMI",
+      "start_year": "2009",
+      "end_year": "2014"
+    },
+    {
+      "degree": "Baccalauréat Sciences",
+      "institution": "Lycée Lyautey",
+      "start_year": "2006",
+      "end_year": "2008"
+    }
+  ],
+  "skills": [
+    "Recrutement",
+    "Entretiens",
+    "Gestion de la paie",
+    "Excel",
+    "SIRH",
+    "Onboarding",
+    "Droit du travail",
+    "Formation",
+    "Sourcing"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "B2"
+    },
+    {
+      "name": "Anglais",
+      "level": "C1"
+    }
+  ],
+  "certifications": [],
+  "incomplete": false
+}

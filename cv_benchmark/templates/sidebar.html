@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="{{ cv.lang }}"><head><meta charset="utf-8">
+<style>
+@page { size: A4; margin: 0; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9.5pt; margin: 0; line-height: 1.35; }
+table.layout { width: 100%; border-collapse: collapse; }
+td.side { width: 32%; background: #23395d; color: #fff; vertical-align: top; padding: 18mm 8mm; }
+td.main { vertical-align: top; padding: 18mm 10mm; color: #222; }
+h1 { font-size: 20pt; margin: 0 0 12pt; color: #23395d; }
+td.side h2 { font-size: 11pt; color: #ffd166; border-bottom: 1px solid #ffd166; margin: 14pt 0 5pt; text-transform: uppercase; }
+td.main h2 { font-size: 12pt; color: #23395d; margin: 12pt 0 4pt; text-transform: uppercase; }
+.skill { margin: 3pt 0; } .job { font-weight: bold; } .meta { color: #666; font-size: 8.5pt; }
+ul { margin: 3pt 0 8pt 14pt; padding: 0; }
+</style></head><body>
+<table class="layout"><tr>
+<td class="side">
+  <h2>{{ cv.labels.contact }}</h2>
+  <div>✉ {{ cv.identity.email }}</div>
+  <div>☎ {{ cv.identity.phone }}</div>
+  <div>⌂ {{ cv.identity.city }}, {{ cv.identity.country }}</div>
+  <h2>{{ cv.labels.skills }}</h2>
+  {% for s in cv.skills %}<div class="skill">• {{ s }}</div>{% endfor %}
+  {% if cv.languages %}<h2>{{ cv.labels.languages }}</h2>
+  {% for l in cv.languages %}<div class="skill">{{ l.name }} - {{ l.level }}</div>{% endfor %}{% endif %}
+  {% if cv.certifications %}<h2>{{ cv.labels.certifications }}</h2>
+  {% for c in cv.certifications %}<div class="skill">{{ c }}</div>{% endfor %}{% endif %}
+</td>
+<td class="main">
+  <h1>{{ cv.identity.full_name }}</h1>
+  {% if cv.summary %}<h2>{{ cv.labels.summary }}</h2><p>{{ cv.summary }}</p>{% endif %}
+  <h2>{{ cv.labels.experience }}</h2>
+  {% for e in cv.experiences %}
+  <div class="job">{{ e.title }}</div>
+  <div class="meta">{{ e.company }} | {{ e.start }} - {{ e.end }}</div>
+  <ul>{% for b in e.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
+  {% endfor %}
+  <h2>{{ cv.labels.education }}</h2>
+  {% for d in cv.education %}<div><b>{{ d.degree }}</b><br><span class="meta">{{ d.institution }} | {{ d.start_year }} - {{ d.end_year }}</span></div><br>{% endfor %}
+</td></tr></table>
+</body></html>

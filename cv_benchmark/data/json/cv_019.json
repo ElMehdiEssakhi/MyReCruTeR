@@ -1,0 +1,86 @@
+{
+  "id": "cv_019",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "month",
+  "identity": {
+    "full_name": "Hamza Tazi",
+    "email": "hamza.tazi@yahoo.fr",
+    "phone": "+212710452826",
+    "city": "Lyon",
+    "country": "France"
+  },
+  "summary": "Gestionnaire de paie avec 3 ans d'expérience, spécialisé en Sourcing, Excel et SIRH.",
+  "experiences": [
+    {
+      "title": "Gestionnaire de paie",
+      "company": "Maroc Telecom",
+      "start": "Mai 2025",
+      "end": "Présent",
+      "bullets": [
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Développement et maintenance de solutions avec Entretiens et Droit du travail"
+      ]
+    },
+    {
+      "title": "Responsable RH",
+      "company": "Lydec",
+      "start": "Juin 2024",
+      "end": "Mai 2025",
+      "bullets": [
+        "Développement et maintenance de solutions avec LinkedIn Recruiter et SIRH",
+        "Réduction de 52% du temps de traitement grâce à LinkedIn Recruiter"
+      ]
+    },
+    {
+      "title": "Responsable RH",
+      "company": "Capgemini Maroc",
+      "start": "Décembre 2021",
+      "end": "Juin 2024",
+      "bullets": [
+        "Mise en place de Sourcing pour améliorer la fiabilité des livrables",
+        "Pilotage de projets utilisant Entretiens dans un contexte agile",
+        "Rédaction de la documentation technique et formation de 45 collaborateurs"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master en Informatique",
+      "institution": "ENCG Casablanca",
+      "start_year": "2018",
+      "end_year": "2021"
+    }
+  ],
+  "skills": [
+    "Sourcing",
+    "Excel",
+    "SIRH",
+    "Droit du travail",
+    "Formation",
+    "Recrutement",
+    "LinkedIn Recruiter",
+    "Entretiens"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "B2"
+    },
+    {
+      "name": "Anglais",
+      "level": "A2"
+    }
+  ],
+  "certifications": [],
+  "incomplete": false
+}

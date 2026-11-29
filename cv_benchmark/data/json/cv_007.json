@@ -1,0 +1,78 @@
+{
+  "id": "cv_007",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "iso",
+  "identity": {
+    "full_name": "Mehdi Mansouri",
+    "email": "mehdi.mansouri@yahoo.fr",
+    "phone": "06 78 52 13 24",
+    "city": "Tanger",
+    "country": "Maroc"
+  },
+  "summary": "Gestionnaire de paie avec 5 ans d'expérience, spécialisé en SIRH, LinkedIn Recruiter et Excel.",
+  "experiences": [
+    {
+      "title": "Gestionnaire de paie",
+      "company": "Dell Technologies",
+      "start": "2023-10",
+      "end": "Présent",
+      "bullets": [
+        "Développement et maintenance de solutions avec Sourcing et SIRH",
+        "Réduction de 39% du temps de traitement grâce à Sourcing",
+        "Mise en place de Sourcing pour améliorer la fiabilité des livrables"
+      ]
+    },
+    {
+      "title": "Gestionnaire de paie",
+      "company": "Attijariwafa Bank",
+      "start": "2020-10",
+      "end": "2023-10",
+      "bullets": [
+        "Développement et maintenance de solutions avec Droit du travail et LinkedIn Recruiter",
+        "Mise en place de Droit du travail pour améliorer la fiabilité des livrables"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Licence Professionnelle",
+      "institution": "ESITH",
+      "start_year": "2008",
+      "end_year": "2013"
+    }
+  ],
+  "skills": [
+    "SIRH",
+    "LinkedIn Recruiter",
+    "Excel",
+    "Recrutement",
+    "Gestion de la paie",
+    "Sourcing",
+    "Droit du travail"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "B2"
+    },
+    {
+      "name": "Anglais",
+      "level": "A2"
+    }
+  ],
+  "certifications": [
+    "TOEIC 850",
+    "Google Data Analytics"
+  ],
+  "incomplete": false
+}

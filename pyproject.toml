@@ -1,0 +1,26 @@
+[project]
+name = "pfa-recrute"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "docling>=2.151.1",
+    "easyocr>=1.7.2",
+    "faker>=40.63.0",
+    "jinja2>=3.1.6",
+    "jiwer>=4.0.0",
+    "numpy>=2.5.5",
+    "pandas>=3.1.1",
+    "pdf2image>=1.17.0",
+    "pdfminer.six>=20260107",
+    "pdfplumber>=0.11.11",
+    "pillow>=13.0.0",
+    "pymupdf>=2.1",
+    "pypdf>=7.1.1",
+    "pytesseract>=0.3.13",
+    "rapidfuzz>=3.14.6",
+    "rapidocr-onnxruntime>=1.4.4",
+    "tabulate>=0.10.0",
+    "weasyprint>=70.0",
+]

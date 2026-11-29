@@ -1,0 +1,98 @@
+{
+  "id": "cv_022",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "iso",
+  "identity": {
+    "full_name": "Youssef Ouazzani",
+    "email": "youssef.ouazzani@outlook.com",
+    "phone": "+212751251073",
+    "city": "Casablanca",
+    "country": "Maroc"
+  },
+  "summary": "Analyste Financier avec 3 ans d'expérience, spécialisé en IFRS, Reporting et SAP.",
+  "experiences": [
+    {
+      "title": "Analyste Financier",
+      "company": "Akdital",
+      "start": "2024-12",
+      "end": "Présent",
+      "bullets": [
+        "Rédaction de la documentation technique et formation de 13 collaborateurs",
+        "Pilotage de projets utilisant Excel dans un contexte agile",
+        "Développement et maintenance de solutions avec SAP et Excel"
+      ]
+    },
+    {
+      "title": "Comptable",
+      "company": "Orange Business",
+      "start": "2022-05",
+      "end": "2024-12",
+      "bullets": [
+        "Pilotage de projets utilisant SAP dans un contexte agile",
+        "Réduction de 38% du temps de traitement grâce à IFRS",
+        "Rédaction de la documentation technique et formation de 36 collaborateurs"
+      ]
+    },
+    {
+      "title": "Auditeur Junior",
+      "company": "Capgemini Maroc",
+      "start": "2021-01",
+      "end": "2022-05",
+      "bullets": [
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Réduction de 28% du temps de traitement grâce à Sage"
+      ]
+    },
+    {
+      "title": "Analyste Financier",
+      "company": "Attijariwafa Bank",
+      "start": "2018-11",
+      "end": "2021-01",
+      "bullets": [
+        "Mise en place de Excel pour améliorer la fiabilité des livrables",
+        "Réduction de 13% du temps de traitement grâce à Excel"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Licence Professionnelle",
+      "institution": "ENCG Casablanca",
+      "start_year": "2013",
+      "end_year": "2015"
+    }
+  ],
+  "skills": [
+    "IFRS",
+    "Reporting",
+    "SAP",
+    "Analyse financière",
+    "Budgétisation",
+    "Excel",
+    "Sage"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "B2"
+    },
+    {
+      "name": "Anglais",
+      "level": "C1"
+    }
+  ],
+  "certifications": [
+    "Azure Fundamentals"
+  ],
+  "incomplete": false
+}

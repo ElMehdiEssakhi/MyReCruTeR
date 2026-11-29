@@ -1,0 +1,90 @@
+{
+  "id": "cv_026",
+  "lang": "en",
+  "labels": {
+    "summary": "Summary",
+    "experience": "Work Experience",
+    "education": "Education",
+    "skills": "Skills",
+    "languages": "Languages",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Present"
+  },
+  "date_style": "month",
+  "identity": {
+    "full_name": "Mehdi El Idrissi",
+    "email": "mehdi.elidrissi@gmail.com",
+    "phone": "06 44 67 75 28",
+    "city": "Tanger",
+    "country": "Maroc"
+  },
+  "summary": "Auditeur Junior with 4 years of experience, specialised in Reporting, IFRS and VBA.",
+  "experiences": [
+    {
+      "title": "Auditeur Junior",
+      "company": "Deloitte Maroc",
+      "start": "February 2025",
+      "end": "Present",
+      "bullets": [
+        "Implemented Analyse financière to improve the reliability of deliverables",
+        "Worked with business teams to define requirements",
+        "Reduced processing time by 46% thanks to Analyse financière",
+        "Designed and maintained solutions using Analyse financière and SAP"
+      ]
+    },
+    {
+      "title": "Auditeur Junior",
+      "company": "Jumia",
+      "start": "April 2022",
+      "end": "February 2025",
+      "bullets": [
+        "Wrote technical documentation and trained 48 colleagues",
+        "Reduced processing time by 18% thanks to Budgétisation",
+        "Implemented Budgétisation to improve the reliability of deliverables",
+        "Designed and maintained solutions using Budgétisation and SQL"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Engineering Degree",
+      "institution": "Université Mohammed V",
+      "start_year": "2015",
+      "end_year": "2017"
+    },
+    {
+      "degree": "High School Diploma",
+      "institution": "International School",
+      "start_year": "2009",
+      "end_year": "2011"
+    }
+  ],
+  "skills": [
+    "Reporting",
+    "IFRS",
+    "VBA",
+    "SAP",
+    "Budgétisation",
+    "Sage",
+    "SQL",
+    "Analyse financière",
+    "Power BI",
+    "Excel"
+  ],
+  "languages": [
+    {
+      "name": "French",
+      "level": "C1"
+    },
+    {
+      "name": "English",
+      "level": "B2"
+    }
+  ],
+  "certifications": [
+    "AWS Cloud Practitioner",
+    "PMP"
+  ],
+  "incomplete": false
+}

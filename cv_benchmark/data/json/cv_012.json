@@ -1,0 +1,78 @@
+{
+  "id": "cv_012",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "month",
+  "identity": {
+    "full_name": "Amine Amrani",
+    "email": "amine.amrani@outlook.com",
+    "phone": "+212 6 11 78 26 45",
+    "city": "Lyon",
+    "country": "France"
+  },
+  "summary": "Comptable avec 5 ans d'expérience, spécialisé en VBA, Budgétisation et Reporting.",
+  "experiences": [
+    {
+      "title": "Comptable",
+      "company": "Sopra Steria",
+      "start": "Janvier 2025",
+      "end": "Présent",
+      "bullets": [
+        "Mise en place de Budgétisation pour améliorer la fiabilité des livrables",
+        "Pilotage de projets utilisant SAP dans un contexte agile",
+        "Rédaction de la documentation technique et formation de 56 collaborateurs",
+        "Collaboration avec les équipes métier pour définir les besoins"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master en Informatique",
+      "institution": "Université Hassan II",
+      "start_year": "2011",
+      "end_year": "2013"
+    },
+    {
+      "degree": "Baccalauréat Sciences",
+      "institution": "Lycée Lyautey",
+      "start_year": "2005",
+      "end_year": "2007"
+    }
+  ],
+  "skills": [
+    "VBA",
+    "Budgétisation",
+    "Reporting",
+    "SQL",
+    "Sage",
+    "IFRS",
+    "Analyse financière",
+    "Power BI",
+    "SAP",
+    "Excel"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "C2"
+    },
+    {
+      "name": "Anglais",
+      "level": "B1"
+    }
+  ],
+  "certifications": [
+    "AWS Cloud Practitioner",
+    "DELF B2"
+  ],
+  "incomplete": false
+}

@@ -1,0 +1,91 @@
+{
+  "id": "cv_017",
+  "lang": "en",
+  "labels": {
+    "summary": "Summary",
+    "experience": "Work Experience",
+    "education": "Education",
+    "skills": "Skills",
+    "languages": "Languages",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Present"
+  },
+  "date_style": "slash",
+  "identity": {
+    "full_name": "Youssef Mansouri",
+    "email": "youssef.mansouri@yahoo.fr",
+    "phone": "+212 6 94 97 27 90",
+    "city": "Paris",
+    "country": "France"
+  },
+  "summary": "",
+  "experiences": [
+    {
+      "title": "Contrôleur de gestion",
+      "company": "Orange Business",
+      "start": "04/2025",
+      "end": "Present",
+      "bullets": [
+        "Reduced processing time by 39% thanks to Sage",
+        "Worked with business teams to define requirements",
+        "Designed and maintained solutions using Sage and SAP"
+      ]
+    },
+    {
+      "title": "Analyste Financier",
+      "company": "HPS Switch",
+      "start": "04/2024",
+      "end": "04/2025",
+      "bullets": [
+        "Worked with business teams to define requirements",
+        "Reduced processing time by 22% thanks to Sage",
+        "Led projects using Reporting in an agile environment",
+        "Implemented Sage to improve the reliability of deliverables"
+      ]
+    },
+    {
+      "title": "Comptable",
+      "company": "Jumia",
+      "start": "11/2022",
+      "end": "04/2024",
+      "bullets": [
+        "Wrote technical documentation and trained 11 colleagues",
+        "Worked with business teams to define requirements",
+        "Led projects using Budgétisation in an agile environment"
+      ]
+    },
+    {
+      "title": "Contrôleur de gestion",
+      "company": "Attijariwafa Bank",
+      "start": "01/2022",
+      "end": "11/2022",
+      "bullets": [
+        "Designed and maintained solutions using Budgétisation and SAP",
+        "Wrote technical documentation and trained 24 colleagues",
+        "Reduced processing time by 48% thanks to Budgétisation",
+        "Implemented Budgétisation to improve the reliability of deliverables"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master of Science",
+      "institution": "ENSA Marrakech",
+      "start_year": "2019",
+      "end_year": "2022"
+    }
+  ],
+  "skills": [
+    "Power BI",
+    "VBA",
+    "Reporting",
+    "Sage",
+    "Budgétisation",
+    "SAP",
+    "Analyse financière"
+  ],
+  "languages": [],
+  "certifications": [],
+  "incomplete": true
+}

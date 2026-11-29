@@ -1,0 +1,104 @@
+{
+  "id": "cv_005",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "iso",
+  "identity": {
+    "full_name": "Soufiane Berrada",
+    "email": "soufiane.berrada@gmail.com",
+    "phone": "+212 6 11 68 89 82",
+    "city": "Casablanca",
+    "country": "Maroc"
+  },
+  "summary": "Responsable RH avec 4 ans d'expérience, spécialisé en Excel, Recrutement et LinkedIn Recruiter.",
+  "experiences": [
+    {
+      "title": "Responsable RH",
+      "company": "Inwi",
+      "start": "2025-10",
+      "end": "Présent",
+      "bullets": [
+        "Développement et maintenance de solutions avec Droit du travail et Entretiens",
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Pilotage de projets utilisant Entretiens dans un contexte agile",
+        "Réduction de 43% du temps de traitement grâce à Droit du travail"
+      ]
+    },
+    {
+      "title": "Responsable RH",
+      "company": "CDG Capital",
+      "start": "2024-11",
+      "end": "2025-10",
+      "bullets": [
+        "Développement et maintenance de solutions avec Droit du travail et Excel",
+        "Rédaction de la documentation technique et formation de 53 collaborateurs"
+      ]
+    },
+    {
+      "title": "Chargé de recrutement",
+      "company": "HPS Switch",
+      "start": "2023-01",
+      "end": "2024-11",
+      "bullets": [
+        "Rédaction de la documentation technique et formation de 12 collaborateurs",
+        "Pilotage de projets utilisant Droit du travail dans un contexte agile"
+      ]
+    },
+    {
+      "title": "Gestionnaire de paie",
+      "company": "Deloitte Maroc",
+      "start": "2021-02",
+      "end": "2023-01",
+      "bullets": [
+        "Rédaction de la documentation technique et formation de 52 collaborateurs",
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Pilotage de projets utilisant Droit du travail dans un contexte agile",
+        "Développement et maintenance de solutions avec Entretiens et Droit du travail"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master en Informatique",
+      "institution": "Université Hassan II",
+      "start_year": "2015",
+      "end_year": "2018"
+    },
+    {
+      "degree": "Baccalauréat Sciences",
+      "institution": "Lycée Lyautey",
+      "start_year": "2010",
+      "end_year": "2012"
+    }
+  ],
+  "skills": [
+    "Excel",
+    "Recrutement",
+    "LinkedIn Recruiter",
+    "SIRH",
+    "Droit du travail",
+    "Entretiens",
+    "Formation"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "C2"
+    },
+    {
+      "name": "Anglais",
+      "level": "B2"
+    }
+  ],
+  "certifications": [],
+  "incomplete": false
+}

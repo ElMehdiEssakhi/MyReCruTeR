@@ -1,0 +1,68 @@
+{
+  "id": "cv_001",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "slash",
+  "identity": {
+    "full_name": "Sara Fassi",
+    "email": "sara.fassi@yahoo.fr",
+    "phone": "+212 7 68 78 25 58",
+    "city": "Marrakech",
+    "country": "Maroc"
+  },
+  "summary": "",
+  "experiences": [
+    {
+      "title": "Développeur Backend",
+      "company": "OCP Group",
+      "start": "05/2025",
+      "end": "Présent",
+      "bullets": [
+        "Rédaction de la documentation technique et formation de 47 collaborateurs",
+        "Réduction de 27% du temps de traitement grâce à Django",
+        "Mise en place de Django pour améliorer la fiabilité des livrables",
+        "Pilotage de projets utilisant JavaScript dans un contexte agile"
+      ]
+    },
+    {
+      "title": "Développeur Full Stack",
+      "company": "Dell Technologies",
+      "start": "09/2022",
+      "end": "05/2025",
+      "bullets": [
+        "Mise en place de Docker pour améliorer la fiabilité des livrables",
+        "Pilotage de projets utilisant PostgreSQL dans un contexte agile",
+        "Collaboration avec les équipes métier pour définir les besoins"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Licence Professionnelle",
+      "institution": "ENSA Marrakech",
+      "start_year": "2014",
+      "end_year": "2017"
+    }
+  ],
+  "skills": [
+    "Git",
+    "TypeScript",
+    "PostgreSQL",
+    "Docker",
+    "Angular",
+    "Django",
+    "JavaScript"
+  ],
+  "languages": [],
+  "certifications": [],
+  "incomplete": true
+}

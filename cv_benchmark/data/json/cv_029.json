@@ -1,0 +1,67 @@
+{
+  "id": "cv_029",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "iso",
+  "identity": {
+    "full_name": "Reda Kettani",
+    "email": "reda.kettani@yahoo.fr",
+    "phone": "06 56 60 50 93",
+    "city": "Casablanca",
+    "country": "Maroc"
+  },
+  "summary": "Auditeur Junior avec 2 ans d'expérience, spécialisé en Reporting, Budgétisation et IFRS.",
+  "experiences": [
+    {
+      "title": "Auditeur Junior",
+      "company": "Inwi",
+      "start": "2025-09",
+      "end": "Présent",
+      "bullets": [
+        "Réduction de 48% du temps de traitement grâce à Budgétisation",
+        "Rédaction de la documentation technique et formation de 19 collaborateurs",
+        "Développement et maintenance de solutions avec Budgétisation et IFRS"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Licence Professionnelle",
+      "institution": "UM6P",
+      "start_year": "2015",
+      "end_year": "2017"
+    }
+  ],
+  "skills": [
+    "Reporting",
+    "Budgétisation",
+    "IFRS",
+    "Excel",
+    "SAP",
+    "Sage"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "B2"
+    },
+    {
+      "name": "Anglais",
+      "level": "B1"
+    }
+  ],
+  "certifications": [
+    "Azure Fundamentals",
+    "AWS Cloud Practitioner"
+  ],
+  "incomplete": false
+}

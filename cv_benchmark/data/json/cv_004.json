@@ -1,0 +1,84 @@
+{
+  "id": "cv_004",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "iso",
+  "identity": {
+    "full_name": "Amine Benali",
+    "email": "amine.benali@outlook.com",
+    "phone": "+212669411966",
+    "city": "Casablanca",
+    "country": "Maroc"
+  },
+  "summary": "Data Analyst avec 1 ans d'expérience, spécialisé en SQL, Python et scikit-learn.",
+  "experiences": [
+    {
+      "title": "Data Analyst",
+      "company": "HPS Switch",
+      "start": "2023-10",
+      "end": "Présent",
+      "bullets": [
+        "Développement et maintenance de solutions avec Git et Pandas",
+        "Pilotage de projets utilisant Pandas dans un contexte agile"
+      ]
+    },
+    {
+      "title": "Data Scientist",
+      "company": "CDG Capital",
+      "start": "2021-11",
+      "end": "2023-10",
+      "bullets": [
+        "Développement et maintenance de solutions avec Git et Pandas",
+        "Pilotage de projets utilisant Pandas dans un contexte agile",
+        "Rédaction de la documentation technique et formation de 16 collaborateurs",
+        "Mise en place de Git pour améliorer la fiabilité des livrables"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master en Management",
+      "institution": "UM6P",
+      "start_year": "2013",
+      "end_year": "2015"
+    },
+    {
+      "degree": "Baccalauréat Sciences",
+      "institution": "Lycée Lyautey",
+      "start_year": "2007",
+      "end_year": "2009"
+    }
+  ],
+  "skills": [
+    "SQL",
+    "Python",
+    "scikit-learn",
+    "Git",
+    "PostgreSQL",
+    "Airflow",
+    "Pandas"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "C2"
+    },
+    {
+      "name": "Anglais",
+      "level": "A2"
+    }
+  ],
+  "certifications": [
+    "Scrum Master PSM I"
+  ],
+  "incomplete": false
+}

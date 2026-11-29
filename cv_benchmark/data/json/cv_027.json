@@ -1,0 +1,105 @@
+{
+  "id": "cv_027",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "slash",
+  "identity": {
+    "full_name": "Amine Naciri",
+    "email": "amine.naciri@yahoo.fr",
+    "phone": "+212 7 79 74 74 80",
+    "city": "Agadir",
+    "country": "Maroc"
+  },
+  "summary": "Ingénieur Big Data avec 8 ans d'expérience, spécialisé en Python, scikit-learn et SQL.",
+  "experiences": [
+    {
+      "title": "Ingénieur Big Data",
+      "company": "Inwi",
+      "start": "09/2024",
+      "end": "Présent",
+      "bullets": [
+        "Développement et maintenance de solutions avec dbt et Python",
+        "Collaboration avec les équipes métier pour définir les besoins"
+      ]
+    },
+    {
+      "title": "Ingénieur Big Data",
+      "company": "BMCE Bank",
+      "start": "08/2023",
+      "end": "09/2024",
+      "bullets": [
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Développement et maintenance de solutions avec PostgreSQL et SQL"
+      ]
+    },
+    {
+      "title": "Data Scientist",
+      "company": "Lydec",
+      "start": "02/2021",
+      "end": "08/2023",
+      "bullets": [
+        "Développement et maintenance de solutions avec PostgreSQL et dbt",
+        "Pilotage de projets utilisant dbt dans un contexte agile",
+        "Réduction de 11% du temps de traitement grâce à PostgreSQL"
+      ]
+    },
+    {
+      "title": "Data Scientist",
+      "company": "Orange Business",
+      "start": "06/2018",
+      "end": "02/2021",
+      "bullets": [
+        "Développement et maintenance de solutions avec scikit-learn et SQL",
+        "Rédaction de la documentation technique et formation de 46 collaborateurs",
+        "Collaboration avec les équipes métier pour définir les besoins"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Diplôme d'ingénieur d'État",
+      "institution": "Université Mohammed V",
+      "start_year": "2019",
+      "end_year": "2022"
+    },
+    {
+      "degree": "Baccalauréat Sciences",
+      "institution": "Lycée Lyautey",
+      "start_year": "2014",
+      "end_year": "2016"
+    }
+  ],
+  "skills": [
+    "Python",
+    "scikit-learn",
+    "SQL",
+    "TensorFlow",
+    "dbt",
+    "Spark",
+    "PostgreSQL"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "B2"
+    },
+    {
+      "name": "Anglais",
+      "level": "C1"
+    }
+  ],
+  "certifications": [
+    "TOEIC 850",
+    "AWS Cloud Practitioner"
+  ],
+  "incomplete": false
+}

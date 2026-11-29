@@ -1,0 +1,70 @@
+{
+  "id": "cv_030",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "month",
+  "identity": {
+    "full_name": "Hajar Zahidi",
+    "email": "hajar.zahidi@outlook.com",
+    "phone": "+212 6 69 80 26 88",
+    "city": "Fès",
+    "country": "Maroc"
+  },
+  "summary": "Développeur Backend avec 5 ans d'expérience, spécialisé en Node.js, TypeScript et React.",
+  "experiences": [
+    {
+      "title": "Développeur Backend",
+      "company": "Jumia",
+      "start": "Février 2025",
+      "end": "Présent",
+      "bullets": [
+        "Rédaction de la documentation technique et formation de 22 collaborateurs",
+        "Mise en place de React pour améliorer la fiabilité des livrables",
+        "Développement et maintenance de solutions avec React et Spring Boot"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master en Finance",
+      "institution": "ENSIAS",
+      "start_year": "2021",
+      "end_year": "2024"
+    }
+  ],
+  "skills": [
+    "Node.js",
+    "TypeScript",
+    "React",
+    "Angular",
+    "FastAPI",
+    "Git",
+    "MongoDB",
+    "JavaScript",
+    "Spring Boot"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "C1"
+    },
+    {
+      "name": "Anglais",
+      "level": "C1"
+    }
+  ],
+  "certifications": [
+    "DELF B2",
+    "Azure Fundamentals"
+  ],
+  "incomplete": false
+}

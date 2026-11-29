@@ -1,0 +1,97 @@
+{
+  "id": "cv_021",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "month",
+  "identity": {
+    "full_name": "Nada Kettani",
+    "email": "nada.kettani@yahoo.fr",
+    "phone": "+212 7 57 24 45 83",
+    "city": "Rabat",
+    "country": "Maroc"
+  },
+  "summary": "Data Analyst avec 1 ans d'expérience, spécialisé en Tableau, Airflow et Power BI.",
+  "experiences": [
+    {
+      "title": "Data Analyst",
+      "company": "Akdital",
+      "start": "Mars 2025",
+      "end": "Présent",
+      "bullets": [
+        "Réduction de 15% du temps de traitement grâce à Git",
+        "Développement et maintenance de solutions avec Git et Power BI",
+        "Rédaction de la documentation technique et formation de 16 collaborateurs",
+        "Pilotage de projets utilisant Power BI dans un contexte agile"
+      ]
+    },
+    {
+      "title": "Data Engineer",
+      "company": "Capgemini Maroc",
+      "start": "Avril 2022",
+      "end": "Mars 2025",
+      "bullets": [
+        "Rédaction de la documentation technique et formation de 45 collaborateurs",
+        "Pilotage de projets utilisant Kafka dans un contexte agile"
+      ]
+    },
+    {
+      "title": "Data Scientist",
+      "company": "Yassir",
+      "start": "Mai 2020",
+      "end": "Avril 2022",
+      "bullets": [
+        "Développement et maintenance de solutions avec Git et scikit-learn",
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Rédaction de la documentation technique et formation de 42 collaborateurs",
+        "Mise en place de Git pour améliorer la fiabilité des livrables"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master en Finance",
+      "institution": "ENCG Casablanca",
+      "start_year": "2020",
+      "end_year": "2022"
+    },
+    {
+      "degree": "Baccalauréat Sciences",
+      "institution": "Lycée Lyautey",
+      "start_year": "2014",
+      "end_year": "2016"
+    }
+  ],
+  "skills": [
+    "Tableau",
+    "Airflow",
+    "Power BI",
+    "Docker",
+    "dbt",
+    "Git",
+    "scikit-learn",
+    "PostgreSQL",
+    "Kafka",
+    "TensorFlow"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "C2"
+    },
+    {
+      "name": "Anglais",
+      "level": "B2"
+    }
+  ],
+  "certifications": [],
+  "incomplete": false
+}

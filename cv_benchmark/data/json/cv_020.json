@@ -1,0 +1,68 @@
+{
+  "id": "cv_020",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "month",
+  "identity": {
+    "full_name": "Amine Ouazzani",
+    "email": "amine.ouazzani@outlook.com",
+    "phone": "+212666192051",
+    "city": "Tanger",
+    "country": "Maroc"
+  },
+  "summary": "Data Engineer avec 2 ans d'expérience, spécialisé en Python, Spark et Tableau.",
+  "experiences": [
+    {
+      "title": "Data Engineer",
+      "company": "Deloitte Maroc",
+      "start": "Juillet 2024",
+      "end": "Présent",
+      "bullets": [
+        "Pilotage de projets utilisant PostgreSQL dans un contexte agile",
+        "Rédaction de la documentation technique et formation de 39 collaborateurs"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master en Finance",
+      "institution": "HEM Business School",
+      "start_year": "2009",
+      "end_year": "2012"
+    }
+  ],
+  "skills": [
+    "Python",
+    "Spark",
+    "Tableau",
+    "Power BI",
+    "PostgreSQL",
+    "SQL",
+    "Kafka",
+    "Airflow"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "B2"
+    },
+    {
+      "name": "Anglais",
+      "level": "B2"
+    }
+  ],
+  "certifications": [
+    "PMP",
+    "Azure Fundamentals"
+  ],
+  "incomplete": false
+}

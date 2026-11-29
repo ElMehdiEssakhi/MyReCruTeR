@@ -1,0 +1,87 @@
+{
+  "id": "cv_018",
+  "lang": "fr",
+  "labels": {
+    "summary": "Profil",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "skills": "Compétences",
+    "languages": "Langues",
+    "certifications": "Certifications",
+    "contact": "Contact",
+    "present": "Présent"
+  },
+  "date_style": "iso",
+  "identity": {
+    "full_name": "Nada El Idrissi",
+    "email": "nada.elidrissi@yahoo.fr",
+    "phone": "+212 6 48 93 62 24",
+    "city": "Tanger",
+    "country": "Maroc"
+  },
+  "summary": "Auditeur Junior avec 1 ans d'expérience, spécialisé en Sage, Budgétisation et Reporting.",
+  "experiences": [
+    {
+      "title": "Auditeur Junior",
+      "company": "Dell Technologies",
+      "start": "2025-03",
+      "end": "Présent",
+      "bullets": [
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Développement et maintenance de solutions avec SAP et Reporting",
+        "Réduction de 24% du temps de traitement grâce à SAP",
+        "Rédaction de la documentation technique et formation de 53 collaborateurs"
+      ]
+    },
+    {
+      "title": "Analyste Financier",
+      "company": "Akdital",
+      "start": "2022-04",
+      "end": "2025-03",
+      "bullets": [
+        "Réduction de 26% du temps de traitement grâce à Analyse financière",
+        "Développement et maintenance de solutions avec Analyse financière et Reporting"
+      ]
+    },
+    {
+      "title": "Comptable",
+      "company": "Attijariwafa Bank",
+      "start": "2020-04",
+      "end": "2022-04",
+      "bullets": [
+        "Réduction de 24% du temps de traitement grâce à Reporting",
+        "Collaboration avec les équipes métier pour définir les besoins",
+        "Développement et maintenance de solutions avec Reporting et VBA",
+        "Rédaction de la documentation technique et formation de 49 collaborateurs"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master en Informatique",
+      "institution": "INPT",
+      "start_year": "2016",
+      "end_year": "2021"
+    }
+  ],
+  "skills": [
+    "Sage",
+    "Budgétisation",
+    "Reporting",
+    "SAP",
+    "Analyse financière",
+    "VBA"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "C1"
+    },
+    {
+      "name": "Anglais",
+      "level": "C1"
+    }
+  ],
+  "certifications": [],
+  "incomplete": false
+}

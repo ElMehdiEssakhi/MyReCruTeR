@@ -1,0 +1,19 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Generated benchmark data and extraction caches
+cv_benchmark/data/pdfs/
+cv_benchmark/results/extracted/
+cv_benchmark/results/_legacy/
+
+# Test / lint caches
+.pytest_cache/
+.ruff_cache/
