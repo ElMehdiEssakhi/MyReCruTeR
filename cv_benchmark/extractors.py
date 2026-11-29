@@ -89,7 +89,8 @@ def _docling(ocr: str):
         "tesseract": TesseractCliOcrOptions(lang=["fra", "eng"],
                                             tesseract_cmd=TESSERACT_EXE,
                                             path=_tessdata_dir()),
-        "rapidocr": RapidOcrOptions(),
+        # lang="fr" -> PP-OCRv6 français (le défaut de Docling est "ch").
+        "rapidocr": RapidOcrOptions(lang=["fr"]),
     }[ocr]
     return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts)})
 
@@ -108,5 +109,5 @@ FAMILIES = {
                                 "docling_tesseract": docling_("tesseract"),
                                 "docling_rapidocr": docling_("rapidocr"),
                                 # à ajouter après les benchmarks A et B : les gagnants
-                                "best_classic": pdfplumber_, "best_ocr": tesseract_}),
+                                "best_classic": pdfplumber_, "best_ocr": rapidocr_}),
 }

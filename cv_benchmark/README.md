@@ -87,6 +87,21 @@ avec `times.json` pour les durées et un fichier `.err` en cas d'échec.
   comme les PDF natifs.
 - `--clean` supprime les scans existants avant de régénérer (utile quand le tirage change).
 
+## Famille `layout` (Docling)
+
+Elle évalue **tous** les PDF (natifs + scans) avec cinq approches : `docling_easyocr`,
+`docling_tesseract`, `docling_rapidocr`, plus `best_classic` (pdfplumber) et `best_ocr`
+(rapidocr, meilleur moteur OCR mesuré).
+
+Les langues doivent être explicites côté Docling : `EasyOcrOptions(lang=["fr", "en"])`,
+`TesseractCliOcrOptions(lang=["fra", "eng"])` et `RapidOcrOptions(lang=["fr"])`. Le
+défaut de Docling pour RapidOCR est `["ch"]` (modèle chinois) : sans le `lang="fr"`
+explicite, l'extraction est correcte techniquement mais collée/mal accentuée en
+français, ce qui fausse la comparaison avec les autres pipelines.
+
+Docling est lent sur CPU (heures pour 126 PDF × 3 moteurs) : lancer en arrière-plan et
+reprendre avec `--use-cache` en cas d'interruption.
+
 ## Métriques
 
 `cer`, `token_f1`, `field_recall`, `field_recall_fuzzy`, `exp_order`, `n_chars` (voir
