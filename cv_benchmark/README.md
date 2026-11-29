@@ -189,11 +189,38 @@ Ce que la table dit, et ce qu'elle ne dit pas :
   scan fort départagée au `token_f1`), pour 1,7 à 2,5 fois le temps.
 - **Docling OCR n'est pas un refuge.** Sur `scan_heavy × sidebar`, il tombe à 0.787
   contre 0.992 pour `rapidocr` : le modèle de structure perd du texte quand l'image est
-  très dégradée. Ne pas router un sidebar scanné vers Docling.
+  très dégradée (mécanisme vérifié ci-dessous). Ne pas router un sidebar scanné vers
+  Docling.
 - `tesseract` est deux fois plus rapide que `rapidocr` (≈3 s contre 6 s). Sur les scans
   légers il est à 1 à 2 points, et même devant sur `table` (0.991 contre 0.977) ; sur
   les scans fortement dégradés il décroche (0.870, 0.882) et s'effondre sur `sidebar`
   (0.489 contre 0.992). `easyocr` est le plus lent et le plus faible : à écarter.
+
+### Vérifié : la perte de Docling sur `sidebar` n'est pas l'export Markdown
+
+7 des 36 scans contiennent le commentaire `<!-- image -->` et concentrent toute la perte :
+`field_recall` moyen **0.740** contre **0.987** pour les 29 autres. Ce sont exactement les
+scans `sidebar` (5 des 6 scans forts, 2 des 6 scans légers). Sur une image dégradée, le
+modèle de mise en page de Docling prend la colonne latérale teintée pour une **figure**.
+Docling n'attache pas de texte aux cellules `picture` : le sidebar n'entre jamais dans le
+document, et `export_to_markdown()` n'en laisse qu'un `<!-- image -->`.
+
+Deux contre-épreuves sur `cv_021` (scan fort × sidebar) :
+
+- **Ce n'est pas le sérialiseur.** `export_to_text()` du même `DoclingDocument` perd le
+  même contenu (téléphone, ville, `Docker`, `PostgreSQL`, `TensorFlow`, `Anglais`) et ne
+  laisse aucun placeholder : l'export Markdown est plus bavard, pas plus destructeur. Les
+  90 PDF numériques, avec le même balisage (`##`, `|`), sont à 1.000 partout.
+- **Ce n'est pas la couverture OCR.** `mode=OcrMode.FULL_PAGE` (remplaçant de
+  `force_full_page_ocr`, déprécié en Docling 2.151) donne 0.740 → 0.733 sur les 7
+  documents, placeholder intact, et ne change rien au témoin sans marqueur (1.000) :
+  l'OCR lit bien le sidebar, c'est l'affectation texte → boîte de mise en page qui le
+  jette.
+
+Conséquence pratique : `<!-- image -->` est un **signal de routage fiable** (7/7 sur les
+documents touchés, 0/29 sur les autres). Si un `docling_*` le renvoie, la sortie est
+tronquée : basculer sur `rapidocr`. Le format Markdown est ici un atout, il rend la panne
+visible là où `export_to_text()` la masque.
 
 ## Métriques
 
@@ -211,6 +238,11 @@ neutralise les puces, les `|` et les lignes de séparation, donc `field_recall` 
 `token_f1` restent comparables ; le CER, lui, est mécaniquement plus élevé pour Docling
 (0.34 contre 0.28 sur `digital × sidebar`, à champs identiques). Comparer Docling au
 reste sur `field_recall`/`token_f1`, pas sur le CER.
+
+Seul artefact de format qui échappe à `normalize` : le commentaire `<!-- image -->`
+(voir ci-dessus), qui ajoute un token « image » à l'hypothèse. Le retirer vaut ≈+0.009 de
+`token_f1` et −0.002 de CER sur les 7 documents concernés, sans toucher `field_recall` ni
+aucun classement.
 
 ## Ajouter un template
 
