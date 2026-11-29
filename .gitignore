@@ -9,6 +9,10 @@ wheels/
 # Virtual environments
 .venv
 
+# Local secrets / tooling config
+.env
+.env.*
+
 # Generated benchmark data and extraction caches
 cv_benchmark/data/pdfs/
 cv_benchmark/results/extracted/

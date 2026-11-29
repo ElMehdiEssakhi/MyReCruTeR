@@ -34,6 +34,25 @@ pacman -S mingw-w64-ucrt-x86_64-pango
 > est utilisé. Modèles : https://github.com/tesseract-ocr/tessdata_fast (variante
 > utilisée par l'installation Windows standard).
 
+### Moteurs OCR
+
+| approche    | moteur                                   | modèle / langue                     |
+|:------------|:-----------------------------------------|:------------------------------------|
+| `tesseract` | Tesseract 5 (via `pytesseract`)          | `fra+eng` (tessdata local)          |
+| `easyocr`   | EasyOCR (PyTorch, CPU)                   | `["fr", "en"]`                      |
+| `rapidocr`  | RapidOCR / ONNX Runtime (PP-OCRv6)       | `fr` (détection et reconnaissance)  |
+
+`rapidocr` utilise le paquet `rapidocr` (≥ 3), qui télécharge ses modèles au premier
+lancement. L'ancien paquet `rapidocr_onnxruntime` embarquait un modèle **chinois**
+(PP-OCRv4) : il collait les mots latins (`EXPERIENCEPROFESSIONNELLE`) et faussait les
+scores, il a donc été remplacé.
+
+EasyOCR télécharge aussi ses modèles au premier lancement ; sous Windows, ce download
+affiche une barre de progression Unicode et échoue en console cp1252. Lancer une fois
+`python -X utf8 -c "from extractors import easyocr_"` (ou tout script qui appelle
+EasyOCR) en **mode UTF-8** pour remplir le cache, ensuite les runs normaux réutilisent
+les modèles.
+
 ## Exécution
 
 ```bash

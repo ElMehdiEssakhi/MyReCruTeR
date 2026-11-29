@@ -58,16 +58,21 @@ def easyocr_(path):
 
 @lru_cache(maxsize=1)
 def _rapidocr_engine():
-    from rapidocr_onnxruntime import RapidOCR  # pip install rapidocr-onnxruntime
-    return RapidOCR()
+    # rapidocr >= 3 : modèles PP-OCRv6 multilingues (fr) via ONNX Runtime.
+    from rapidocr import RapidOCR
+    return RapidOCR(params={
+        "Det.lang_type": "fr",
+        "Rec.lang_type": "fr",
+        "Global.log_level": "warning",
+    })
 
 def rapidocr_(path):
     import numpy as np
     eng = _rapidocr_engine()
     out = []
     for im in _pages(path):
-        res, _ = eng(np.array(im))
-        out.append("\n".join(r[1] for r in (res or [])))
+        res = eng(np.array(im))
+        out.append("\n".join(res.txts or ()))
     return "\n".join(out)
 
 # ---------- C. Docling avec OCR au choix ----------
