@@ -12,6 +12,7 @@ wheels/
 # Local secrets / tooling config
 .env
 .env.*
+opencode.json
 
 # Generated benchmark data and extraction caches
 cv_benchmark/data/pdfs/

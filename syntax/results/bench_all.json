@@ -1,0 +1,5420 @@
+[
+  {
+    "pdf": "cv_001__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 815,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_001__one_column__scan_heavy",
+    "layout": "one_column",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 813,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_001__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 832,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_001__sidebar__scan_heavy",
+    "layout": "sidebar",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 828,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_001__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 796,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_001__table__scan_light",
+    "layout": "table",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 792,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_002__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1216,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_002__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1229,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_002__sidebar__scan_light",
+    "layout": "sidebar",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1222,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 0.8571428571428571,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 0.9795918367346939
+  },
+  {
+    "pdf": "cv_002__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1185,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_003__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1331,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_003__one_column__scan_heavy",
+    "layout": "one_column",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 1331,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 0.8571428571428571,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 0.8421052631578948,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 0.9570354457572502
+  },
+  {
+    "pdf": "cv_003__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1350,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_003__sidebar__scan_light",
+    "layout": "sidebar",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1340,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_003__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1296,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_004__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 916,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_004__one_column__scan_light",
+    "layout": "one_column",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 911,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_004__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 929,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_004__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 889,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_005__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1534,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_005__one_column__scan_light",
+    "layout": "one_column",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1530,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 0.8571428571428571,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 0.5,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 0.9795918367346939
+  },
+  {
+    "pdf": "cv_005__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1549,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_005__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1499,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_005__table__scan_light",
+    "layout": "table",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1491,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_006__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1328,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_006__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1344,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_006__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1300,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_006__table__scan_heavy",
+    "layout": "table",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 1298,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_007__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 926,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_007__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 938,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_007__sidebar__scan_light",
+    "layout": "sidebar",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 929,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_007__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 902,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_008__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1210,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_008__one_column__scan_heavy",
+    "layout": "one_column",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 1208,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 0.0,
+      "country": 0.0,
+      "accuracy": 0.6
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 0.7999999999999999,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 0.9142857142857144
+  },
+  {
+    "pdf": "cv_008__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1227,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_008__sidebar__scan_heavy",
+    "layout": "sidebar",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 1219,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_008__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1181,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_008__table__scan_light",
+    "layout": "table",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1177,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_009__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1598,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_009__one_column__scan_light",
+    "layout": "one_column",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1593,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_009__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1612,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_009__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1560,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_009__table__scan_heavy",
+    "layout": "table",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 1555,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 0.7916666666666666,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 0.9,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 0.9857142857142858
+  },
+  {
+    "pdf": "cv_010__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1128,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_010__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1147,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_010__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1099,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_011__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1203,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_011__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1222,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_011__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1172,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_011__table__scan_heavy",
+    "layout": "table",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 1131,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 0.8,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 0.75,
+      "n_gold": 3,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 0.9,
+    "languages": {
+      "f1": 0.6666666666666666,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 0.9095238095238096
+  },
+  {
+    "pdf": "cv_012__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 819,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_012__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 833,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_012__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 793,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_013__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 653,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_013__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 669,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_013__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 633,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_014__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1280,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_014__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1292,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_014__sidebar__scan_light",
+    "layout": "sidebar",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1285,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 0.9285714285714286,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 0.9897959183673469
+  },
+  {
+    "pdf": "cv_014__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1250,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_014__table__scan_heavy",
+    "layout": "table",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 1245,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 0.8333333333333334,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 0.9761904761904762
+  },
+  {
+    "pdf": "cv_015__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1553,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_015__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1566,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_015__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1516,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_015__table__scan_light",
+    "layout": "table",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1492,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 0.0,
+    "overall": 0.8571428571428571
+  },
+  {
+    "pdf": "cv_016__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1447,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_016__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1461,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_016__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1411,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_017__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1226,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_017__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1243,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_017__sidebar__scan_light",
+    "layout": "sidebar",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1235,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_017__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1199,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_018__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1188,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_018__one_column__scan_light",
+    "layout": "one_column",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1186,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_018__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1203,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_018__sidebar__scan_heavy",
+    "layout": "sidebar",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 1191,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_018__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1161,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_019__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1049,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_019__one_column__scan_light",
+    "layout": "one_column",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1044,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 0.8,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 0.9714285714285714
+  },
+  {
+    "pdf": "cv_019__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1066,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_019__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1020,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_019__table__scan_heavy",
+    "layout": "table",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 1017,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 0.8333333333333334,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_020__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 601,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_020__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 614,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_020__sidebar__scan_heavy",
+    "layout": "sidebar",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 608,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 0.875,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 0.9821428571428571
+  },
+  {
+    "pdf": "cv_020__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 580,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_021__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1249,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_021__one_column__scan_light",
+    "layout": "one_column",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1249,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 0.9285714285714286,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 0.9166666666666666,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 0.9897959183673469
+  },
+  {
+    "pdf": "cv_021__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1267,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_021__sidebar__scan_heavy",
+    "layout": "sidebar",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 1263,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 0.9166666666666666,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_021__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1215,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_022__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1249,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_022__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1263,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_022__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1217,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_023__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1255,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_023__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1272,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 0.9166666666666666,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_023__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1222,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_023__table__scan_light",
+    "layout": "table",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1217,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 3,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_024__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 745,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_024__one_column__scan_light",
+    "layout": "one_column",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 742,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_024__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 763,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_024__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 719,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_025__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 707,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_025__one_column__scan_heavy",
+    "layout": "one_column",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 706,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_025__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 722,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 0.5,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_025__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 686,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_026__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1100,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_026__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1114,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_026__sidebar__scan_light",
+    "layout": "sidebar",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1100,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_026__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1070,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_026__table__scan_light",
+    "layout": "table",
+    "variant": "scan_light",
+    "route": "ocr",
+    "chars": 1062,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_027__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1321,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_027__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1332,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_027__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1286,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_028__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1354,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_028__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1372,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_028__sidebar__scan_heavy",
+    "layout": "sidebar",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 1359,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 0.8571428571428571,
+      "title": 0.6666666666666666,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 0.8333333333333334,
+      "n_gold": 4,
+      "n_pred": 3
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 0.9473684210526316,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 0.9720730397422127
+  },
+  {
+    "pdf": "cv_028__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 1316,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 4,
+      "n_pred": 4
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 2,
+      "n_pred": 2
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_029__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 658,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_029__one_column__scan_heavy",
+    "layout": "one_column",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 658,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_029__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 669,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_029__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 639,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_030__one_column__native",
+    "layout": "one_column",
+    "variant": "native",
+    "route": "digital",
+    "chars": 686,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_030__sidebar__native",
+    "layout": "sidebar",
+    "variant": "native",
+    "route": "digital",
+    "chars": 700,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_030__table__native",
+    "layout": "table",
+    "variant": "native",
+    "route": "digital",
+    "chars": 664,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  },
+  {
+    "pdf": "cv_030__table__scan_heavy",
+    "layout": "table",
+    "variant": "scan_heavy",
+    "route": "ocr",
+    "chars": 662,
+    "error": null,
+    "identity": {
+      "full_name": 1.0,
+      "email": 1.0,
+      "phone": 1.0,
+      "city": 1.0,
+      "country": 1.0,
+      "accuracy": 1.0
+    },
+    "summary_f1": 1.0,
+    "experiences": {
+      "f1": 1.0,
+      "title": 1.0,
+      "company": 1.0,
+      "start": 1.0,
+      "end": 1.0,
+      "bullets_f1": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "education": {
+      "f1": 1.0,
+      "degree": 1.0,
+      "institution": 1.0,
+      "start_year": 1.0,
+      "end_year": 1.0,
+      "n_gold": 1,
+      "n_pred": 1
+    },
+    "skills_f1": 1.0,
+    "languages": {
+      "f1": 1.0,
+      "level": 1.0
+    },
+    "certifications_f1": 1.0,
+    "overall": 1.0
+  }
+]
