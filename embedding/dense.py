@@ -1,0 +1,59 @@
+"""Step 3: dense embeddings, one vector per candidate per section."""
+import numpy as np
+
+from embedding.documents import make_documents
+
+MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2"
+SECTIONS = ["experience", "skills", "education", "summary"]
+
+_model = None
+
+
+def get_model():
+    """Load the model once, then reuse it."""
+    global _model
+    if _model is None:
+        from sentence_transformers import SentenceTransformer
+        _model = SentenceTransformer(MODEL_NAME)
+    return _model
+
+
+def encode(texts, model=None):
+    """Encode a list of texts. Vectors are normalized, so dot product = cosine."""
+    model = model or get_model()
+    vectors = model.encode(texts, normalize_embeddings=True)
+    return np.array(vectors)
+
+
+def build_dense_index(cvs, model=None):
+    ids = []
+    texts = {}
+    for section in SECTIONS:
+        texts[section] = []
+
+    for cv in cvs:
+        ids.append(cv["id"])
+        docs = make_documents(cv)
+        for section in SECTIONS:
+            texts[section].append(docs[section])
+
+    index = {"ids": ids, "vectors": {}}
+    for section in SECTIONS:
+        vectors = encode(texts[section], model)
+        # empty section -> zero vector, so its score is 0
+        for i in range(len(texts[section])):
+            if texts[section][i].strip() == "":
+                vectors[i] = 0.0
+        index["vectors"][section] = vectors
+    return index
+
+
+def dense_search(index, query, section, top_k=5, model=None):
+    query_vector = encode([query], model)[0]
+    scores = index["vectors"][section] @ query_vector
+
+    results = []
+    for i in range(len(scores)):
+        results.append((index["ids"][i], float(scores[i])))
+    results.sort(key=lambda pair: pair[1], reverse=True)
+    return results[:top_k]

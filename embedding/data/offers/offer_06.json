@@ -1,0 +1,27 @@
+{
+  "id": "offer_06",
+  "title": "Machine Learning Engineer",
+  "description": "Looking for someone to build predictive models and machine learning solutions.",
+  "required_skills": [
+    "Machine Learning",
+    "Predictive modeling",
+    "Statistics"
+  ],
+  "preferred_skills": [],
+  "responsibilities": [
+    "Train and evaluate predictive models",
+    "Deploy machine learning solutions",
+    "Analyze data to find patterns"
+  ],
+  "experience": {
+    "min_years": 1,
+    "max_years": 3
+  },
+  "education": [
+    "Master in data science or computer science"
+  ],
+  "languages": [
+    "English",
+    "French"
+  ]
+}

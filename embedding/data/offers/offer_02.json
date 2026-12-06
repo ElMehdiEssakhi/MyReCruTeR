@@ -1,0 +1,29 @@
+{
+  "id": "offer_02",
+  "title": "Data Analyst",
+  "description": "Analyze business data and build interactive dashboards.",
+  "required_skills": [
+    "SQL",
+    "Power BI",
+    "Tableau"
+  ],
+  "preferred_skills": [
+    "Reporting"
+  ],
+  "responsibilities": [
+    "Analyze and clean datasets",
+    "Develop interactive dashboards",
+    "Generate reports and identify trends"
+  ],
+  "experience": {
+    "min_years": 1,
+    "max_years": 3
+  },
+  "education": [
+    "Bachelor's degree in IT or Data Science"
+  ],
+  "languages": [
+    "French",
+    "English"
+  ]
+}
