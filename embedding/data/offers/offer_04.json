@@ -1,0 +1,26 @@
+{
+  "id": "offer_04",
+  "title": "Gestionnaire RH",
+  "description": "Nous cherchons un professionnel pour gérer le recrutement, l'intégration des nouveaux salariés et la paie.",
+  "required_skills": [
+    "Recrutement",
+    "Intégration des nouveaux salariés",
+    "Paie"
+  ],
+  "preferred_skills": [],
+  "responsibilities": [
+    "Mener les entretiens et sélectionner les candidats",
+    "Accueillir et former les nouveaux salariés",
+    "Établir les bulletins de paie"
+  ],
+  "experience": {
+    "min_years": 2,
+    "max_years": 5
+  },
+  "education": [
+    "Master en ressources humaines"
+  ],
+  "languages": [
+    "Français"
+  ]
+}

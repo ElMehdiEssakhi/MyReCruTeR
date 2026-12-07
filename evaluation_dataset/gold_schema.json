@@ -1,0 +1,96 @@
+
+{
+  "type": "object",
+  "required": [
+    "identity",
+    "summary",
+    "experiences",
+    "education",
+    "skills",
+    "languages",
+    "certifications",
+    "_evaluation"
+  ],
+  "properties": {
+    "identity": {
+      "type": "object",
+      "properties": {
+        "full_name": {"type": "string"},
+        "email": {"type": "string"},
+        "phone": {"type": "string"},
+        "city": {"type": "string"},
+        "country": {"type": "string"}
+      }
+    },
+    "summary": {"type": "string"},
+    "experiences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {"type": "string"},
+          "company": {"type": "string"},
+          "start": {"type": "string"},
+          "end": {"type": "string"},
+          "bullets": {
+            "type": "array",
+            "items": {"type": "string"}
+          }
+        }
+      }
+    },
+    "education": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "degree": {"type": "string"},
+          "institution": {"type": "string"},
+          "start_year": {"type": "string"},
+          "end_year": {"type": "string"}
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string"},
+          "level": {"type": "string"}
+        }
+      }
+    },
+    "certifications": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "_evaluation": {
+      "type": "object",
+      "required": [
+        "evidence",
+        "text_quality",
+        "labeler",
+        "review_date",
+        "review_status"
+      ],
+      "properties": {
+        "evidence": {"type": "object"},
+        "text_quality": {
+          "type": "string",
+          "enum": ["pending", "ok", "broken"]
+        },
+        "labeler": {"type": ["string", "null"]},
+        "review_date": {"type": ["string", "null"]},
+        "review_status": {
+          "type": "string",
+          "enum": ["draft", "reviewed"]
+        }
+      }
+    }
+  }
+}

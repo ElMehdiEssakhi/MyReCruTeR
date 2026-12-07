@@ -1,0 +1,27 @@
+{
+  "id": "offer_05",
+  "title": "Financial Analyst",
+  "description": "We need someone to prepare budgets and financial statements and ensure compliance with international accounting standards.",
+  "required_skills": [
+    "Budgeting",
+    "Financial reporting",
+    "International accounting standards"
+  ],
+  "preferred_skills": [],
+  "responsibilities": [
+    "Prepare budgets and forecasts",
+    "Produce financial statements",
+    "Check compliance with accounting standards"
+  ],
+  "experience": {
+    "min_years": 2,
+    "max_years": 4
+  },
+  "education": [
+    "Master in finance or accounting"
+  ],
+  "languages": [
+    "English",
+    "French"
+  ]
+}

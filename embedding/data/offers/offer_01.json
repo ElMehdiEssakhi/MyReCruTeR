@@ -1,0 +1,32 @@
+{
+  "id": "offer_01",
+  "title": "Data Engineer",
+  "description": "Design and maintain data pipelines for large-scale data processing.",
+  "required_skills": [
+    "Spark",
+    "Kafka",
+    "Airflow",
+    "SQL",
+    "Python"
+  ],
+  "preferred_skills": [
+    "Docker",
+    "dbt"
+  ],
+  "responsibilities": [
+    "Build and maintain data pipelines",
+    "Process large volumes of data with Spark and Kafka",
+    "Schedule workflows with Airflow"
+  ],
+  "experience": {
+    "min_years": 2,
+    "max_years": 4
+  },
+  "education": [
+    "Engineering degree or Master in computer science"
+  ],
+  "languages": [
+    "French",
+    "English"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "offer_03",
+  "title": "Développeur Full Stack",
+  "description": "Développer des applications web modernes, côté client et côté serveur.",
+  "required_skills": [
+    "React",
+    "Node.js",
+    "TypeScript",
+    "Angular"
+  ],
+  "preferred_skills": [
+    "Git",
+    "Docker"
+  ],
+  "responsibilities": [
+    "Développer des interfaces web",
+    "Concevoir des API",
+    "Maintenir le code et les tests"
+  ],
+  "experience": {
+    "min_years": 1,
+    "max_years": 3
+  },
+  "education": [
+    "Diplôme d'ingénieur ou licence en informatique"
+  ],
+  "languages": [
+    "Français",
+    "Anglais"
+  ]
+}
