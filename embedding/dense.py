@@ -57,3 +57,33 @@ def dense_search(index, query, section, top_k=5, model=None):
         results.append((index["ids"][i], float(scores[i])))
     results.sort(key=lambda pair: pair[1], reverse=True)
     return results[:top_k]
+
+def build_experience_index(cvs, model=None):
+    """One vector per experience (not per CV)."""
+    owner_ids = []   # which CV each vector belongs to
+    texts = []
+    for cv in cvs:
+        for exp in cv["experiences"]:
+            text = exp["title"] + " " + exp["company"] + " " + " ".join(exp["bullets"])
+            texts.append(text)
+            owner_ids.append(cv["id"])
+    vectors = encode(texts, model)
+    return {"owner_ids": owner_ids, "vectors": vectors}
+
+
+def experience_search(exp_index, cv_ids, query, model=None):
+    """Score of a CV = best score among its experiences."""
+    query_vector = encode([query], model)[0]
+    scores = exp_index["vectors"] @ query_vector
+
+    best = {}
+    for cid in cv_ids:
+        best[cid] = 0.0
+    for i in range(len(scores)):
+        cid = exp_index["owner_ids"][i]
+        if scores[i] > best[cid]:
+            best[cid] = float(scores[i])
+
+    results = list(best.items())
+    results.sort(key=lambda pair: pair[1], reverse=True)
+    return results

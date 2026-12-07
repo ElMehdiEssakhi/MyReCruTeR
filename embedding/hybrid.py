@@ -1,138 +1,150 @@
 
-"""Step 4: Combine BM25 and dense scores."""
+"""Step 4: Combine BM25 and dense retrieval using weighted RRF."""
 
 from embedding.bm25 import search
-from embedding.dense import dense_search
+from embedding.dense import dense_search, experience_search
 
 RRF_K = 60
 
 
 def rrf_scores(results):
-    """Convert search results into rank-based scores."""
+    """Convert ranked results into reciprocal rank scores."""
     scores = {}
 
-    for rank, (cid, score) in enumerate(results, start=1):
-        if score <= 0:
-            scores[cid] = 0.0
-        else:
-            scores[cid] = (RRF_K + 1) / (RRF_K + rank)
+    for rank, (candidate_id, score) in enumerate(results, start=1):
+        if score > 0:
+            scores[candidate_id] = 1 / (RRF_K + rank)
 
     return scores
 
 
-def raw_scores(results, divide_by_max):
-    """Normalize positive scores when requested."""
-    high = max((score for _, score in results), default=0.0)
-
-    scores = {}
-
-    for cid, score in results:
-        score = max(score, 0.0)
-
-        if divide_by_max:
-            score = score / high if high > 0 else 0.0
-
-        scores[cid] = score
-
-    return scores
-
-
-def hybrid_search(bm25_index, dense_index, query, section,
-                  alpha=0.5, top_k=5, fusion="rrf"):
-    """Combine BM25 and dense scores."""
+def hybrid_search(
+    bm25_index,
+    dense_index,
+    exp_index,
+    query,
+    section,
+    alpha=0.5,
+    top_k=5,
+    fusion="rrf"
+):
+    """Combine BM25 and dense rankings using weighted RRF."""
 
     if not 0 <= alpha <= 1:
         raise ValueError("alpha must be between 0 and 1")
 
-    if fusion not in ("rrf", "raw"):
-        raise ValueError("fusion must be 'rrf' or 'raw'")
+    if fusion != "rrf":
+        raise ValueError("Only 'rrf' fusion is supported")
 
-    n = len(bm25_index["ids"])
+    if top_k <= 0:
+        raise ValueError("top_k must be positive")
+
+    candidate_ids = list(dict.fromkeys(bm25_index["ids"]))
+    n = len(candidate_ids)
 
     bm25_results = search(
         bm25_index, query, section, top_k=n
     )
 
-    dense_results = dense_search(
-        dense_index, query, section, top_k=n
-    )
-
-    if fusion == "rrf":
-        bm25_scores = rrf_scores(bm25_results)
-        dense_scores = rrf_scores(dense_results)
+    if section == "experience":
+        dense_results = experience_search(
+            exp_index, candidate_ids, query
+        )
     else:
-        bm25_scores = raw_scores(bm25_results, divide_by_max=True)
-        dense_scores = raw_scores(dense_results, divide_by_max=False)
+        dense_results = dense_search(
+            dense_index, query, section, top_k=n
+        )
 
-    candidate_ids = set(bm25_index["ids"]) | set(dense_index["ids"])
+    bm25_scores = rrf_scores(bm25_results)
+    dense_scores = rrf_scores(dense_results)
 
     results = []
 
-    for cid in candidate_ids:
-        bm25_score = bm25_scores.get(cid, 0.0)
-        dense_score = dense_scores.get(cid, 0.0)
+    for candidate_id in candidate_ids:
+        bm25_score = bm25_scores.get(candidate_id, 0.0)
+        dense_score = dense_scores.get(candidate_id, 0.0)
 
         final_score = (
-            alpha * dense_score
-            + (1 - alpha) * bm25_score
+            (1 - alpha) * bm25_score
+            + alpha * dense_score
         )
 
-        results.append((cid, final_score))
+        results.append((candidate_id, final_score))
 
-    results.sort(key=lambda pair: pair[1], reverse=True)
+    results.sort(key=lambda item: (-item[1], item[0]))
 
     return results[:top_k]
 
 
 def offer_queries(offer):
-    """Build one query for each CV section."""
+    """Build one search query for each CV section."""
 
-    experience_parts = [offer["title"], offer["description"]]
+    experience_parts = [
+        offer["title"],
+        offer["description"]
+    ]
 
-    for line in offer["responsibilities"]:
-        experience_parts.append(line)
+    experience_parts.extend(offer["responsibilities"])
 
-    skill_parts = []
-
-    for skill in offer["required_skills"]:
-        skill_parts.append(skill)
-
-    for skill in offer["preferred_skills"]:
-        skill_parts.append(skill)
+    skill_parts = (
+        offer["required_skills"]
+        + offer["preferred_skills"]
+    )
 
     return {
         "experience": " ".join(experience_parts),
         "skills": " ".join(skill_parts),
-        "education": " ".join(offer["education"]),
+        "education": " ".join(offer["education"])
     }
 
 
-def search_offer(bm25_index, dense_index, offer, weights,
-                 alpha=0.5, top_k=5, fusion="rrf"):
-    """Search multiple sections and combine their scores."""
+def search_offer(
+    bm25_index,
+    dense_index,
+    exp_index,
+    offer,
+    weights,
+    alpha=0.5,
+    top_k=5,
+    fusion="rrf"
+):
+    """
+    Search all offer sections and combine their scores.
 
-    queries = offer_queries(offer)
+    Returns:
+        (candidate_id, total_score, details_per_section)
+    """
+
+    if not weights:
+        raise ValueError("At least one section weight is required")
+
+    if any(weight < 0 for weight in weights.values()):
+        raise ValueError("Section weights cannot be negative")
 
     total_weight = sum(weights.values())
 
     if total_weight <= 0:
         raise ValueError("Section weights must have a positive sum")
 
-    totals = {}
+    queries = offer_queries(offer)
 
-    candidate_ids = set(bm25_index["ids"]) | set(dense_index["ids"])
+    candidate_ids = list(dict.fromkeys(bm25_index["ids"]))
 
-    for cid in candidate_ids:
-        totals[cid] = 0.0
+    totals = {cid: 0.0 for cid in candidate_ids}
+    details = {cid: {} for cid in candidate_ids}
 
     for section, weight in weights.items():
 
         if section not in queries:
             raise ValueError(f"Unknown CV section: {section}")
 
+        if weight == 0:
+            continue
+
         section_results = hybrid_search(
             bm25_index,
             dense_index,
+            exp_index,
             queries[section],
             section,
             alpha=alpha,
@@ -140,11 +152,22 @@ def search_offer(bm25_index, dense_index, offer, weights,
             fusion=fusion
         )
 
-        for cid, score in section_results:
-            totals[cid] += (weight / total_weight) * score
+        for candidate_id, score in section_results:
+            totals[candidate_id] += (
+                weight / total_weight
+            ) * score
 
-    results = list(totals.items())
+            details[candidate_id][section] = round(score, 5)
 
-    results.sort(key=lambda pair: pair[1], reverse=True)
+    results = []
+
+    for candidate_id in candidate_ids:
+        results.append((
+            candidate_id,
+            totals[candidate_id],
+            details[candidate_id]
+        ))
+
+    results.sort(key=lambda item: (-item[1], item[0]))
 
     return results[:top_k]

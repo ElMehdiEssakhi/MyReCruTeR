@@ -23,3 +23,21 @@ cv_benchmark/tessdata/
 # Test / lint caches
 .pytest_cache/
 .ruff_cache/
+# Real CV evaluation dataset - confidential candidate data
+evaluation_dataset/real_cvs/
+evaluation_dataset/rendered_pages/
+evaluation_dataset/drafts/
+evaluation_dataset/gold/
+evaluation_dataset/stress_set/
+
+# Private candidate identity mapping
+evaluation_dataset/private/
+
+# Local API credentials
+evaluation_dataset/.env
+# Extracted data from real CVs
+evaluation_dataset/pipeline_outputs/
+evaluation_dataset/tests/cv_extraction.json
+evaluation_dataset/pipeline_outputs/
+evaluation_dataset/tests/*.json
+evaluation_dataset/tests/*.ipynb
