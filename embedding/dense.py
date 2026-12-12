@@ -4,7 +4,7 @@ import numpy as np
 from embedding.documents import make_documents
 
 MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2"
-SECTIONS = ["experience", "skills", "education", "summary"]
+SECTIONS = ["experience", "projects", "skills", "education"]
 
 _model = None
 

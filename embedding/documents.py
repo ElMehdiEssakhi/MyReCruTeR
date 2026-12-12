@@ -10,22 +10,32 @@ def make_documents(cv):
 
     # experiences: title, company, bullets
     parts = []
-    for exp in cv["experiences"]:
-        parts.append(exp["title"] + " " + exp["company"])
-        for bullet in exp["bullets"]:
+    for exp in cv.get("experiences", []):
+        parts.append((exp.get("title", "") + " " + exp.get("company", "")).strip())
+        for bullet in exp.get("bullets", []):
             parts.append(bullet)
-    docs["experience"] = " ".join(parts)
+    docs["experience"] = " ".join(p for p in parts if p)
+
+    # projects: name, description, role, technologies, bullets
+    parts = []
+    for proj in cv.get("projects", []):
+        parts.append((proj.get("name", "") + " " + proj.get("role", "")).strip())
+        if proj.get("description"):
+            parts.append(proj["description"])
+        for tech in proj.get("technologies", []):
+            parts.append(tech)
+        for bullet in proj.get("bullets", []):
+            parts.append(bullet)
+    docs["projects"] = " ".join(p for p in parts if p)
 
     # skills: one joined text
-    docs["skills"] = " ".join(cv["skills"])
+    docs["skills"] = " ".join(cv.get("skills", []))
 
     # education: degree + institution
     parts = []
-    for edu in cv["education"]:
-        parts.append(edu["degree"] + " " + edu["institution"])
-    docs["education"] = " ".join(parts)
-
-    docs["summary"] = cv["summary"]
+    for edu in cv.get("education", []):
+        parts.append((edu.get("degree", "") + " " + edu.get("institution", "")).strip())
+    docs["education"] = " ".join(p for p in parts if p)
     return docs
 
 

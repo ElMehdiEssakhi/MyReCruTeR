@@ -80,21 +80,26 @@ def offer_queries(offer):
     """Build one search query for each CV section."""
 
     experience_parts = [
-        offer["title"],
-        offer["description"]
+        offer.get("title", ""),
+        offer.get("description", ""),
     ]
+    experience_parts.extend(offer.get("responsibilities", []))
 
-    experience_parts.extend(offer["responsibilities"])
+    project_parts = [
+        offer.get("title", ""),
+        offer.get("description", ""),
+    ]
+    project_parts.extend(offer.get("responsibilities", []))
+    project_parts.extend(offer.get("required_skills", []))
+    project_parts.extend(offer.get("preferred_skills", []))
 
-    skill_parts = (
-        offer["required_skills"]
-        + offer["preferred_skills"]
-    )
+    skill_parts = offer.get("required_skills", []) + offer.get("preferred_skills", [])
 
     return {
-        "experience": " ".join(experience_parts),
+        "experience": " ".join(p for p in experience_parts if p),
+        "projects": " ".join(p for p in project_parts if p),
         "skills": " ".join(skill_parts),
-        "education": " ".join(offer["education"])
+        "education": " ".join(offer.get("education", [])),
     }
 
 

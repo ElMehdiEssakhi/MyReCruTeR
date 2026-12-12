@@ -1,26 +1,33 @@
 {
-  "id": "offer_04",
-  "title": "Gestionnaire RH",
-  "description": "Nous cherchons un professionnel pour gérer le recrutement, l'intégration des nouveaux salariés et la paie.",
-  "required_skills": [
-    "Recrutement",
-    "Intégration des nouveaux salariés",
-    "Paie"
-  ],
-  "preferred_skills": [],
-  "responsibilities": [
-    "Mener les entretiens et sélectionner les candidats",
-    "Accueillir et former les nouveaux salariés",
-    "Établir les bulletins de paie"
-  ],
-  "experience": {
-    "min_years": 2,
-    "max_years": 5
-  },
-  "education": [
-    "Master en ressources humaines"
-  ],
-  "languages": [
-    "Français"
-  ]
+    "responsibilities":  [
+                             "Sourcer et qualifier des candidats techniques",
+                             "Mener les entretiens de présélection",
+                             "Suivre le pipeline de recrutement dans le SIRH",
+                             "Assurer l onboarding des nouveaux collaborateurs"
+                         ],
+    "experience":  {
+                       "min_years":  2,
+                       "max_years":  5
+                   },
+    "id":  "offer_04",
+    "education":  [
+                      "Master en RH, gestion ou équivalent"
+                  ],
+    "description":  "Gérer le recrutement de profils techniques et accompagner les managers dans le processus de hiring.",
+    "preferred_skills":  [
+                             "SIRH",
+                             "Onboarding",
+                             "Droit du travail"
+                         ],
+    "required_skills":  [
+                            "Recrutement",
+                            "Sourcing",
+                            "Entretiens",
+                            "LinkedIn Recruiter"
+                        ],
+    "languages":  [
+                      "Français",
+                      "Anglais"
+                  ],
+    "title":  "Chargé(e) de Recrutement IT"
 }

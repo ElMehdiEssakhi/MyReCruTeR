@@ -1,27 +1,33 @@
 {
-  "id": "offer_05",
-  "title": "Financial Analyst",
-  "description": "We need someone to prepare budgets and financial statements and ensure compliance with international accounting standards.",
-  "required_skills": [
-    "Budgeting",
-    "Financial reporting",
-    "International accounting standards"
-  ],
-  "preferred_skills": [],
-  "responsibilities": [
-    "Prepare budgets and forecasts",
-    "Produce financial statements",
-    "Check compliance with accounting standards"
-  ],
-  "experience": {
-    "min_years": 2,
-    "max_years": 4
-  },
-  "education": [
-    "Master in finance or accounting"
-  ],
-  "languages": [
-    "English",
-    "French"
-  ]
+    "responsibilities":  [
+                             "Construire les reportings financiers mensuels",
+                             "Suivre le budget et analyser les écarts",
+                             "Participer aux clôtures et prévisions",
+                             "Proposer des indicateurs de pilotage"
+                         ],
+    "experience":  {
+                       "min_years":  2,
+                       "max_years":  6
+                   },
+    "id":  "offer_05",
+    "education":  [
+                      "Master en finance, contrôle de gestion ou comptabilité"
+                  ],
+    "description":  "Piloter le reporting financier et accompagner la direction sur le suivi budgétaire.",
+    "preferred_skills":  [
+                             "SAP",
+                             "Power BI",
+                             "VBA",
+                             "Sage"
+                         ],
+    "required_skills":  [
+                            "Analyse financière",
+                            "Budgétisation",
+                            "Reporting",
+                            "Excel"
+                        ],
+    "languages":  [
+                      "Français"
+                  ],
+    "title":  "Contrôleur de Gestion / Analyste Financier"
 }

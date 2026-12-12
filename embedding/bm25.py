@@ -3,7 +3,7 @@ from rank_bm25 import BM25Okapi
 
 from embedding.documents import make_documents, tokenize
 
-SECTIONS = ["experience", "skills", "education", "summary"]
+SECTIONS = ["experience", "projects", "skills", "education"]
 
 
 def build_index(cvs):
@@ -22,14 +22,23 @@ def build_index(cvs):
 
     index = {"ids": ids, "bm25": {}}
     for section in SECTIONS:
-        index["bm25"][section] = BM25Okapi(tokens_by_section[section])
+        tokens = tokens_by_section[section]
+        # rank_bm25 fails when the corpus has no tokens at all (empty section).
+        if any(tokens):
+            index["bm25"][section] = BM25Okapi(tokens)
+        else:
+            index["bm25"][section] = None
     return index
 
 
 def search(index, query, section, top_k=5):
     """Return the top_k (candidate_id, score) for a query on one section."""
+    bm25 = index["bm25"].get(section)
+    if bm25 is None:
+        return [(candidate_id, 0.0) for candidate_id in index["ids"][:top_k]]
+
     query_tokens = tokenize(query)
-    scores = index["bm25"][section].get_scores(query_tokens)
+    scores = bm25.get_scores(query_tokens)
 
     results = []
     for i in range(len(scores)):

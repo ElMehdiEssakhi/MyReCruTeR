@@ -1,27 +1,34 @@
 {
-  "id": "offer_06",
-  "title": "Machine Learning Engineer",
-  "description": "Looking for someone to build predictive models and machine learning solutions.",
-  "required_skills": [
-    "Machine Learning",
-    "Predictive modeling",
-    "Statistics"
-  ],
-  "preferred_skills": [],
-  "responsibilities": [
-    "Train and evaluate predictive models",
-    "Deploy machine learning solutions",
-    "Analyze data to find patterns"
-  ],
-  "experience": {
-    "min_years": 1,
-    "max_years": 3
-  },
-  "education": [
-    "Master in data science or computer science"
-  ],
-  "languages": [
-    "English",
-    "French"
-  ]
+    "responsibilities":  [
+                             "Explorer les données et définir les features",
+                             "Entraîner et évaluer des modèles prédictifs",
+                             "Industrialiser les modèles avec les équipes data",
+                             "Présenter les résultats aux parties prenantes"
+                         ],
+    "experience":  {
+                       "min_years":  1,
+                       "max_years":  4
+                   },
+    "id":  "offer_06",
+    "education":  [
+                      "Master en data science, IA ou informatique"
+                  ],
+    "description":  "Développer des modèles prédictifs et mettre en place des cas d usage machine learning à valeur métier.",
+    "preferred_skills":  [
+                             "TensorFlow",
+                             "Pandas",
+                             "Docker",
+                             "Statistics"
+                         ],
+    "required_skills":  [
+                            "Python",
+                            "Machine Learning",
+                            "scikit-learn",
+                            "SQL"
+                        ],
+    "languages":  [
+                      "Français",
+                      "Anglais"
+                  ],
+    "title":  "Data Scientist (Machine Learning)"
 }

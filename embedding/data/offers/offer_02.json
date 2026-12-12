@@ -1,29 +1,34 @@
 {
-  "id": "offer_02",
-  "title": "Data Analyst",
-  "description": "Analyze business data and build interactive dashboards.",
-  "required_skills": [
-    "SQL",
-    "Power BI",
-    "Tableau"
-  ],
-  "preferred_skills": [
-    "Reporting"
-  ],
-  "responsibilities": [
-    "Analyze and clean datasets",
-    "Develop interactive dashboards",
-    "Generate reports and identify trends"
-  ],
-  "experience": {
-    "min_years": 1,
-    "max_years": 3
-  },
-  "education": [
-    "Bachelor's degree in IT or Data Science"
-  ],
-  "languages": [
-    "French",
-    "English"
-  ]
+    "responsibilities":  [
+                             "Concevoir et développer des APIs REST",
+                             "Maintenir des services backend en Python",
+                             "Écrire des tests et participer aux revues de code",
+                             "Travailler avec les équipes frontend et produit"
+                         ],
+    "experience":  {
+                       "min_years":  1,
+                       "max_years":  4
+                   },
+    "id":  "offer_02",
+    "education":  [
+                      "Licence ou Master en informatique"
+                  ],
+    "description":  "Développer des APIs et services backend pour une application web en production.",
+    "preferred_skills":  [
+                             "Docker",
+                             "PostgreSQL",
+                             "Git",
+                             "FastAPI"
+                         ],
+    "required_skills":  [
+                            "Python",
+                            "Django",
+                            "REST API",
+                            "SQL"
+                        ],
+    "languages":  [
+                      "Français",
+                      "Anglais"
+                  ],
+    "title":  "Développeur Backend Python"
 }

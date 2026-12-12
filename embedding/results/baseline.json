@@ -1,0 +1,118 @@
+{
+  "model": "paraphrase-multilingual-MiniLM-L12-v2",
+  "fusion": "rrf",
+  "weights": {
+    "experience": 0.5,
+    "skills": 0.4,
+    "education": 0.1
+  },
+  "n_cvs": 30,
+  "n_offers": 6,
+  "results": [
+    {
+      "alpha": 0.7,
+      "means": {
+        "P@5": 0.8666666666666667,
+        "P@5_ceiling": 0.9333333333333332,
+        "R@10": 0.9513888888888888,
+        "nDCG@10": 0.9480374269275799
+      },
+      "per_offer": [
+        {
+          "offer_id": "offer_01",
+          "n_relevant": 6,
+          "P@5": 1.0,
+          "P@5_ceiling": 1.0,
+          "R@10": 1.0,
+          "nDCG@10": 1.0,
+          "relevant_outside_top5": [
+            [
+              "cv_024",
+              6
+            ]
+          ]
+        },
+        {
+          "offer_id": "offer_02",
+          "n_relevant": 4,
+          "P@5": 0.8,
+          "P@5_ceiling": 0.8,
+          "R@10": 1.0,
+          "nDCG@10": 0.9558295932317544,
+          "relevant_outside_top5": []
+        },
+        {
+          "offer_id": "offer_03",
+          "n_relevant": 4,
+          "P@5": 0.8,
+          "P@5_ceiling": 0.8,
+          "R@10": 1.0,
+          "nDCG@10": 1.0,
+          "relevant_outside_top5": []
+        },
+        {
+          "offer_id": "offer_04",
+          "n_relevant": 7,
+          "P@5": 1.0,
+          "P@5_ceiling": 1.0,
+          "R@10": 1.0,
+          "nDCG@10": 0.9888009031441519,
+          "relevant_outside_top5": [
+            [
+              "cv_009",
+              7
+            ],
+            [
+              "cv_013",
+              8
+            ]
+          ]
+        },
+        {
+          "offer_id": "offer_05",
+          "n_relevant": 8,
+          "P@5": 1.0,
+          "P@5_ceiling": 1.0,
+          "R@10": 0.875,
+          "nDCG@10": 0.9202054614375518,
+          "relevant_outside_top5": [
+            [
+              "cv_012",
+              6
+            ],
+            [
+              "cv_026",
+              12
+            ],
+            [
+              "cv_029",
+              7
+            ]
+          ]
+        },
+        {
+          "offer_id": "offer_06",
+          "n_relevant": 6,
+          "P@5": 0.6,
+          "P@5_ceiling": 1.0,
+          "R@10": 0.8333333333333334,
+          "nDCG@10": 0.8233886037520212,
+          "relevant_outside_top5": [
+            [
+              "cv_016",
+              11
+            ],
+            [
+              "cv_024",
+              9
+            ],
+            [
+              "cv_025",
+              10
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
