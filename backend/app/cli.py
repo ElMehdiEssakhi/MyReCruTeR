@@ -1,0 +1,128 @@
+"""Small operator CLI.
+
+    python -m app.cli ingest PATH...
+    python -m app.cli purge [--days N] [--yes]
+    python -m app.cli worker
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from datetime import timedelta
+from pathlib import Path
+
+from sqlalchemy import select
+
+from app.config import get_settings
+from app.db import build_engine, build_session_factory
+from app.models import Document, utcnow
+from app.services.deletion import hard_delete_document
+from app.services.files import FileStore
+from app.services.pipeline import DocumentPipeline
+from app.worker import bind_repository
+
+logger = logging.getLogger(__name__)
+
+
+def _session_factory():
+    settings = get_settings()
+    return settings, build_session_factory(build_engine(settings.database_url))
+
+
+def cmd_ingest(paths: list[str]) -> int:
+    settings, factory = _session_factory()
+    files: list[Path] = []
+    for raw in paths:
+        path = Path(raw)
+        if path.is_dir():
+            files.extend(sorted(p for p in path.iterdir() if p.is_file()))
+        else:
+            files.append(path)
+
+    failures = 0
+    for path in files:
+        with factory() as session:
+            repository = bind_repository(settings, session)
+            pipeline = DocumentPipeline(
+                settings=settings, session=session, repository=repository
+            )
+            try:
+                outcome = pipeline.process_file(path)
+                print(
+                    f"{outcome.document.id}\t{outcome.document.status}\t"
+                    f"duplicate={str(outcome.skipped_duplicate).lower()}"
+                )
+            except Exception as exc:
+                failures += 1
+                logger.error(
+                    "ingest_failed class=%s", type(exc).__name__
+                )
+    return 1 if failures else 0
+
+
+def cmd_purge(days: int | None, confirmed: bool) -> int:
+    settings, factory = _session_factory()
+    retention = days if days is not None else settings.retention_days
+    if retention <= 0:
+        print("Retention purge is disabled (RETENTION_DAYS=0). Nothing deleted.")
+        return 2
+    if not confirmed:
+        print(
+            f"This will permanently delete documents older than {retention} days, "
+            "their files, text, parses and embeddings. Re-run with --yes."
+        )
+        return 2
+
+    cutoff = utcnow() - timedelta(days=retention)
+    deleted = 0
+    with factory() as session:
+        repository = bind_repository(settings, session)
+        files = FileStore(settings)
+        rows = session.scalars(
+            select(Document).where(
+                Document.received_at < cutoff, Document.deleted_at.is_(None)
+            )
+        ).all()
+        for document in list(rows):
+            hard_delete_document(
+                session=session,
+                repository=repository,
+                files=files,
+                document=document,
+            )
+            deleted += 1
+    print(f"Purged {deleted} document(s) older than {retention} days.")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    logging.basicConfig(level=logging.INFO)
+    parser = argparse.ArgumentParser(prog="app.cli")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    ingest = sub.add_parser("ingest", help="ingest files or folders once")
+    ingest.add_argument("paths", nargs="+")
+
+    purge = sub.add_parser("purge", help="delete documents older than retention")
+    purge.add_argument("--days", type=int, default=None)
+    purge.add_argument("--yes", action="store_true")
+
+    sub.add_parser("worker", help="run the inbox poller")
+
+    args = parser.parse_args(argv)
+    if args.command == "ingest":
+        return cmd_ingest(args.paths)
+    if args.command == "purge":
+        return cmd_purge(args.days, args.yes)
+    if args.command == "worker":
+        from app.worker import main as worker_main
+
+        worker_main()
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

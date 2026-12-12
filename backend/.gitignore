@@ -1,0 +1,16 @@
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data: inbox / processed / failed / evaluation outputs
+data/
+evaluation_output/
+real_cvs/
+real_cvs_gold_jsons/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
