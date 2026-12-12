@@ -1,8 +1,9 @@
-"""Analyse d'un PDF : qualité de la couche texte et complexité de la mise en page.
+"""Analyse d'un document : qualité de la couche texte et complexité de la mise en page.
 
 Aucune bibliothèque lourde ici : uniquement PyMuPDF, qui sert à la fois à lire la
 couche texte et à mesurer la géométrie. C'est ce qui rend le routage peu coûteux
-comparé à une extraction complète.
+comparé à une extraction complète. Un fichier image (photo, capture) n'a pas de
+couche texte : il part directement en OCR, sans ouvrir PyMuPDF.
 """
 from __future__ import annotations
 
@@ -13,6 +14,12 @@ from pathlib import Path
 from typing import Literal
 
 import pymupdf
+
+# Formats image traités comme un document à part entière (CV photographié ou
+# capturé, sans PDF). Le suffixe suffit : le contenu est toujours une image.
+IMAGE_SUFFIXES = frozenset({
+    ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff",
+})
 
 # ---------------------------------------------------------------------------
 # Seuils
@@ -329,9 +336,41 @@ def decide(path: Path, pages: tuple[PageFeatures, ...]) -> Analysis:
                     "couche texte propre, mise en page linéaire", evidence)
 
 
-def analyze(path: str | Path) -> Analysis:
-    """Ouvre le PDF et renvoie le verdict de routage complet."""
+def is_image(path: str | Path) -> bool:
+    """Vrai si le chemin désigne un format image accepté par le pipeline."""
+    return Path(path).suffix.lower() in IMAGE_SUFFIXES
+
+
+def image_analysis(path: str | Path) -> Analysis:
+    """Verdict de routage pour une image seule : OCR obligatoire.
+
+    Une image n'a ni pages PDF ni couche texte cachée, donc toutes les mesures
+    qui décident d'un PDF sont connues d'avance. On fabrique une page unique
+    pour garder le même contrat ``Analysis`` et les mêmes consommateurs
+    (``Result``, CLI, CSV) que pour un PDF.
+    """
     path = Path(path)
+    page = PageFeatures(
+        number=1, chars=0, words=0, lines=0, alpha_share=0.0,
+        cid_share=0.0, garbage_share=0.0, invisible_share=0.0,
+        image_area=1.0, columns=1, tables=0, wide_gap_lines=0.0, rotation=0,
+    )
+    return Analysis(
+        path, (page,), "scanned", "ocr",
+        "image sans couche texte (OCR requis)",
+        {"source": "image", "suffix": path.suffix.lower()},
+    )
+
+
+def analyze(path: str | Path) -> Analysis:
+    """Ouvre le document et renvoie le verdict de routage complet.
+
+    Un PDF est mesuré page par page avec PyMuPDF ; une image est routée vers
+    l'OCR sans être ouverte (elle n'a, par définition, aucune couche texte).
+    """
+    path = Path(path)
+    if is_image(path):
+        return image_analysis(path)
     with pymupdf.open(path) as doc:
         pages = tuple(page_features(page) for page in doc)
     return decide(path, pages)

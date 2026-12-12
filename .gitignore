@@ -19,6 +19,15 @@ cv_benchmark/data/pdfs/
 cv_benchmark/results/extracted/
 cv_benchmark/results/_legacy/
 cv_benchmark/tessdata/
+cv_benchmark/real_cvs/
+cv_benchmark/real_cvs_gold_jsons/
+
+# Local LLM benchmark: OCR cache, raw answers, scores
+llm_parse/benchmark/texts/
+llm_parse/benchmark/results/
+
+# Hybrid benchmark outputs (pred/, raw/, reports)
+hybrid/results/
 
 # Test / lint caches
 .pytest_cache/

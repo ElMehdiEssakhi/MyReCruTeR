@@ -3,13 +3,14 @@
 Usage programmatique :
 
     from cv_pipeline import run
-    result = run("cv.pdf")
+    result = run("cv.pdf")        # ou "cv.jpg", "cv.png", "cv.webp"
     print(result.route, result.chars)
     open("cv.txt", "w", encoding="utf-8").write(result.text)
 
-Le routage est dynamique : il est recalculé pour chaque PDF à partir de ses
+Le routage est dynamique : il est recalculé pour chaque document à partir de ses
 mesures (voir ``detect.py``), puis corrigé après coup si l'extraction rend un
-texte manifestement vide.
+texte manifestement vide. Une image n'a pas de couche texte : elle part
+directement en OCR.
 """
 from __future__ import annotations
 
@@ -56,7 +57,12 @@ class Result:
 
 def run(path: str | Path, *, force: Route | None = None,
         analysis: Analysis | None = None) -> Result:
-    """Analyse, route et extrait un PDF. Ne lève pas : l'erreur est dans le résultat."""
+    """Analyse, route et extrait un document. Ne lève pas : l'erreur est dans le résultat.
+
+    Accepte un PDF ou un fichier image (`.jpg`, `.png`, `.webp`, `.tif`…). Une
+    image est toujours routée vers ``ocr`` ; ``force="digital"`` sur une image
+    échoue proprement puis escalade vers ``ocr``.
+    """
     path = Path(path)
     started = time.perf_counter()
     analysis = analysis or analyze(path)

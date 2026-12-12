@@ -7,6 +7,11 @@ The pipeline is intentionally small:
 If the first answer is not valid JSON, one repair request is sent. The result
 keeps the raw answer, latency, and any shape issues so the notebook can show
 what actually happened.
+
+Section-based parsing is also supported: pass ``section=<name>`` to parse just
+one CV section (identity, experiences, education, etc.) instead of the whole
+CV at once.  When no ``section`` is given the full CV is parsed as before
+(for backward compatibility).
 """
 from __future__ import annotations
 
@@ -18,8 +23,19 @@ from pathlib import Path
 from syntax.evaluate import evaluate
 from syntax.schema import empty, from_dict
 
-from .gemma import OllamaClient, OllamaError
-from .prompts import CV_JSON_SCHEMA, build_messages, build_repair_messages
+from .ollama import OllamaClient, OllamaError
+from .prompts import (
+    CV_JSON_SCHEMA,
+    build_messages_for,
+    build_repair_messages_for,
+    prompt_style_for,
+    stop_for,
+    CV_SECTIONS,
+    SECTION_KEYS,
+    build_section_messages,
+    build_repair_messages_section,
+)
+
 
 EXPECTED_KEYS = {
     "identity",
@@ -196,38 +212,333 @@ def _sanitize(payload: dict) -> tuple[dict, list[str]]:
     return clean, issues
 
 
+def _effective_model(client: OllamaClient, model: str | None) -> str:
+    """Return the model tag used for prompt selection, without failing."""
+    if model:
+        return model
+    if client.model:
+        return client.model
+    try:
+        return client.resolve_model()
+    except OllamaError:
+        return ""
+
+
+def _parse_single_section(
+    text: str,
+    section_name: str,
+    *,
+    client: OllamaClient | None = None,
+    model: str | None = None,
+    repair: bool = True,
+    lang: str | None = None,
+    json_schema: bool = False,
+    prompt_style: str = "auto",
+) -> dict:
+    """Parse one CV section (identity, experiences, etc.) and return only that key.
+
+    Calls the model with a reduced JSON Schema that only requests the keys in
+    ``SECTION_KEYS[section_name]``.  Includes one repair attempt if the first
+    answer is not valid JSON.
+
+    Returns a dict with the section's key-value pairs ready to be merged into
+    the full CV data dict.
+    """
+    effective_model = _effective_model(client, model)
+    style = prompt_style_for(effective_model) if prompt_style == "auto" else prompt_style
+    messages = build_section_messages(
+        effective_model, text, section_name=section_name, lang=lang, style=style
+    )
+
+    constrained = json_schema and style != "nuextract"
+    schema = CV_JSON_SCHEMA if constrained else None
+    format_json = False if style == "nuextract" else None
+    stop = stop_for(effective_model, style)
+    json_mode = None  # client.json_mode  # not used for section mode
+
+    try:
+        response = client.chat(
+            messages, schema=schema, format_json=format_json, stop=stop
+        )
+    except OllamaError as exc:
+        return {"section": section_name, "raw": "",
+                "model": client.model or effective_model or "auto",
+                "latency_ms": 0.0, "json_ok": False,
+                "repaired": False, "truncated": False,
+                "format_used": "none",
+                "error": str(exc), "issues": []}
+
+    payload, error = extract_json(response.content)
+    repaired = False
+    truncated = response.done_reason == "length"
+    format_used = response.format_used
+    raw = response.content
+    latency_ms = response.latency_ms
+    model_name = response.model
+    usage = {
+        "prompt_eval_count": response.prompt_eval_count,
+        "eval_count": response.eval_count,
+        "done_reason": response.done_reason,
+    }
+
+    if payload is None and repair and not truncated:
+        repaired = True
+        try:
+            repair_response = client.chat(
+                build_repair_messages_section(
+                    effective_model,
+                    text,
+                    response.content,
+                    error or "invalid JSON",
+                    section_name=section_name,
+                    style=style,
+                ),
+                schema=schema,
+                format_json=format_json,
+                stop=stop,
+            )
+        except OllamaError as exc:
+            return {"section": section_name, "raw": response.content,
+                    "model": model_name, "latency_ms": latency_ms,
+                    "json_ok": False, "repaired": True,
+                    "truncated": truncated, "format_used": format_used,
+                    "error": str(exc), "issues": []}
+
+        latency_ms += repair_response.latency_ms
+        raw = repair_response.content
+        model_name = repair_response.model
+        truncated = truncated or repair_response.done_reason == "length"
+        usage = {
+            "prompt_eval_count": (
+                (response.prompt_eval_count or 0)
+                + (repair_response.prompt_eval_count or 0)
+            ),
+            "eval_count": (
+                (response.eval_count or 0) + (repair_response.eval_count or 0)
+            ),
+            "done_reason": repair_response.done_reason,
+        }
+        payload, error = extract_json(raw)
+
+    if payload is None:
+        return {"section": section_name, "raw": raw,
+                "model": model_name, "latency_ms": latency_ms,
+                "json_ok": False, "repaired": repaired,
+                "truncated": truncated, "format_used": format_used,
+                "error": error or "invalid JSON", "issues": []}
+
+    # Keep only the keys belonging to this section
+    clean: dict = {}
+    for key in SECTION_KEYS[section_name]:
+        if key in payload:
+            clean[key] = payload[key]
+        else:
+            clean[key] = "" if section_name not in ("skills", "languages") else []
+
+    # Attach the section name so the caller can identify it
+    clean["_section"] = section_name
+    return {"section": section_name, **clean, "raw": raw,
+            "model": model_name, "latency_ms": latency_ms,
+            "json_ok": True, "repaired": repaired,
+            "truncated": truncated, "format_used": format_used,
+            "issues": []}
+
+
+def parse_cv_by_section(
+    text: str,
+    *,
+    client: OllamaClient | None = None,
+    model: str | None = None,
+    repair: bool = True,
+    lang: str | None = None,
+    json_schema: bool = False,
+    prompt_style: str = "auto",
+) -> LLMParseResult:
+    """Parse a full CV by extracting each section independently.
+
+    Calls ``_parse_single_section`` for every name in ``CV_SECTIONS`` and
+    combines the results into a single ``LLMParseResult`` whose ``data`` dict
+    contains all expected keys (identity, summary, experiences, education,
+    skills, languages, certifications).  Missing sections default to "" or [].
+
+    Returns
+    -------
+    LLMParseResult
+        A result object whose ``data`` is ready for ``from_dict`` (via
+        ``syntax.schema``) and whose ``issues`` list records any per-section
+        problems.
+    """
+    client = client or OllamaClient(model=model)
+    data: dict = {}
+    all_issues: list[str] = []
+    total_latency = 0.0
+    section_results: dict[str, dict] = {}
+
+    for sec in CV_SECTIONS:
+        sec_result = _parse_single_section(
+            text,
+            sec,
+            client=client,
+            model=model,
+            repair=repair,
+            lang=lang,
+            json_schema=json_schema,
+            prompt_style=prompt_style,
+        )
+        total_latency += sec_result.get("latency_ms", 0.0)
+        section_results[sec] = sec_result
+
+        if not sec_result.get("json_ok", False):
+            all_issues.append(f"section '{sec}': {sec_result.get('error', 'unknown')}")
+            # Provide defaults
+            for key in SECTION_KEYS[sec]:
+                data.setdefault(key, "" if sec not in ("skills", "languages") else [])
+        else:
+            # Merge the section's data into the full data dict
+            for key, value in sec_result.items():
+                if key.startswith("section"):
+                    continue
+                if key in ("experiences", "education") and isinstance(value, list):
+                    data.setdefault(key, []).extend(value)
+                elif key in data:
+                    # keep first non-empty value
+                    if not data[key] and value:
+                        data[key] = value
+                else:
+                    data[key] = value
+
+    # Ensure all expected keys exist (backward compat: whole-CV parse gives all keys)
+    for key in EXPECTED_KEYS:
+        data.setdefault(key, "" if key not in ("skills", "languages") else [])
+
+    json_ok = all(
+        sec_result.get("json_ok", False)
+        for sec_result in section_results.values()
+    )
+    repaired = any(
+        sec_result.get("repaired", False)
+        for sec_result in section_results.values()
+    )
+    truncated = any(
+        sec_result.get("truncated", False)
+        for sec_result in section_results.values()
+    )
+
+    raw_parts = [sec_result.get("raw", "") for sec_result in section_results.values()]
+    raw = "\n".join(raw_parts)
+
+    return LLMParseResult(
+        data=data,
+        raw=raw,
+        model=model or (client.model if client else "auto"),
+        latency_ms=total_latency,
+        json_ok=json_ok,
+        repaired=repaired,
+        truncated=truncated,
+        format_used="",  # not meaningful across sections
+        error="; ".join(all_issues) if all_issues else None,
+        issues=all_issues,
+    )
+
+
 def parse_text(
     text: str,
     *,
     client: OllamaClient | None = None,
-    model: str = "gemma3:1b",
+    model: str | None = None,
     repair: bool = True,
     lang: str | None = None,
     json_schema: bool = False,
+    prompt_style: str = "auto",
+    section: str | None = None,
 ) -> LLMParseResult:
     """Send CV text to a local model and return the structured result.
+
+    ``model`` defaults to the client's model (or the first installed model when
+    the client has none). ``prompt_style="auto"`` uses the JSON-Schema prompt
+    for general models and NuExtract's ``### Template:`` prompt when the model
+    tag contains ``nuextract``.
 
     ``json_schema=True`` sends ``CV_JSON_SCHEMA`` as Ollama's ``format`` so
     decoding is constrained to the schema (Ollama >= 0.5). The default keeps
     the looser ``format="json"`` so the two can be compared on the same CV.
+
+    *New* ``section`` parameter: parse only one CV section instead of the whole
+    document.  Accepted values are the names in ``CV_SECTIONS``:
+    ``identity``, ``summary``, ``experiences``, ``education``, ``skills``,
+    ``languages``, ``certifications``.  When ``section`` is ``None`` (the
+    default) the full CV is parsed as before, for backward compatibility.
+
+    Section-based parsing sends a reduced JSON Schema that only requests the
+    keys for that section, which typically reduces latency and improves
+    accuracy on 1B-class models.
     """
+    if section:
+        # Section-based parsing: just one section
+        if client is None:
+            client = OllamaClient(model=model or "nuextract:latest")
+        sec_result = _parse_single_section(
+            text,
+            section,
+            client=client,
+            model=model,
+            repair=repair,
+            lang=lang,
+            json_schema=json_schema,
+            prompt_style=prompt_style,
+        )
+        # Build a minimal LLMParseResult from the single-section result
+        data: dict = {}
+        for key in EXPECTED_KEYS:
+            data.setdefault(key, "" if key not in ("skills", "languages") else [])
+        # Put the section's values into the right keys
+        sname = sec_result.get("_section", section)
+        if sname in ("experiences", "education") and isinstance(sec_result.get(sname), list):
+            data[sname] = sec_result[sname]
+        elif sname in data:
+            data[sname] = sec_result.get(sname, data[sname])
+        # Copy over auxiliary fields
+        return LLMParseResult(
+            data=data,
+            raw=sec_result.get("raw", ""),
+            model=sec_result.get("model", model or (client.model if client else "auto")),
+            latency_ms=sec_result.get("latency_ms", 0.0),
+            json_ok=sec_result.get("json_ok", False),
+            repaired=sec_result.get("repaired", False),
+            truncated=sec_result.get("truncated", False),
+            format_used=sec_result.get("format_used", ""),
+            error=sec_result.get("error"),
+            issues=sec_result.get("issues", []),
+        )
+
+    # Full CV parsing (original behavior)
     client = client or OllamaClient(model=model)
-    messages = build_messages(text, lang=lang)
-    schema = CV_JSON_SCHEMA if json_schema else None
+    effective_model = _effective_model(client, model)
+    style = prompt_style_for(effective_model) if prompt_style == "auto" else prompt_style
+    messages = build_messages_for(effective_model, text, lang=lang, style=style)
+
+    # NuExtract is a completion model: schema-constrained decoding and
+    # ``format="json"`` both fight its template prompt and can make it sample
+    # past the answer. Give it raw decoding plus the ``###`` stop instead.
+    constrained = json_schema and style != "nuextract"
+    schema = CV_JSON_SCHEMA if constrained else None
+    format_json = False if style == "nuextract" else None
+    stop = stop_for(effective_model, style)
+    json_mode = client.json_mode if format_json is None else format_json
 
     try:
-        response = client.chat(messages, schema=schema)
+        response = client.chat(
+            messages, schema=schema, format_json=format_json, stop=stop
+        )
     except OllamaError as exc:
         return LLMParseResult(
             data=empty(),
             raw="",
-            model=client.model,
+            model=client.model or effective_model or "auto",
             latency_ms=0.0,
             json_ok=False,
             format_used=(
-                "json_schema"
-                if schema
-                else ("json" if getattr(client, "json_mode", True) else "none")
+                "json_schema" if schema else ("json" if json_mode else "none")
             ),
             error=str(exc),
         )
@@ -249,16 +560,22 @@ def parse_text(
         repaired = True
         try:
             repair_response = client.chat(
-                build_repair_messages(
-                    text, response.content, error or "invalid JSON"
+                build_repair_messages_for(
+                    effective_model,
+                    text,
+                    response.content,
+                    error or "invalid JSON",
+                    style=style,
                 ),
                 schema=schema,
+                format_json=format_json,
+                stop=stop,
             )
         except OllamaError as exc:
             return LLMParseResult(
                 data=empty(),
                 raw=response.content,
-                model=model_name,
+                model=client.model or effective_model or "auto",
                 latency_ms=latency_ms,
                 json_ok=False,
                 repaired=True,
@@ -341,10 +658,12 @@ def parse_file(
     path: str | Path,
     *,
     client: OllamaClient | None = None,
-    model: str = "gemma3:1b",
+    model: str | None = None,
     repair: bool = True,
     lang: str | None = None,
     json_schema: bool = False,
+    prompt_style: str = "auto",
+    section: str | None = None,
 ) -> LLMParseResult:
     """Read a UTF-8 ``.txt`` file and parse it."""
     text = Path(path).read_text(encoding="utf-8")
@@ -355,6 +674,8 @@ def parse_file(
         repair=repair,
         lang=lang,
         json_schema=json_schema,
+        prompt_style=prompt_style,
+        section=section,
     )
 
 
@@ -362,10 +683,12 @@ def batch_parse(
     paths,
     *,
     client: OllamaClient | None = None,
-    model: str = "gemma3:1b",
+    model: str | None = None,
     repair: bool = True,
     lang: str | None = None,
     json_schema: bool = False,
+    prompt_style: str = "auto",
+    section: str | None = None,
 ) -> list[LLMParseResult]:
     """Parse several text files sequentially."""
     client = client or OllamaClient(model=model)
@@ -377,6 +700,8 @@ def batch_parse(
             repair=repair,
             lang=lang,
             json_schema=json_schema,
+            prompt_style=prompt_style,
+            section=section,
         )
         for path in paths
     ]

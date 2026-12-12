@@ -8,7 +8,8 @@ import unittest
 from pathlib import Path
 
 from cv_pipeline import detect, pipeline
-from cv_pipeline.detect import Analysis, PageFeatures, decide
+from cv_pipeline.detect import (Analysis, PageFeatures, analyze, decide,
+                                image_analysis, is_image)
 
 
 def page(**kw) -> PageFeatures:
@@ -74,6 +75,55 @@ class DecideTests(unittest.TestCase):
 
     def test_rotated_page_is_reported(self):
         self.assertEqual(self.analyse(page(rotation=90)).evidence["rotated_pages"], 1)
+
+
+class ImageTests(unittest.TestCase):
+    """Un fichier image est un document comme un autre, sans couche texte."""
+
+    def test_image_suffixes_are_recognized(self):
+        for name in ("cv.jpg", "cv.JPEG", "cv.png", "cv.webp", "cv.tif", "cv.TIFF"):
+            self.assertTrue(is_image(name), name)
+        for name in ("cv.pdf", "cv.txt", "cv", "cv.jpg.pdf"):
+            self.assertFalse(is_image(name), name)
+
+    def test_image_goes_ocr_without_opening_the_file(self):
+        # Aucun fichier n'existe : analyze() ne doit pas essayer de l'ouvrir.
+        a = analyze("does-not-exist.jpg")
+        self.assertEqual((a.route, a.kind), ("ocr", "scanned"))
+        self.assertEqual(a.evidence["source"], "image")
+        self.assertIn("image", a.reason)
+        self.assertEqual(a.chars_per_page, 0)
+
+    def test_image_analysis_matches_decide_contract(self):
+        a = image_analysis("photo.webp")
+        self.assertEqual(a.path, Path("photo.webp"))
+        self.assertEqual(len(a.pages), 1)
+        self.assertEqual(a.pages[0].image_area, 1.0)
+
+    def test_pipeline_routes_image_to_ocr(self):
+        original = dict(pipeline.EXTRACTORS)
+        pipeline.EXTRACTORS["ocr"] = lambda path: "texte océrisé " * 30
+        try:
+            result = pipeline.run("photo.webp")
+        finally:
+            pipeline.EXTRACTORS.clear()
+            pipeline.EXTRACTORS.update(original)
+        self.assertEqual((result.route, result.requested_route), ("ocr", "ocr"))
+        self.assertEqual(result.kind, "scanned")
+        self.assertFalse(result.fallbacks)
+        self.assertIsNone(result.error)
+
+    def test_cli_directory_keeps_pdfs_and_images(self):
+        import tempfile
+
+        from cv_pipeline import cli
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("a.pdf", "b.jpg", "c.webp", "d.txt"):
+                (root / name).write_bytes(b"")
+            names = [p.name for p in cli._paths([str(root)])]
+        self.assertEqual(names, ["a.pdf", "b.jpg", "c.webp"])
 
 
 class EscalationTests(unittest.TestCase):

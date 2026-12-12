@@ -1,0 +1,91 @@
+{
+  "identity": {
+    "full_name": "Soufiane Alaoui",
+    "email": "soufiane.alaoui@outlook.com",
+    "phone": "+212 770416880",
+    "city": "Agadir",
+    "country": "Maroc"
+  },
+  "summary": "Gestionnaire de paie avec 4 ans d'expérience, spécialisé en Formation, LinkedIn Recruiter et Gestion de la paie.",
+  "experiences": [
+    {
+      "title": "Gestionnaire de paie",
+      "company": "Maroc Telecom",
+      "start": "Mars 2025",
+      "end": "Présent",
+      "bullets": [
+        "Rédaction de la documentation technique et formation de 36 collaborateurs",
+        "Développement et maintenance de solutions avec SIRH et LinkedIn Recruiter",
+        "Réduction de 22% du temps de traitement grâce à SIRH"
+      ]
+    },
+    {
+      "title": "Gestionnaire de paie",
+      "company": "Orange Business",
+      "start": "Octobre 2022",
+      "end": "Mars 2025",
+      "bullets": [
+        "Mise en place de Onboarding pour améliorer la fiabilité des livrables",
+        "Collaboration avec les équipes métier pour définir les besoins"
+      ]
+    },
+    {
+      "title": "Responsable RH",
+      "company": "HPS Switch",
+      "start": "Octobre 2020",
+      "end": "Octobre 2022",
+      "bullets": [
+        "Pilotage de projets utilisant LinkedIn Recruiter dans un contexte agile",
+        "Rédaction de la documentation technique et formation de 55 collaborateurs"
+      ]
+    },
+    {
+      "title": "HR Business Partner",
+      "company": "Capgemini Maroc",
+      "start": "Mars 2019",
+      "end": "Octobre 2020",
+      "bullets": [
+        "Réduction de 39% du temps de traitement grâce à Sourcing",
+        "Développement et maintenance de solutions avec Sourcing et Formation",
+        "Mise en place de Sourcing pour améliorer la fiabilité des livrables",
+        "Rédaction de la documentation technique et formation de 19 collaborateurs"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Licence Professionnelle",
+      "institution": "Université Mohammed V",
+      "start_year": "2018",
+      "end_year": "2023"
+    },
+    {
+      "degree": "Baccalauréat Sciences",
+      "institution": "Lycée Lyautey",
+      "start_year": "2015",
+      "end_year": "2017"
+    }
+  ],
+  "skills": [
+    "Formation",
+    "LinkedIn Recruiter",
+    "Gestion de la paie",
+    "Excel",
+    "Entretiens",
+    "SIRH",
+    "Droit du travail",
+    "Onboarding",
+    "Sourcing"
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "level": "C2"
+    },
+    {
+      "name": "Anglais",
+      "level": "B1"
+    }
+  ],
+  "certifications": []
+}

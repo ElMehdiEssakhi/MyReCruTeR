@@ -1,13 +1,14 @@
 # `cv_pipeline` — routage dynamique de l'extraction
 
-Chaque PDF est envoyé vers la route **la moins coûteuse qui peut le lire
-correctement**. Aucune décision n'est codée en dur par fichier : tout est calculé
-à partir du PDF lui-même, page par page.
+Chaque document (PDF ou image) est envoyé vers la route **la moins coûteuse qui
+peut le lire correctement**. Aucune décision n'est codée en dur par fichier : pour
+un PDF, tout est calculé à partir du PDF lui-même, page par page.
 
 | Situation détectée | Route | Ce qui est utilisé | Coût |
 |---|---|---|---|
 | Couche texte exploitable (mise en page simple ou complexe) | `digital` | PyMuPDF, **OCR désactivé** | ~0,3 s |
 | Pas de couche texte exploitable (scan, couche invisible, glyphes) | `ocr` | RapidOCR PP-OCRv6 **fr** | ~5–8 s |
+| Fichier image (`.jpg`, `.png`, `.webp`, `.tif`…) | `ocr` | Pillow (rotation EXIF) + RapidOCR | ~2–8 s |
 
 L'idée directrice : l'OCR est le seul moyen de lire une image, mais il ne fait que
 dégrader un PDF numérique. Deux routes suffisent, et chacune est le meilleur moteur
@@ -30,23 +31,23 @@ dégradés (colonne latérale classée comme figure). Mesures et contre-épreuve
 # 1. Auditer les décisions, sans rien extraire (rapide : ~1 s pour 126 PDF)
 python -m cv_pipeline.cli cv_benchmark/data/pdfs --classify
 
-# 2. Extraire un dossier ou des fichiers
+# 2. Extraire un dossier ou des fichiers (PDF et images mélangés)
 python -m cv_pipeline.cli mes_cv --out out
-python -m cv_pipeline.cli cv_001.pdf cv_002.pdf --out out --csv out/routes.csv
+python -m cv_pipeline.cli cv_001.pdf photo.jpg capture.webp --out out --csv out/routes.csv
 
 # 3. Forcer une route (comparaison, ou PDF mal classé)
 python -m cv_pipeline.cli cv.pdf --force ocr
 ```
 
 Sortie : un `.txt` (texte extrait) et un `.json` (route, raison, mesures, durée) par
-PDF, plus éventuellement un CSV récapitulatif.
+document, plus éventuellement un CSV récapitulatif.
 
 En Python :
 
 ```python
 from cv_pipeline import run
 
-result = run("cv.pdf")
+result = run("cv.pdf")      # ou "photo.jpg", "capture.png", "scan.webp"
 print(result.route, result.chars, result.reason)
 print(result.text)
 ```
@@ -56,7 +57,9 @@ est tracée dans `result.fallbacks` / `result.notes`.
 
 ## Comment la décision est prise
 
-Tout est mesuré avec PyMuPDF (aucune extraction complète), dans `detect.py`.
+Pour un PDF, tout est mesuré avec PyMuPDF (aucune extraction complète), dans
+`detect.py`. Un fichier image ne passe pas par ces mesures : il n'a pas de couche
+texte, donc il part directement en `ocr`.
 
 **Qualité de la couche texte — c'est elle qui décide**
 
@@ -84,12 +87,13 @@ apparaît donc dans `kind` (`digital_complex` au lieu de `digital_simple`) et da
 
 **Règles, dans l'ordre**
 
-1. `scanned_page_share >= 0.5` → `ocr`
-2. `garbled_page_share >= 0.5` → `ocr`
-3. sinon → `digital` (`kind` = `digital_complex` si une page est complexe)
+1. fichier image → `ocr` (aucune mesure : pas de couche texte)
+2. `scanned_page_share >= 0.5` → `ocr`
+3. `garbled_page_share >= 0.5` → `ocr`
+4. sinon → `digital` (`kind` = `digital_complex` si une page est complexe)
 
 Chaque décision est renvoyée avec une raison lisible (`reason`) et les mesures
-brutes (`evidence`), ce qui rend le routage auditable PDF par PDF.
+brutes (`evidence`), ce qui rend le routage auditable document par document.
 
 ### Garde-fous volontaires
 
@@ -134,27 +138,60 @@ Aucune erreur d'extraction, `exp_order` = 1.0 partout. C'est exactement la ligne
 `pymupdf` / `rapidocr` du tableau de décision : le routeur ne fait pas perdre de
 qualité par rapport au meilleur moteur de chaque condition.
 
+## Ordre de lecture (deux colonnes)
+
+Les deux routes rendent une ligne visuelle par boîte, triée de haut en bas. Sur une
+CV à bandeau latéral, les lignes du corps et celles du bandeau alternent donc dans
+la sortie — le texte est complet mais illisible pour la suite. `layout.py` corrige
+l'ordre à partir des boîtes déjà calculées, sans ré-OCRer ni relire le PDF :
+
+1. on cherche la gouttière verticale qui sépare deux colonnes, en essayant toutes
+   les coupures situées entre deux bords de boîte ;
+2. on retient celle qui **maximise le texte du côté le plus pauvre** — un rail de
+   dates ne pèse que quelques caractères et perd donc l'arbitrage ;
+3. on émet la colonne principale d'abord, le bandeau ensuite ; les lignes pleine
+   largeur (nom, titre) restent à leur hauteur en tête de colonne principale.
+
+Cinq refus valent mieux qu'un mauvais découpage : bande latérale de moins de 20 %
+de la largeur, colonne de moins de 8 % des caractères, colonne faite de dates,
+colonne qui partage ses lignes de base avec le corps, ou plus de 5 % de lignes qui
+enjambent la coupure (le flux passe alors d'une colonne à l'autre). Sur les 90 PDF
+natifs du benchmark, un bandeau plafonne à un quart de lignes alignées sur le corps,
+une CV en tableau en démarre à un tiers : chaque cellule de gauche s'aligne sur sa
+cellule de droite. Sans gouttière retenue, l'ordre d'origine est rendu tel quel : un
+document linéaire ne change pas d'un caractère.
+
+Cas limites : deux colonnes de corps de texte sont traitées comme un bandeau (l'une
+après l'autre) ; une CV à trois colonnes n'est découpée qu'une fois, donc le rail de
+dates reste dans sa colonne ; une boîte qui fusionne déjà deux colonnes n'est pas
+scindée ; une CV mise en tableau n'est pas réordonnée.
+
 ## Tests
 
 ```bash
 python -m unittest discover -s cv_pipeline/tests -v
 ```
 
-Les tests couvrent les règles de décision, l'escalade et les cas limites (page vide,
-logo, couche invisible, `(cid:)`) sans lancer d'extraction réelle, donc en quelques
-millisecondes.
+Les tests couvrent les règles de décision, l'escalade, les cas limites (page vide,
+logo, couche invisible, `(cid:)`), le routage des images et l'ordre de lecture
+(bandeau à gauche ou à droite, rail de dates, cellules de tableau alignées, en-tête
+pleine largeur) — sans lancer d'extraction réelle, donc en quelques millisecondes.
 
 ## Limites connues
 
+- **Une image = un document.** Un CV photographié en plusieurs fichiers (`30.jpg`,
+  `30_1.jpg`) n'est pas regroupé automatiquement : traiter les images séparément,
+  ou les assembler en PDF / TIFF multi-pages.
 - **Routage par document, pas par page.** Un PDF mixte (deux pages natives + une page
   scannée) part en `digital` et perd la page scannée. Pour ce cas, extraire les pages
   séparément ou forcer `--force ocr`.
 - **Tableaux sans bordures** : `find_tables()` peut les manquer ; `wide_gap_lines`
   les signale, mais l'extraction ne les reconstitue pas — `digital` rend le texte
   dans l'ordre des mots, pas des cellules.
-- **Ordre de lecture brut sur les scans.** RapidOCR rend les zones dans l'ordre de
-  détection : sur un `sidebar`, une ligne peut se retrouver au milieu du corps de
-  texte. Sans effet sur `field_recall`/`token_f1`, gênant pour une lecture humaine.
+- **Ordre de lecture : deux colonnes au plus.** Le découpage est unique et non
+  récursif. Une boîte qui fusionne déjà deux colonnes (ligne de gauche et ligne de
+  droite lues d'un seul tenant) n'est pas scindée : elle reste telle quelle dans la
+  colonne principale.
 - **PDF chiffrés / corrompus** : remontés dans `error`, pas de réparation.
 - **RapidOCR charge ses modèles au premier appel** (~1 s) : la première extraction
   d'un lot est plus lente que les suivantes.

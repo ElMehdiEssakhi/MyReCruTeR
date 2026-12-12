@@ -22,7 +22,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from .detect import analyze
+from .detect import analyze, is_image
 from .pipeline import ROUTES, Result, run
 
 
@@ -31,16 +31,19 @@ def _paths(targets: list[str]) -> list[Path]:
     for target in targets:
         path = Path(target)
         if path.is_dir():
-            found.extend(sorted(path.glob("*.pdf")))
-        elif path.suffix.lower() == ".pdf":
+            documents = [p for p in path.iterdir()
+                         if p.is_file()
+                         and (p.suffix.lower() == ".pdf" or is_image(p))]
+            found.extend(sorted(documents, key=lambda p: p.name.lower()))
+        elif path.suffix.lower() == ".pdf" or is_image(path):
             found.append(path)
         else:
-            print(f"ignoré (pas un PDF) : {target}", file=sys.stderr)
+            print(f"ignoré (ni PDF ni image) : {target}", file=sys.stderr)
     return found
 
 
 def _print_classification(analyses) -> None:
-    header = f"{'pdf':<45} {'route':<12} {'type':<16} {'chars':>6}  raison"
+    header = f"{'document':<45} {'route':<12} {'type':<16} {'chars':>6}  raison"
     print(header)
     print("-" * len(header))
     for a in analyses:
@@ -53,13 +56,14 @@ def _print_classification(analyses) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Routage dynamique d'extraction de CV")
-    ap.add_argument("targets", nargs="+", help="fichiers PDF ou dossiers")
+    ap.add_argument("targets", nargs="+", help="fichiers PDF ou images, ou dossiers")
     ap.add_argument("--classify", action="store_true",
                     help="affiche seulement la décision de routage (aucune extraction)")
-    ap.add_argument("--out", help="dossier de sortie (.txt + .json par PDF)")
+    ap.add_argument("--out", help="dossier de sortie (.txt + .json par document)")
     ap.add_argument("--csv", help="écrit un CSV récapitulatif")
-    ap.add_argument("--force", choices=ROUTES, help="force une route pour tous les PDF")
-    ap.add_argument("--limit", type=int, default=0, help="ne traiter que N PDF")
+    ap.add_argument("--force", choices=ROUTES,
+                    help="force une route pour tous les documents")
+    ap.add_argument("--limit", type=int, default=0, help="ne traiter que N documents")
     ap.add_argument("--json", action="store_true", help="écrit les résultats en JSON sur stdout")
     args = ap.parse_args(argv)
 
@@ -67,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.limit:
         paths = paths[: args.limit]
     if not paths:
-        print("aucun PDF trouvé", file=sys.stderr)
+        print("aucun document trouvé", file=sys.stderr)
         return 1
 
     if args.classify:

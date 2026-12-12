@@ -1,0 +1,83 @@
+{
+  "identity": {
+    "full_name": "Reda Berrada",
+    "email": "reda.berrada@yahoo.fr",
+    "phone": "+212 6 64 84 61 56",
+    "city": "Casablanca",
+    "country": "Maroc"
+  },
+  "summary": "Ingénieur Big Data with 8 years of experience, specialised in dbt, Pandas and SQL.",
+  "experiences": [
+    {
+      "title": "Ingénieur Big Data",
+      "company": "Capgemini Maroc",
+      "start": "May 2025",
+      "end": "Present",
+      "bullets": [
+        "Led projects using SQL in an agile environment",
+        "Designed and maintained solutions using Power BI and SQL",
+        "Implemented Power BI to improve the reliability of deliverables",
+        "Worked with business teams to define requirements"
+      ]
+    },
+    {
+      "title": "Data Engineer",
+      "company": "HPS Switch",
+      "start": "November 2023",
+      "end": "May 2025",
+      "bullets": [
+        "Implemented Power BI to improve the reliability of deliverables",
+        "Worked with business teams to define requirements",
+        "Designed and maintained solutions using Power BI and Git",
+        "Reduced processing time by 27% thanks to Power BI"
+      ]
+    },
+    {
+      "title": "Data Analyst",
+      "company": "Deloitte Maroc",
+      "start": "July 2022",
+      "end": "November 2023",
+      "bullets": [
+        "Implemented Tableau to improve the reliability of deliverables",
+        "Reduced processing time by 39% thanks to Tableau",
+        "Wrote technical documentation and trained 19 colleagues"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Master of Science",
+      "institution": "Université Mohammed V",
+      "start_year": "2009",
+      "end_year": "2014"
+    },
+    {
+      "degree": "High School Diploma",
+      "institution": "International School",
+      "start_year": "2006",
+      "end_year": "2008"
+    }
+  ],
+  "skills": [
+    "dbt",
+    "Pandas",
+    "SQL",
+    "Airflow",
+    "Tableau",
+    "Power BI",
+    "Git"
+  ],
+  "languages": [
+    {
+      "name": "French",
+      "level": "B2"
+    },
+    {
+      "name": "English",
+      "level": "A2"
+    }
+  ],
+  "certifications": [
+    "TOEIC 850"
+  ]
+}

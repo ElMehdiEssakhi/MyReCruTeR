@@ -15,6 +15,8 @@ EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 # Suite de chiffres et de séparateurs, assez longue pour un téléphone.
 _PHONE_RE = re.compile(r"\+?\(?\d[ \t\d().\-]{6,}\d")
 _YEAR_RANGE_RE = re.compile(r"\b(?:19|20)\d{2}\s*-\s*(?:19|20)\d{2}\b")
+# « 2021-11 » : une date mensuelle, jamais un numéro de téléphone.
+_MONTH_DATE_RE = re.compile(r"\b(?:19|20)\d{2}\s*[-/]\s*(?:0[1-9]|1[0-2])\b")
 
 _CITY_LINE_RE = re.compile(
     r"^([A-ZÀ-Ý][\w'’ .\-]{1,30})[.,;]\s*([A-ZÀ-Ý][\w'’ .\-]{1,30})$"
@@ -37,10 +39,12 @@ def email(text: str) -> str:
 
 
 def phone(text: str) -> str:
-    """Premier numéro plausible : 9 à 15 chiffres, hors intervalle d'années."""
+    """Premier numéro plausible : 9 à 15 chiffres, hors date et intervalle d'années."""
     for match in _PHONE_RE.finditer(text):
         candidate = match.group(0).strip(" .-")
         if _YEAR_RANGE_RE.fullmatch(candidate):
+            continue
+        if _MONTH_DATE_RE.search(candidate):
             continue
         n = len(digits(candidate))
         if 9 <= n <= 15:
@@ -63,8 +67,10 @@ def _city_pair(value: str) -> tuple[str, str] | None:
 
 def city_country(lines: list[str], *, lang: str | None = None) -> tuple[str, str]:
     """Ville et pays, du plus explicite (glyphe ``⌂``) au plus générique."""
-    # 1. Ligne de contact explicite : « ⌂ Casablanca, Maroc ».
-    for line in lines[:8]:
+    # 1. Ligne de contact explicite : « ⌂ Casablanca, Maroc ». Le glyphe ne
+    #    trompe pas, même si l'ordre de lecture a renvoyé le bandeau en fin de
+    #    texte : on le cherche donc partout avant de revenir en tête de page.
+    for line in lines:
         if "⌂" in line:
             pair = _city_pair(strip_glyphs(line))
             if pair:
