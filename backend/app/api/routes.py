@@ -26,8 +26,9 @@ from app.contracts.registry import available_parsers, build_parser
 from app.contracts.repository import Repository
 from app.models import DOCUMENT_STATUSES
 from app.services.deletion import hard_delete_document
+from app.services.embeddings import EmbeddingError, embed_chunks
 from app.services.files import FileStore
-from app.services.pipeline import DocumentPipeline, PipelineError
+from app.services.pipeline import DocumentPipeline, EmbeddingOutcome, PipelineError
 from app.services.profiles import find_duplicates, search_profiles
 from app.services.search import search_candidates
 from app.services.serialization import (
@@ -51,6 +52,22 @@ def _detail(
     extraction = repository.get_latest_extraction(document.id)
     parse = repository.get_current_parse(document.id)
     return document_detail(document, extraction, parse)
+
+
+def _embedding_payload(outcome: EmbeddingOutcome | None) -> dict:
+    """Embedding result of a reparse, so the UI can show success or failure."""
+    if outcome is None:
+        return {"status": "skipped"}
+    if outcome.error is not None:
+        return {"status": "failed", "error": outcome.error}
+    if outcome.skipped or outcome.stats is None:
+        return {"status": "skipped"}
+    return {
+        "status": "ok",
+        "selected": outcome.stats.selected,
+        "embedded": outcome.stats.embedded,
+        "skipped": outcome.stats.skipped,
+    }
 
 
 @router.post("/documents", status_code=status.HTTP_201_CREATED)
@@ -122,6 +139,7 @@ def document_duplicates(
 def reparse_document(
     document_id: uuid.UUID,
     parser: str | None = Query(default=None),
+    embed: bool = Query(default=True),
     settings: Settings = Depends(get_settings),
     session: Session = Depends(get_session),
     repository: Repository = Depends(get_repository),
@@ -149,7 +167,7 @@ def reparse_document(
         parser=parser_impl,
     )
     try:
-        pipeline.reparse(document, parser=parser_impl)
+        outcome = pipeline.reparse(document, parser=parser_impl, embed=embed)
     except PipelineError as exc:
         if exc.code == "NO_TEXT_EXTRACTION":
             raise HTTPException(
@@ -164,7 +182,45 @@ def reparse_document(
     document = repository.get_document(document_id)
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found")
-    return _detail(session, repository, document)
+    payload = _detail(session, repository, document)
+    payload["embedding"] = _embedding_payload(outcome.embedding)
+    return payload
+
+
+@router.post("/documents/{document_id}/embed")
+def embed_document(
+    document_id: uuid.UUID,
+    force: bool = Query(default=False),
+    session: Session = Depends(get_session),
+    repository: Repository = Depends(get_repository),
+) -> dict:
+    """Compute the chunk embeddings of the current parse (separate job)."""
+    document = repository.get_document(document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    parse = repository.get_current_parse(document_id)
+    if parse is None:
+        raise HTTPException(
+            status_code=409,
+            detail="This document has no current parse",
+        )
+
+    try:
+        stats = embed_chunks(session, parse_id=parse.id, force=force)
+        session.commit()
+    except EmbeddingError as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=503,
+            detail={"error": "embedding_unavailable"},
+        ) from exc
+
+    return {
+        "parse_id": str(parse.id),
+        "selected": stats.selected,
+        "embedded": stats.embedded,
+        "skipped": stats.skipped,
+    }
 
 
 @router.delete("/documents/{document_id}", status_code=status.HTTP_204_NO_CONTENT)

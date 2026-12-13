@@ -136,9 +136,10 @@ python -m alembic upgrade head
 make migrate
 ```
 
-The first migration enables `CREATE EXTENSION IF NOT EXISTS vector`, creates all
-tables, generated tsvector, GIN/btree indexes and the pgvector embeddings table.
-No manual `CREATE EXTENSION` step is required.
+The migration chain enables `CREATE EXTENSION IF NOT EXISTS vector`, creates all
+tables, generated tsvector, GIN/btree indexes and the `chunks` table, and sizes
+`chunks.embedding` at `vector(384)`. No manual `CREATE EXTENSION` step is
+required.
 
 ## 3. Run
 
@@ -232,7 +233,8 @@ With `DOCS_ENABLED=false`, the docs routes are not registered and return
 | `GET` | `/documents?status=&limit=&offset=` | list documents, filter by status |
 | `GET` | `/documents/{id}` | status, extraction summary, current parse, meta |
 | `POST` | `/documents/{id}/reparse?parser=<name>` | new parse from stored text |
-| `DELETE` | `/documents/{id}` | hard delete file + text + parses + embeddings |
+| `POST` | `/documents/{id}/embed?force=false` | compute chunk embeddings (local model) |
+| `DELETE` | `/documents/{id}` | hard delete file + text + parses + chunks |
 | `GET` | `/candidates/search` | city, skills (`any`/`all`), languages, full text |
 | `GET` | `/meta/registries` | registered names (diagnostic, no CV data) |
 
@@ -419,6 +421,45 @@ indexes for `identity.city` and `skills`.
 Skills and languages filters are case-insensitive. `skills_mode=all` requires
 every requested skill; `any` requires at least one.
 
+### Chunks and embeddings
+
+Normalisation also writes `chunks`: one row per unit, never split by size.
+
+| `kind` | One chunk per | Text |
+|---|---|---|
+| `summary` | CV | the summary paragraph |
+| `experience` | experience entry | `Title — Company (2021-03–2024-06)`, then one bullet per line |
+| `education` | CV | `bac+5: Master IA, EMSI (2025-2027)`, one line per entry |
+| `skills` | CV | `Python, Docker, PostgreSQL` (canonical names, no heading) |
+
+The level prefix is omitted when the degree could not be mapped (`unknown`).
+Text is verbatim (case and wording kept, only whitespace collapsed) and is
+redacted: name, e-mail, phone and link URLs become `[redacted]`. The raw text
+and the structured PII stay in `text_extractions`, `parses` and `profiles`.
+
+Embeddings are a separate job; loading the model in the ingest path would slow
+every upload:
+
+```powershell
+python -m app.cli embed                      # everything not yet embedded
+python -m app.cli embed --parse-id <uuid>    # one parse
+python -m app.cli embed --force              # re-encode rows that already have a vector
+```
+
+After changing the chunk format, run `python -m app.cli backfill-derived`
+first: it rebuilds the chunks (with `embedding = NULL`), so the next `embed`
+run picks them up without `--force`.
+
+`POST /documents/{id}/embed` does the same for one document. The job is
+idempotent: a chunk is selected only when `embedding` is NULL or `model_name`
+is not the current model; `--force` re-encodes regardless. It uses
+`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384-d,
+L2-normalised, the same model as `embedding/`), which is an optional dependency
+(`pip install -e "backend[embed]"` or the root environment). Without it the
+route returns `503 embedding_unavailable`. Filtered `/profiles?q=...` reorders
+by the best chunk cosine distance and falls back to filters-only order when no
+vector exists.
+
 ## 8. Inbox worker
 
 - Poll interval and stability count come from config. A file is processed only
@@ -451,14 +492,15 @@ Candidate PII exists in these places. **Delete must cover all of them.**
 | `text_extractions.warnings` | warning codes only | cascade |
 | `parses.cv` (JSONB) | structured CV of the latest parse | cascade |
 | `parses.meta` | review paths, parser metadata | cascade |
-| `embeddings.vector` (future) | future semantic representation | cascade (table not populated in v1) |
+| `chunks.text` | redacted section text (name/e-mail/phone/links replaced) | cascade |
+| `chunks.embedding` | vectors of the redacted chunk text | cascade |
 | Docker volume `ats-backend_pgdata` | all of the above | `docker compose down -v` destroys it |
 | database/volume backups | a copy of all of the above | protect like the live data; same retention rules |
 
 `DELETE /documents/{id}` tombstones the managed file before the database
 transaction. If the transaction fails, the file is restored. After a successful
 commit the tombstone is unlinked. Database cascades remove text, parses and
-embeddings in the same transaction.
+chunks in the same transaction.
 
 Logging rules: log ids, hashes, counts, durations, statuses and error codes.
 Never log CV text, extracted values, or parser exception payloads. The pipeline
@@ -551,9 +593,12 @@ Coverage includes:
   security scheme present), upload, status filters, reparse replacement,
   search filters and snippet, pagination;
 - delete: no row remains in `documents`, `text_extractions`, `parses`,
-  `embeddings`, and the file is gone;
+  `chunks`, and the file is gone;
 - migrations: pgvector extension, generated tsvector, required indexes,
-  `vector(768)`.
+  `vector(384)`;
+- chunks: one per unit, readable section text, no PII;
+- embeddings: batch job fills `chunks.embedding`, skips fresh rows, `force` and
+  `limit` work.
 
 The suite uses the **real PostgreSQL test database** (not SQLite) because it
 relies on JSONB, GIN, generated tsvector and pgvector.
@@ -562,7 +607,9 @@ relies on JSONB, GIN, generated tsvector and pgvector.
 
 - Postgres image: **`pgvector/pgvector:pg17`** (PostgreSQL 17, pinned major tag;
   never `latest`).
-- Embedding column dimension: **768** (reserved only, no embedding code).
+- Embedding column dimension: **384**,
+  `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, filled by the
+  separate `embed` job (L2-normalised, so cosine distance is a true cosine).
 - Full-text: combined **French + English** `to_tsvector` expression, queried with
   both `plainto_tsquery` configs.
 - Status transitions are the ones listed in section 4. Empty/short text stops

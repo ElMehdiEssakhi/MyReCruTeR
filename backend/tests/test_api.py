@@ -179,6 +179,9 @@ class ApiTests(DatabaseTestCase):
         self.assertEqual(response.status_code, 200)
         new_parse_id = response.json()["current_parse"]["id"]
         self.assertNotEqual(old_parse_id, new_parse_id)
+        # The test settings disable the model, so the embed step reports that
+        # instead of silently disappearing from the response.
+        self.assertEqual(response.json()["embedding"]["status"], "skipped")
 
         with self.session() as session:
             parses = list(
@@ -197,6 +200,14 @@ class ApiTests(DatabaseTestCase):
             params={"parser": "missing_parser"},
         )
         self.assertEqual(unknown.status_code, 400)
+
+        no_embed = self.client.post(
+            f"/documents/{document_id}/reparse",
+            headers=AUTH,
+            params={"parser": "regex_basic", "embed": "false"},
+        )
+        self.assertEqual(no_embed.status_code, 200)
+        self.assertEqual(no_embed.json()["embedding"]["status"], "skipped")
 
     def test_search_filters_and_snippet(self) -> None:
         payload = self._upload().json()

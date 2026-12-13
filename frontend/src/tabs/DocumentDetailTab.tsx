@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import type {
   DocumentDetail,
+  DuplicatesResponse,
   ParseMeta,
   Registries,
 } from "../types";
@@ -11,32 +12,35 @@ import { Field, text } from "../components/Field";
 import { JsonTree } from "../components/JsonTree";
 import { Spinner } from "../components/Spinner";
 import { StatusBadge } from "../components/StatusBadge";
+import { StringList } from "../components/StringList";
 
-function StringList({ items }: { items: string[] | undefined }) {
-  if (items === undefined || items.length === 0) {
-    return <span className="text-gray-500">—</span>;
-  }
-  return (
-    <ul className="list-disc pl-4">
-      {items.map((item, index) => (
-        <li key={`${index}-${item}`} className="break-all font-mono text-xs">
-          {item}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function DocumentDetailTab({ documentId }: { documentId: string | null }) {
+export function DocumentDetailTab({
+  documentId,
+  onOpen,
+  onDeleted,
+}: {
+  documentId: string | null;
+  onOpen: (documentId: string) => void;
+  onDeleted: () => void;
+}) {
   const [detail, setDetail] = useState<DocumentDetail | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);
   const [registries, setRegistries] = useState<Registries | null>(null);
   const [registriesError, setRegistriesError] = useState<unknown>(null);
   const [parser, setParser] = useState("");
+  const [embed, setEmbed] = useState(true);
   const [reparsing, setReparsing] = useState(false);
   const [reparseStart, setReparseStart] = useState<number | null>(null);
   const [reparseError, setReparseError] = useState<unknown>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<unknown>(null);
+  const [duplicates, setDuplicates] = useState<DuplicatesResponse | null>(null);
+  const [duplicatesError, setDuplicatesError] = useState<unknown>(null);
+  const [duplicatesLoading, setDuplicatesLoading] = useState(false);
+  const [duplicatesStart, setDuplicatesStart] = useState<number | null>(null);
+  const [duplicatesEnd, setDuplicatesEnd] = useState<number | null>(null);
 
   useEffect(() => {
     if (documentId === null) {
@@ -49,6 +53,13 @@ export function DocumentDetailTab({ documentId }: { documentId: string | null })
     setError(null);
     setDetail(null);
     setReparseError(null);
+    setConfirmDelete(false);
+    setDeleteError(null);
+    setDuplicates(null);
+    setDuplicatesError(null);
+    setDuplicatesLoading(false);
+    setDuplicatesStart(null);
+    setDuplicatesEnd(null);
     apiFetch<DocumentDetail>(`/documents/${documentId}`)
       .then((response) => {
         if (!cancelled) setDetail(response);
@@ -88,7 +99,10 @@ export function DocumentDetailTab({ documentId }: { documentId: string | null })
         `/documents/${documentId}/reparse`,
         {
           method: "POST",
-          query: { parser: parser === "" ? undefined : parser },
+          query: {
+            parser: parser === "" ? undefined : parser,
+            embed,
+          },
         },
       );
       setDetail(response);
@@ -97,6 +111,45 @@ export function DocumentDetailTab({ documentId }: { documentId: string | null })
     } finally {
       setReparsing(false);
       setReparseStart(null);
+    }
+  }
+
+  async function runDelete() {
+    if (documentId === null) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await apiFetch<null>(`/documents/${documentId}`, { method: "DELETE" });
+      setConfirmDelete(false);
+      setDeleting(false);
+      onDeleted();
+    } catch (cause) {
+      setDeleteError(cause);
+      setDeleting(false);
+    }
+  }
+
+  async function runDuplicates() {
+    if (documentId === null) return;
+    setDuplicatesLoading(true);
+    setDuplicatesError(null);
+    setDuplicates(null);
+    setDuplicatesStart(Date.now());
+    setDuplicatesEnd(null);
+    try {
+      const response = await apiFetch<DuplicatesResponse>(
+        `/documents/${documentId}/duplicates`,
+      );
+      setDuplicates(response);
+    } catch (cause) {
+      setDuplicatesError(cause);
+    } finally {
+      setDuplicatesLoading(false);
+      setDuplicatesEnd(Date.now());
     }
   }
 
@@ -138,6 +191,17 @@ export function DocumentDetailTab({ documentId }: { documentId: string | null })
               ))}
             </select>
           </label>
+          <label
+            className="flex items-center gap-1 text-sm"
+            title="Recompute chunk embeddings after the new parse; without it retrieval loses this document's vectors"
+          >
+            <input
+              type="checkbox"
+              checked={embed}
+              onChange={(event) => setEmbed(event.target.checked)}
+            />
+            embed
+          </label>
           <button
             type="button"
             onClick={() => {
@@ -156,20 +220,77 @@ export function DocumentDetailTab({ documentId }: { documentId: string | null })
           ) : null}
           <button
             type="button"
-            disabled
-            title="GET /documents/{id}/duplicates does not exist in the backend"
-            className="cursor-not-allowed border border-gray-400 px-2 py-0.5 text-sm text-gray-400"
+            onClick={() => {
+              void runDelete();
+            }}
+            disabled={deleting}
+            className="border border-red-700 bg-red-50 px-2 py-0.5 text-sm text-red-800 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            possible duplicates (not implemented)
+            {deleting
+              ? "deleting…"
+              : confirmDelete
+                ? "confirm delete CV"
+                : "delete CV"}
           </button>
+          {confirmDelete && !deleting ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              className="border border-gray-400 px-2 py-0.5 text-sm hover:bg-white"
+            >
+              cancel
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              void runDuplicates();
+            }}
+            disabled={duplicatesLoading}
+            title="GET /documents/{id}/duplicates"
+            className="border border-gray-600 bg-gray-100 px-2 py-0.5 text-sm hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {duplicatesLoading ? "checking duplicates…" : "possible duplicates"}
+          </button>
+          {duplicatesLoading ? (
+            <>
+              <Spinner label="GET /documents/{id}/duplicates" />
+              <Elapsed since={duplicatesStart} />
+            </>
+          ) : duplicatesStart === null ? null : (
+            <Elapsed since={duplicatesStart} until={duplicatesEnd} />
+          )}
         </div>
         <p className="mb-2 text-xs text-gray-700">
           Reparse is synchronous and can take minutes; it replays the parser over
-          the stored extraction. Possible duplicates would need{" "}
-          <code>GET /documents/&#123;id&#125;/duplicates</code>, which is missing.
+          the stored extraction. It replaces the parse and its chunks, so{" "}
+          <code>embed</code> is on by default: without it the document keeps no
+          vectors and retrieval degrades silently. A failed embed keeps the new
+          parse and records <code>EMBEDDING_FAILED</code> on the document.
+          Delete CV removes the document, file, extraction, parses, chunks and
+          profiles. Possible duplicates compares the stored{" "}
+          <code>email</code> and <code>phone_e164</code> only, excludes deleted
+          documents and never merges anything.
         </p>
+        {detail?.embedding === undefined ? null : detail.embedding.status ===
+          "ok" ? (
+          <p className="mb-2 text-xs text-green-800">
+            embeddings: {detail.embedding.embedded ?? 0} embedded,{" "}
+            {detail.embedding.skipped ?? 0} skipped
+          </p>
+        ) : detail.embedding.status === "failed" ? (
+          <p className="mb-2 text-xs text-red-800">
+            Parse kept, but embeddings failed ({detail.embedding.error}). The
+            document now carries <code>error_code=EMBEDDING_FAILED</code>; retry
+            with <code>POST /documents/&#123;id&#125;/embed</code>.
+          </p>
+        ) : (
+          <p className="mb-2 text-xs text-gray-600">embedding skipped</p>
+        )}
         <ErrorBox error={registriesError} title="GET /meta/registries" />
         <ErrorBox error={reparseError} title="reparse" />
+        <ErrorBox error={deleteError} title="DELETE /documents/{id}" />
+        <ErrorBox error={duplicatesError} title="GET /documents/{id}/duplicates" />
         <ErrorBox error={error} title="GET /documents/{id}" />
 
         {detail === null ? null : (
@@ -184,6 +305,60 @@ export function DocumentDetailTab({ documentId }: { documentId: string | null })
             {detail.duplicate === undefined ? null : (
               <Field label="duplicate (upload)" value={String(detail.duplicate)} />
             )}
+          </>
+        )}
+
+        {duplicates === null ? null : duplicates.items.length === 0 ? (
+          <p className="mt-3 text-sm text-gray-600">
+            — no other non-deleted document shares this email or phone
+          </p>
+        ) : (
+          <>
+            <h3 className="mt-3 mb-1 text-sm font-bold">
+              Possible duplicates ({duplicates.items.length})
+            </h3>
+            <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="bg-gray-100 text-left">
+                  <th className="border border-gray-300 px-2 py-1">filename</th>
+                  <th className="border border-gray-300 px-2 py-1">status</th>
+                  <th className="border border-gray-300 px-2 py-1">matched_on</th>
+                  <th className="border border-gray-300 px-2 py-1">received_at</th>
+                  <th className="border border-gray-300 px-2 py-1">id</th>
+                </tr>
+              </thead>
+              <tbody>
+                {duplicates.items.map((item) => (
+                  <tr
+                    key={item.document_id}
+                    onClick={() => onOpen(item.document_id)}
+                    className="cursor-pointer align-top hover:bg-yellow-50"
+                  >
+                    <td className="border border-gray-300 px-2 py-1 break-all">
+                      {text(item.original_filename)}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1">
+                      <StatusBadge status={item.status} />
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
+                      {item.matched_on.length === 0
+                        ? "—"
+                        : item.matched_on.join(", ")}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
+                      {text(item.received_at)}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
+                      <span title={item.document_id}>
+                        {item.document_id.slice(0, 8)}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            </div>
           </>
         )}
       </section>

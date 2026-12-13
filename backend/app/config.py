@@ -39,6 +39,12 @@ class Settings(BaseSettings):
     parser: str = "regex_basic"
     repository: str = "sqlalchemy"
 
+    # Embed the chunks right after a parse is stored (ingest, reextract and
+    # reparse). The parse is committed first: an unavailable embedding model
+    # records EMBEDDING_FAILED but never loses the parse. Tests and batch
+    # backfills can turn it off and use ``python -m app.cli embed`` instead.
+    embed_after_parse: bool = True
+
     # Hybrid parser only: LLM tag and Ollama endpoint. ``none`` disables hybrid
     # LLM calls (regex fields only, experiences need review). The tag decides
     # the transport: ``nuextract3`` -> chat with template roles, ``nuextract``

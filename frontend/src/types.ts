@@ -158,6 +158,14 @@ export interface DocumentSummary {
   error_code: string | null;
 }
 
+export interface EmbeddingResult {
+  status: "ok" | "failed" | "skipped";
+  selected?: number;
+  embedded?: number;
+  skipped?: number;
+  error?: string;
+}
+
 export interface DocumentDetail extends DocumentSummary {
   source_path: string;
   error_detail: string | null;
@@ -165,6 +173,8 @@ export interface DocumentDetail extends DocumentSummary {
   current_parse: Parse | null;
   /** Only present on POST /documents: true when sha256 matched an existing row. */
   duplicate?: boolean;
+  /** Only present on POST /documents/{id}/reparse: what the embed step did. */
+  embedding?: EmbeddingResult;
 }
 
 export interface DocumentListResponse {
@@ -179,4 +189,101 @@ export interface Registries {
   parsers: string[];
   repositories: string[];
   document_statuses: string[];
+}
+
+/**
+ * GET /profiles (backend/app/services/profiles.py::search_profiles).
+ * The route has no response_model, so these are read from the dict it builds.
+ */
+
+export type ExperienceKind = "internship" | "fulltime" | "alternance" | "unknown";
+
+export const EXPERIENCE_KINDS: readonly ExperienceKind[] = [
+  "internship",
+  "fulltime",
+  "alternance",
+  "unknown",
+];
+
+export type DegreeLevel = "bac" | "bac+2" | "bac+3" | "bac+5" | "phd" | "unknown";
+
+export const DEGREE_LEVELS: readonly DegreeLevel[] = [
+  "bac",
+  "bac+2",
+  "bac+3",
+  "bac+5",
+  "phd",
+  "unknown",
+];
+
+export type CefrLevel = "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+
+export const CEFR_LEVELS: readonly CefrLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
+
+export type SkillsMode = "any" | "all";
+
+export interface ProfileLanguageItem {
+  lang_iso: string | null;
+  cefr: string | null;
+  level_raw: string | null;
+}
+
+/** One row of the ``gaps`` jsonb column (normalize.compute_gaps). */
+export interface ProfileGap {
+  start: string;
+  end: string;
+  months: number;
+}
+
+export interface ProfileItem {
+  document_id: string;
+  parse_id: string;
+  full_name: string | null;
+  email: string | null;
+  phone_e164: string | null;
+  /** stored as ``profiles.city_norm``: normalized, usually lower case */
+  city: string | null;
+  country_iso: string | null;
+  /** true when the country was derived from the city, not read from the CV */
+  country_inferred: boolean | null;
+  linkedin_url: string | null;
+  github_url: string | null;
+  exp_months_total: number | null;
+  exp_months_internship: number | null;
+  exp_months_fulltime: number | null;
+  last_end_date: string | null;
+  availability_date: string | null;
+  is_currently_employed: boolean | null;
+  gap_months_max: number | null;
+  /** jsonb array; the shape above is what compute_gaps emits today */
+  gaps: ProfileGap[] | null;
+  /** jsonb blob: education_missing, dates_parsed_ratio, year_only_rule_used today */
+  quality: Record<string, unknown> | null;
+  skills: string[];
+  languages: ProfileLanguageItem[];
+  degree_levels: string[];
+  /** cosine distance from the ``q`` embedding; null when nothing was ranked */
+  distance: number | null;
+}
+
+export interface ProfileListResponse {
+  items: ProfileItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+/** GET /documents/{document_id}/duplicates (services/profiles.py::find_duplicates). */
+export type DuplicateMatch = "email" | "phone";
+
+export interface DuplicateItem {
+  document_id: string;
+  original_filename: string;
+  status: DocumentStatus;
+  received_at: string | null;
+  matched_on: DuplicateMatch[];
+}
+
+export interface DuplicatesResponse {
+  items: DuplicateItem[];
 }

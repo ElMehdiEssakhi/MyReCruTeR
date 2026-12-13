@@ -26,6 +26,9 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["httpx>=0.27", "pypdf>=5.0", "reportlab>=4"]
+# Chunk embeddings only (``python -m app.cli embed`` / POST /documents/{id}/embed).
+# SentenceTransformer pulls torch; keep it out of the API image by default.
+embed = ["sentence-transformers>=6.3"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]

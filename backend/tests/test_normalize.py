@@ -381,6 +381,39 @@ class NormalizeParseTests(DatabaseTestCase):
                 self.assertNotIn(secret, text)
             self.assertIn("[redacted]", text)
 
+    def test_chunk_text_is_a_readable_section(self) -> None:
+        with self.session() as session:
+            parse = seed_parse(session, CV, self.settings)
+            session.commit()
+
+            chunks = {
+                chunk.source_ref: chunk.text
+                for chunk in session.scalars(
+                    select(Chunk).where(Chunk.parse_id == parse.id)
+                ).all()
+            }
+            self.assertEqual(
+                chunks["summary"],
+                "Ingénieure backend. Disponible à partir de mars 2027.",
+            )
+            self.assertEqual(
+                chunks["experience:0"],
+                "Stage - Ingénierie IA — Web4Jobs SARL (2026-08–2026-09)\n"
+                "Conçu une plateforme adaptative.",
+            )
+            self.assertEqual(
+                chunks["experience:1"],
+                "Data Engineer — Acme (2024-01–présent)\nPipeline ETL.",
+            )
+            self.assertEqual(
+                chunks["education"],
+                "bac+5: Diplôme d'Ingénieur d'État, EMSI (2025-2027)",
+            )
+            self.assertEqual(
+                sorted(chunks["skills"].split(", ")),
+                ["Docker", "PostgreSQL", "Python"],
+            )
+
     def test_normalize_is_idempotent(self) -> None:
         with self.session() as session:
             parse = seed_parse(session, CV, self.settings)

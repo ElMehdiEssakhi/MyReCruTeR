@@ -25,6 +25,7 @@ from app.extractors.errors import ExtractionError
 from app.models import Document, Parse, TextExtraction
 from app.schemas.cv import SCHEMA_VERSION, CV, coerce_cv
 from app.schemas.meta import Meta, coerce_meta
+from app.services.embeddings import EmbeddingError, EmbeddingStats, embed_chunks
 from app.services.files import FileStore, sha256_bytes
 from app.services.normalize import normalize_parse
 
@@ -44,6 +45,25 @@ class ReextractOutcome:
     extraction: TextExtraction | None = None
     parse: Parse | None = None
     error: str | None = None
+
+
+@dataclass
+class EmbeddingOutcome:
+    """What happened to the chunk embeddings after a stored parse.
+
+    ``error`` set means the parse is kept but its chunks are not embedded;
+    the document carries ``EMBEDDING_FAILED`` until the next successful embed.
+    """
+
+    stats: EmbeddingStats | None = None
+    error: str | None = None
+    skipped: bool = False
+
+
+@dataclass
+class ParseOutcome:
+    parse: Parse
+    embedding: EmbeddingOutcome | None = None
 
 
 class PipelineError(RuntimeError):
@@ -135,6 +155,7 @@ class DocumentPipeline:
         repository: Repository,
         extractor: TextExtractor | None = None,
         parser: CVParser | None = None,
+        embed_encoder: Any = None,
     ) -> None:
         self.settings = settings
         self.session = session
@@ -142,6 +163,8 @@ class DocumentPipeline:
         self.extractor = extractor or _build_extractor(settings.extractor)
         self.parser = parser or build_parser(settings.parser)
         self.files = FileStore(settings)
+        # Injectable only for tests: never downloads the model on its own.
+        self.embed_encoder = embed_encoder
 
     # -- ingestion ---------------------------------------------------------
 
@@ -270,7 +293,8 @@ class DocumentPipeline:
             return IngestOutcome(document, skipped_duplicate=False)
 
         try:
-            parse = self._store_parse(document, extraction, self.parser, text)
+            stored = self._store_parse(document, extraction, self.parser, text)
+            parse = stored.parse
             logger.info(
                 "document_parsed doc_id=%s parser=%s chars=%d review_items=%d "
                 "duration_ms=%d",
@@ -302,7 +326,9 @@ class DocumentPipeline:
         extraction: TextExtraction,
         parser: CVParser,
         text: str,
-    ) -> Parse:
+        *,
+        embed: bool = True,
+    ) -> ParseOutcome:
         raw = parser.parse(text)
         cv, meta, _ = normalise_parse(parser, raw)
         parse = self.repository.add_parse(
@@ -325,7 +351,72 @@ class DocumentPipeline:
         status = _parse_status(cv, meta)
         self.repository.set_status(document, status)
         self.session.commit()
-        return parse
+        # Embedding is a separate job on a separate transaction: the parse is
+        # already durable, so an unavailable model cannot roll it back.
+        embedding = self._embed_parse(document, parse) if embed else None
+        return ParseOutcome(parse=parse, embedding=embedding)
+
+    def _embed_parse(self, document: Document, parse: Parse) -> EmbeddingOutcome:
+        """Embed the chunks of a committed parse; never raises for the model."""
+        if not self.settings.embed_after_parse:
+            return EmbeddingOutcome(skipped=True)
+
+        document_id = document.id
+        status = document.status
+        try:
+            stats = embed_chunks(
+                self.session, parse_id=parse.id, encoder=self.embed_encoder
+            )
+            self.session.commit()
+            logger.info(
+                "parse_embedded doc_id=%s parse_id=%s embedded=%d skipped=%d",
+                document_id,
+                parse.id,
+                stats.embedded,
+                stats.skipped,
+            )
+            return EmbeddingOutcome(stats=stats)
+        except EmbeddingError as exc:
+            self.session.rollback()
+            self._record_embedding_failure(document_id, status, type(exc).__name__)
+            logger.error(
+                "embedding_failed doc_id=%s parse_id=%s class=%s",
+                document_id,
+                parse.id,
+                type(exc).__name__,
+            )
+            return EmbeddingOutcome(error="embedding_unavailable")
+        except Exception as exc:  # never lose a good parse over the embed step
+            self.session.rollback()
+            self._record_embedding_failure(document_id, status, type(exc).__name__)
+            logger.exception(
+                "embedding_error doc_id=%s parse_id=%s class=%s",
+                document_id,
+                parse.id,
+                type(exc).__name__,
+            )
+            return EmbeddingOutcome(error="embedding_failed")
+
+    def _record_embedding_failure(
+        self, document_id, status: str, detail: str
+    ) -> None:
+        """Make the failure visible on the document instead of a log line."""
+        try:
+            document = self.repository.get_document(document_id)
+            if document is None:
+                return
+            self.repository.set_status(
+                document,
+                status,
+                error_code="EMBEDDING_FAILED",
+                error_detail=detail,
+            )
+            self.session.commit()
+        except Exception:
+            self.session.rollback()
+            logger.exception(
+                "embedding_failure_not_recorded doc_id=%s", document_id
+            )
 
     # -- re-extraction -----------------------------------------------------
 
@@ -390,7 +481,8 @@ class DocumentPipeline:
 
         extraction_id = extraction.id
         try:
-            parse = self._store_parse(document, extraction, self.parser, text)
+            stored = self._store_parse(document, extraction, self.parser, text)
+            parse = stored.parse
             logger.info(
                 "document_reextracted doc_id=%s extraction=%s parse=%s",
                 document.id,
@@ -447,23 +539,33 @@ class DocumentPipeline:
     # -- reparse -----------------------------------------------------------
 
     def reparse(
-        self, document: Document, parser: CVParser | None = None
-    ) -> Parse:
-        """Parse the stored text again, replacing the current parse."""
+        self,
+        document: Document,
+        parser: CVParser | None = None,
+        *,
+        embed: bool = True,
+    ) -> ParseOutcome:
+        """Parse the stored text again, replacing the current parse.
+
+        ``embed`` runs the chunk embedding job after the new parse is stored;
+        a failure there is reported, not raised, and never loses the parse.
+        """
         parser = parser or self.parser
         extraction = self.repository.get_latest_extraction(document.id)
         if extraction is None:
             raise PipelineError("NO_TEXT_EXTRACTION")
 
         try:
-            parse = self._store_parse(document, extraction, parser, extraction.text)
+            stored = self._store_parse(
+                document, extraction, parser, extraction.text, embed=embed
+            )
             logger.info(
                 "document_reparsed doc_id=%s parser=%s version=%s",
                 document.id,
                 parser.name,
                 parser.version,
             )
-            return parse
+            return stored
         except Exception as exc:
             self.session.rollback()
             document = self.repository.get_document(document.id) or document

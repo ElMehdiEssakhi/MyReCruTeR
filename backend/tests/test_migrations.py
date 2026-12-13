@@ -102,7 +102,7 @@ class MigrationTests(DatabaseTestCase):
                 )
             ).scalar()
         self.assertIsNone(remaining)
-        self.assertEqual(formatted, "vector(768)")
+        self.assertEqual(formatted, "vector(384)")
 
     def test_dictionaries_and_trigram_extension_exist(self) -> None:
         with self.session() as session:

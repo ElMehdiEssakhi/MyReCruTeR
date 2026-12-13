@@ -102,6 +102,9 @@ class DatabaseTestCase(unittest.TestCase):
             poll_interval_seconds=0.01,
             stable_polls=2,
             min_text_chars=20,
+            # Never load or download the embedding model in the shared suite;
+            # embedding tests pass their own fake encoder and flip this on.
+            embed_after_parse=False,
             auth_mode="api_key",
             api_key="test-api-key",
             basic_auth_username="tester",

@@ -37,7 +37,10 @@ DOCUMENT_STATUSES = (
 )
 
 # The benchmark contract uses these keys; the extra columns are defaults.
-EMBEDDING_DIMENSIONS = 768
+# Dimension of ``paraphrase-multilingual-MiniLM-L12-v2``. The column is sized
+# from this constant, so changing the model means changing the dimension in a
+# migration too (see ``0004_chunk_embedding_384``).
+EMBEDDING_DIMENSIONS = 384
 
 
 def utcnow() -> datetime:

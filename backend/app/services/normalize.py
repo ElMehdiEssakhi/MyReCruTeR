@@ -45,7 +45,8 @@ from app.schemas.cv import coerce_cv
 
 logger = logging.getLogger(__name__)
 
-NORMALIZER_VERSION = "1.0.0"
+# 1.1.0: chunk text is rebuilt into a fixed per-kind shape.
+NORMALIZER_VERSION = "1.1.0"
 
 # ---------------------------------------------------------------------------
 # Text helpers
@@ -757,6 +758,58 @@ def _text_hash(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def _date_label(value: date | None, precision: str) -> str:
+    """Render a resolved date at the precision it was parsed with."""
+    if value is None:
+        return ""
+    return value.strftime("%Y-%m") if precision == "month" else value.strftime("%Y")
+
+
+def _experience_span(row: ProfileExperience) -> str:
+    """``2021-03–2024-06`` / ``2021–2024`` / ``2024-01–présent``."""
+    left = _date_label(row.start_date, row.date_precision)
+    right = (
+        "présent"
+        if row.is_current
+        else _date_label(row.end_date, row.date_precision)
+    )
+    if not left:
+        return right
+    return f"{left}–{right}" if right else left
+
+
+def _experience_chunk_text(row: ProfileExperience) -> str:
+    """Heading ``Title — Company (dates)``, then one bullet per line."""
+    heading = " — ".join(part for part in (row.title_raw, row.company_raw) if part)
+    span = _experience_span(row)
+    if span:
+        heading = f"{heading} ({span})" if heading else span
+    return _chunk_text([heading, *row.bullets])
+
+
+def _education_chunk_line(
+    row: ProfileEducation, source: dict[str, Any] | None
+) -> str:
+    """``bac+5: Master IA, EMSI (2025-2027)``; the level label is omitted when
+    the degree could not be mapped (``unknown`` is not a useful prefix)."""
+    institution = " ".join(str((source or {}).get("institution") or "").split())
+    if row.degree_level not in ("", "unknown"):
+        head = (
+            f"{row.degree_level}: {row.degree_raw}"
+            if row.degree_raw
+            else row.degree_level
+        )
+    else:
+        head = row.degree_raw
+    line = ", ".join(part for part in (head, institution) if part)
+    years = "-".join(
+        str(year) for year in (row.start_year, row.end_year) if year is not None
+    )
+    if years:
+        line = f"{line} ({years})" if line else years
+    return line
+
+
 # ---------------------------------------------------------------------------
 # Main entry point
 # ---------------------------------------------------------------------------
@@ -1076,6 +1129,15 @@ def normalize_parse(
     session.flush()
 
     # -- chunks ------------------------------------------------------------
+    # One chunk per unit; no size-based splitting. The text is the readable
+    # version of the section, so it can be embedded as-is:
+    #   summary     the summary paragraph
+    #   experience  "Title — Company (2021-03–2024-06)" + one bullet per line
+    #   education   "bac+5: Master IA, EMSI (2025-2027)" per entry
+    #   skills      "Python, Docker, PostgreSQL" (canonical names, no heading)
+    # Only whitespace is collapsed: original casing and wording are kept for
+    # the multilingual model. Embeddings are a separate job
+    # (``app.services.embeddings``).
     chunk_rows: list[Chunk] = []
     secrets = [full_name, email, raw_phone, phone_e164 or ""]
     secrets.extend(str(link.get("url") or "") for link in identity.get("links") or [])
@@ -1094,21 +1156,9 @@ def normalize_parse(
         )
 
     for row in experience_rows:
-        body = _chunk_text(
-            [
-                row.title_raw,
-                row.company_raw,
-                (
-                    f"{row.start_date.isoformat()} - {row.end_date.isoformat()}"
-                    if row.start_date and row.end_date
-                    else ""
-                ),
-                *row.bullets,
-            ]
-        )
-        if not body:
+        text = _redact(_experience_chunk_text(row), secrets)
+        if not text:
             continue
-        text = _redact(body, secrets)
         chunk_rows.append(
             Chunk(
                 parse_id=parse_id,
@@ -1126,7 +1176,7 @@ def normalize_parse(
         if skill_id in canonical_by_id
     ]
     if canonical_skills:
-        text = _redact("Compétences : " + ", ".join(canonical_skills), secrets)
+        text = _redact(", ".join(canonical_skills), secrets)
         chunk_rows.append(
             Chunk(
                 parse_id=parse_id,
@@ -1138,32 +1188,26 @@ def normalize_parse(
             )
         )
 
-    if education_rows:
-        lines = []
-        for row in education_rows:
-            parts = [row.degree_raw, row.field, row.institution_norm]
-            years = "-".join(
-                str(year)
-                for year in (row.start_year, row.end_year)
-                if year is not None
+    education_lines = [
+        _education_chunk_line(
+            row,
+            education[row.position] if row.position < len(education) else None,
+        )
+        for row in education_rows
+    ]
+    education_lines = [line for line in education_lines if line]
+    if education_lines:
+        text = _redact("\n".join(education_lines), secrets)
+        chunk_rows.append(
+            Chunk(
+                parse_id=parse_id,
+                kind="education",
+                source_ref="education",
+                text=text,
+                text_hash=_text_hash(text),
+                normalizer_version=NORMALIZER_VERSION,
             )
-            if years:
-                parts.append(f"({years})")
-            line = _chunk_text(parts)
-            if line:
-                lines.append(line)
-        if lines:
-            text = _redact("\n".join(lines), secrets)
-            chunk_rows.append(
-                Chunk(
-                    parse_id=parse_id,
-                    kind="education",
-                    source_ref="education",
-                    text=text,
-                    text_hash=_text_hash(text),
-                    normalizer_version=NORMALIZER_VERSION,
-                )
-            )
+        )
 
     session.add_all(
         [

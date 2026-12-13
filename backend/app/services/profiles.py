@@ -24,6 +24,7 @@ from app.models import (
     ProfileSkill,
     Skill,
 )
+from app.services.embeddings import EMBEDDING_MODEL
 from app.services.normalize import (
     country_to_iso,
     language_iso,
@@ -33,7 +34,6 @@ from app.services.normalize import (
 
 logger = logging.getLogger(__name__)
 
-EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 CEFR_RANK = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5, "C2": 6}
 
 _query_embedder = None
@@ -202,7 +202,12 @@ def search_profiles(
                 .subquery()
             )
 
-    statement = select(Profile)
+    # The conditions above reference ``Document.deleted_at``, so the statement
+    # needs the same join as ``base``; without it PostgreSQL cross-joins every
+    # document and each profile shows up once per non-deleted document.
+    statement = select(Profile).join(
+        Document, Document.id == Profile.document_id
+    )
     if ranked is not None:
         statement = statement.outerjoin(
             ranked, ranked.c.parse_id == Profile.parse_id

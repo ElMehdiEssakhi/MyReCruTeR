@@ -3,6 +3,7 @@
     python -m app.cli ingest PATH...
     python -m app.cli reextract DOCUMENT_ID
     python -m app.cli backfill-derived
+    python -m app.cli embed [--parse-id ID] [--force]
     python -m app.cli purge [--days N] [--yes]
     python -m app.cli worker
 """
@@ -22,6 +23,7 @@ from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory
 from app.models import Document, Parse, utcnow
 from app.services.deletion import hard_delete_document
+from app.services.embeddings import EMBEDDING_MODEL, EmbeddingError, embed_chunks
 from app.services.files import FileStore
 from app.services.normalize import normalize_parse
 from app.services.pipeline import DocumentPipeline
@@ -168,6 +170,39 @@ def cmd_backfill_derived(
     return 1 if failed else 0
 
 
+def cmd_embed(
+    *,
+    parse_id: uuid.UUID | None = None,
+    force: bool = False,
+    limit: int | None = None,
+    factory=None,
+    encoder=None,
+) -> int:
+    """Fill ``chunks.embedding`` with the multilingual MiniLM model."""
+    if factory is None:
+        factory = _session_factory()[1]
+
+    with factory() as session:
+        try:
+            stats = embed_chunks(
+                session,
+                parse_id=parse_id,
+                force=force,
+                limit=limit,
+                encoder=encoder,
+            )
+        except EmbeddingError as exc:
+            session.rollback()
+            print(f"Embedding unavailable: {exc}")
+            return 1
+        session.commit()
+    print(
+        f"selected={stats.selected}\tembedded={stats.embedded}\t"
+        f"skipped={stats.skipped}\tmodel={EMBEDDING_MODEL}"
+    )
+    return 0
+
+
 def cmd_purge(days: int | None, confirmed: bool) -> int:
     settings, factory = _session_factory()
     retention = days if days is not None else settings.retention_days
@@ -226,6 +261,18 @@ def main(argv: list[str] | None = None) -> int:
         help="rebuild derived profile tables from current parses",
     )
 
+    embed = sub.add_parser(
+        "embed",
+        help="compute chunk embeddings (separate job; needs sentence-transformers)",
+    )
+    embed.add_argument("--parse-id", type=uuid.UUID, default=None)
+    embed.add_argument(
+        "--force",
+        action="store_true",
+        help="re-embed chunks already on the current model",
+    )
+    embed.add_argument("--limit", type=int, default=None)
+
     sub.add_parser("worker", help="run the inbox poller")
 
     args = parser.parse_args(argv)
@@ -235,6 +282,10 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_reextract(args.document_id)
     if args.command == "backfill-derived":
         return cmd_backfill_derived()
+    if args.command == "embed":
+        return cmd_embed(
+            parse_id=args.parse_id, force=args.force, limit=args.limit
+        )
     if args.command == "purge":
         return cmd_purge(args.days, args.yes)
     if args.command == "worker":
