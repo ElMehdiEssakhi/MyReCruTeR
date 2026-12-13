@@ -28,6 +28,7 @@ from app.models import DOCUMENT_STATUSES
 from app.services.deletion import hard_delete_document
 from app.services.files import FileStore
 from app.services.pipeline import DocumentPipeline, PipelineError
+from app.services.profiles import find_duplicates, search_profiles
 from app.services.search import search_candidates
 from app.services.serialization import (
     document_detail,
@@ -39,6 +40,9 @@ logger = logging.getLogger(__name__)
 router = APIRouter(dependencies=[Security(require_route_auth)])
 
 DocumentStatus = Literal["new", "text_extracted", "parsed", "needs_review", "failed"]
+ExperienceKind = Literal["internship", "fulltime", "alternance", "unknown"]
+DegreeLevel = Literal["bac", "bac+2", "bac+3", "bac+5", "phd", "unknown"]
+CefrLevel = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
 
 
 def _detail(
@@ -99,6 +103,19 @@ def get_document(
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found")
     return _detail(session, repository, document)
+
+
+@router.get("/documents/{document_id}/duplicates")
+def document_duplicates(
+    document_id: uuid.UUID,
+    session: Session = Depends(get_session),
+    repository: Repository = Depends(get_repository),
+) -> dict:
+    """Other documents with the same email or phone. Never merges anything."""
+    document = repository.get_document(document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return find_duplicates(session, document_id)
 
 
 @router.post("/documents/{document_id}/reparse")
@@ -190,6 +207,41 @@ def candidates_search(
         skills=skills,
         skills_mode=skills_mode.lower(),
         languages=languages,
+        query=q,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get("/profiles")
+def list_profiles(
+    country: str | None = Query(default=None),
+    city: str | None = Query(default=None),
+    min_exp_months: int | None = Query(default=None, ge=0),
+    kind: ExperienceKind | None = Query(default=None),
+    skills: list[str] | None = Query(default=None),
+    skills_mode: Literal["any", "all"] = Query(default="any"),
+    degree_level: DegreeLevel | None = Query(default=None),
+    language: str | None = Query(default=None),
+    min_cefr: CefrLevel | None = Query(default=None),
+    q: str | None = Query(default=None, max_length=500),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    session: Session = Depends(get_session),
+) -> dict:
+    if skills is not None and len(skills) > 50:
+        raise HTTPException(status_code=400, detail="Too many skills")
+    return search_profiles(
+        session,
+        country=country,
+        city=city,
+        min_exp_months=min_exp_months,
+        kind=kind,
+        skills=skills,
+        skills_mode=skills_mode.lower(),
+        degree_level=degree_level,
+        language=language,
+        min_cefr=min_cefr,
         query=q,
         page=page,
         page_size=page_size,

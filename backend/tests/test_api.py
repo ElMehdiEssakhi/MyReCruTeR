@@ -166,7 +166,7 @@ class ApiTests(DatabaseTestCase):
         response = self._upload(data=b"", name="empty.pdf")
         self.assertEqual(response.status_code, 400)
 
-    def test_reparse_keeps_old_rows_and_flips_current(self) -> None:
+    def test_reparse_replaces_the_previous_parse(self) -> None:
         upload = self._upload().json()
         document_id = upload["id"]
         old_parse_id = upload["current_parse"]["id"]
@@ -186,10 +186,10 @@ class ApiTests(DatabaseTestCase):
                     select(Parse).where(Parse.document_id == document_id)
                 ).all()
             )
-            self.assertEqual(len(parses), 2)
-            current = [item for item in parses if item.is_current]
-            self.assertEqual(len(current), 1)
-            self.assertEqual(str(current[0].id), new_parse_id)
+            # One parse per document: the old row is deleted, not kept.
+            self.assertEqual(len(parses), 1)
+            self.assertTrue(parses[0].is_current)
+            self.assertEqual(str(parses[0].id), new_parse_id)
 
         unknown = self.client.post(
             f"/documents/{document_id}/reparse",

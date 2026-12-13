@@ -4,9 +4,10 @@ Backend for a CV ingestion pipeline (French / English / Moroccan market). It
 turns PDFs into a stable CV JSON contract, stores every extraction and parse,
 and exposes a protected FastAPI surface for review and search.
 
-This version deliberately ships **placeholder** extractor and parser
-implementations. The architecture (contracts, registries, persistence,
-pipeline, API) is the deliverable; real parsers can be swapped in later.
+The extractor is the two-route router adapted from `cv_pipeline`: PyMuPDF for
+clean text layers, RapidOCR for scans and garbled layers. Two parsers ship:
+`regex_basic` (offline placeholder, committed default) and `hybrid`
+(vendored regex+LLM parser, opt-in via `PARSER=hybrid` in a local `.env`).
 
 ```
 inbox/ ──(size stable twice)──> TextExtractor ──> text_extractions
@@ -27,13 +28,13 @@ backend/
     db.py                     engine/session factory
     models.py                 SQLAlchemy 2.x models
     contracts/                frozen interfaces + name registries
-    extractors/               implementations (placeholder: pypdf)
-    parsers/                  implementations (placeholder: regex_basic)
+    extractors/               implementations (default: pymupdf_router)
+    parsers/                  implementations (default: regex_basic; hybrid vendored in _hybrid/)
     repositories/             implementations (SQLAlchemy)
     services/                 pipeline, files, search, deletion, serialization
     api/                      FastAPI app, auth, routes
     worker.py                 single-worker inbox poller
-    cli.py                    ingest / purge / worker commands
+    cli.py                    ingest / reextract / purge / worker commands
   alembic/                    migrations (initial schema)
   docker/                     Postgres init script, optional app Dockerfile
   scripts/
@@ -54,13 +55,16 @@ backend/
   on 3.14.5).
 - Docker Desktop (or another Docker engine with Compose v2). **No host Postgres
   is required or assumed.**
-- The Python dependencies from `requirements.txt` / `pyproject.toml`.
+- The Python dependencies from `requirements.txt` / `pyproject.toml`. RapidOCR
+  ships its PP-OCRv6 models inside the `rapidocr` package; no model download or
+  Tesseract install is required. OCR pages are rendered by PyMuPDF, so Poppler
+  is not required either.
 
 ```powershell
 # from the repository root
 uv pip install --python .venv\Scripts\python.exe -r backend\requirements.txt
 # test-only extras
-uv pip install --python .venv\Scripts\python.exe httpx reportlab
+uv pip install --python .venv\Scripts\python.exe httpx pypdf reportlab
 ```
 
 ## 1. Configure
@@ -81,6 +85,7 @@ Important variables:
 | `TEST_DATABASE_URL` | test database, must contain `test` in its name |
 | `INBOX_DIR`, `PROCESSED_DIR`, `FAILED_DIR` | host folders used by the watcher |
 | `EXTRACTOR`, `PARSER`, `REPOSITORY` | registry names selected by config |
+| `PARSER_MODEL`, `OLLAMA_BASE_URL` | hybrid parser only: LLM tag (default `numind/nuextract3:Q4_K_M`; `none` disables calls) and Ollama endpoint |
 | `POLL_INTERVAL_SECONDS`, `STABLE_POLLS` | watcher polling / half-write guard |
 | `MIN_TEXT_CHARS` | texts shorter than this stop at `needs_review` (default 50) |
 | `AUTH_MODE` | `api_key`, `basic` or `none`; default `api_key` |
@@ -143,6 +148,9 @@ python -m uvicorn app.api.main:create_app --factory --reload --host 127.0.0.1 --
 
 # inbox worker (separate terminal)
 python -m app.cli worker
+
+# re-extract one stored document with the configured extractor
+python -m app.cli reextract <document-id>
 ```
 
 Windows task equivalents:
@@ -161,6 +169,28 @@ destructive once `RETENTION_DAYS` is positive.
 
 `db-reset` prompts for the word `delete`, then runs `docker compose down -v`,
 recreates the database and migrates it.
+
+### Re-extract a stored document
+
+`reextract` reads the file at `documents.source_path` again, using the configured
+`EXTRACTOR` and `PARSER`:
+
+```powershell
+python -m app.cli reextract 0f0d2c6e-...
+```
+
+It **replaces** the stored `text_extractions` row and its `parses` row: a
+document keeps the latest extraction and the latest parse only. Output
+is one tab-separated line with document status, extraction id, parse id, method,
+character count and warning codes.
+
+- Missing source file: prints the expected path and exits `1`; the document,
+  its status and its history are unchanged.
+- Empty/short text: keeps the new extraction, sets `needs_review`, and does not
+  call the parser (`parse=none`).
+- Extraction failure: sets `failed`, records the error code, and does not add an
+  extraction row.
+- Parse failure: keeps the new extraction, sets `failed`, exits `1`.
 
 ### Authentication
 
@@ -215,15 +245,18 @@ Status flow:
 new
  |-- failed            extractor error / unreadable file (no extraction row)
  |-- text_extracted
-      |-- parsed        parser ran, meta.needs_review is empty
-      |-- needs_review  parser ran, meta.needs_review lists paths
+      |-- parsed        parser ran; no critical gap (see below)
+      |-- needs_review  parser ran with a critical gap
       |-- needs_review  empty/short text: parser is never called
       `-- failed        parser raised (old parse row, if any, stays current)
 ```
 
-A parser that reports any `meta.needs_review` path leaves the document in
-`needs_review`. Re-parsing inserts a new row, flips the previous `is_current` to
-false, and keeps all old rows.
+Only **critical** gaps put the document in `needs_review`: missing
+`identity.full_name`, no contact detail (email/phone), and neither an
+experience nor an education entry (a generic schema-coercion `"cv"` flag also
+counts). All other flags stay in `meta.needs_review` without changing the
+status. Re-parsing replaces the previous parse row (one parse per document,
+enforced by `uq_parses_document`).
 
 ## 5. Contracts and registries
 
@@ -248,6 +281,36 @@ Implementations are auto-discovered from `app/extractors`, `app/parsers` and
 `app/repositories`. A selection is a name in `.env` (`EXTRACTOR`, `PARSER`,
 `REPOSITORY`), never a hardcoded import.
 
+### Built-in extractor: `pymupdf_router`
+
+The default extractor adapts the two routes of `cv_pipeline`:
+
+| Route | Engine | Used when |
+|---|---|---|
+| `digital` | PyMuPDF word layer, OCR disabled | the PDF has a clean, usable text layer |
+| `ocr` | PyMuPDF page rendering at 200 dpi + RapidOCR PP-OCRv6 `fr` | scans, invisible text layers, `(cid:)` / garbled layers, or fewer than 50 usable characters from the digital route |
+
+Routing is measured per document (text share, image area, invisible text, CID /
+replacement characters, letter share). Layout complexity (columns, tables,
+wide-gap lines) is measured too but stays on the `digital` route; it only
+changes the reported reading-order expectations. Both routes rebuild visual
+lines and restore two-column reading order (main column first, sidebar second).
+
+Warnings emitted by this extractor:
+
+- `empty_or_short_text` — fewer than 50 usable characters after extraction;
+- `ocr_fallback` — the digital route was too short and OCR was tried;
+- `scanned_pdf` / `garbled_text_layer` — OCR was chosen from page measurements;
+- `page_extraction_failed:<n>` — individual pages could not be read.
+
+Empty bytes, invalid PDFs and non-empty encrypted PDFs raise `empty_file`,
+`invalid_pdf` and `encrypted_pdf`. Document-level routing is still per document,
+not per page: a mixed PDF goes digital and can lose its scanned pages.
+
+An existing local `.env` from the placeholder version must change
+`EXTRACTOR=pypdf` to `EXTRACTOR=pymupdf_router`; the old name is no longer
+registered.
+
 ### Add a new extractor
 
 1. Create `app/extractors/my_extractor.py`.
@@ -271,6 +334,19 @@ class MyExtractor(TextExtractor):
 The discovery uses `pkgutil.iter_modules`, so **no registry file needs editing**.
 Missing/short text must be reported as the warning string `empty_or_short_text`;
 the pipeline then stops at `needs_review` and never calls the parser.
+
+### Built-in parsers
+
+| `PARSER` | Behaviour |
+|---|---|
+| `regex_basic` (committed default) | Offline placeholder: email/phone only, everything else flagged. No Ollama needed; the test suite pins this parser explicitly. |
+| `hybrid` | Vendored regex+LLM parser (`app/parsers/_hybrid/`): regex sections/fields, LLM (NuExtract 3 by default, NuExtract 1.x and chat models by tag) for experience blocks, education on regex failure, and the full-CV fallback. Requires Ollama at `OLLAMA_BASE_URL`; set `PARSER_MODEL=none` to disable LLM calls. Unreachable Ollama degrades to regex fields + `needs_review`, never a crash. |
+
+Set `PARSER=hybrid` in a **local** `.env` to use it (committed default stays
+`regex_basic`). The hybrid output does not populate the backend-only fields:
+`projects` stays `[]`, and experience `start_iso`/`end_iso`/`is_current` stay
+at schema defaults (`None`/`None`/`False`) — dates are kept verbatim in
+`start`/`end` only.
 
 ### Add a new parser
 
@@ -320,8 +396,10 @@ Coercion rules (`coerce_cv`) apply to everything a parser returns:
   not included).
 
 `Meta` is stored separately and contains `sections_found`, `llm_calls`,
-`fallback_used`, `needs_review`, `source_by_field`, `warnings`, `parser_name`,
-`parser_version`.
+`llm_model`, `fallback_used`, `needs_review`, `source_by_field`, `warnings`,
+`parser_name`, `parser_version`. `llm_model` is the tag the hybrid parser was
+configured with (`""` when no model was called), so every stored parse records
+which model produced it.
 
 ## 7. Full-text search
 
@@ -371,7 +449,7 @@ Candidate PII exists in these places. **Delete must cover all of them.**
 | `text_extractions.text` | full CV text | `ON DELETE CASCADE` from document |
 | `text_extractions.search_vector` | full-text stems derived from the CV text | cascade |
 | `text_extractions.warnings` | warning codes only | cascade |
-| `parses.cv` (JSONB) | structured identity/history | cascade |
+| `parses.cv` (JSONB) | structured CV of the latest parse | cascade |
 | `parses.meta` | review paths, parser metadata | cascade |
 | `embeddings.vector` (future) | future semantic representation | cascade (table not populated in v1) |
 | Docker volume `ats-backend_pgdata` | all of the above | `docker compose down -v` destroys it |
@@ -384,8 +462,8 @@ embeddings in the same transaction.
 
 Logging rules: log ids, hashes, counts, durations, statuses and error codes.
 Never log CV text, extracted values, or parser exception payloads. The pipeline
-logs class names only; pypdf's raw-header warnings are suppressed. API error
-responses contain codes, not field values.
+logs class names only; extraction warning codes are stored, not their content.
+API error responses contain codes, not field values.
 
 ### Retention and purge
 
@@ -427,7 +505,7 @@ deliberately.
 ```powershell
 # synthetic: numbers are REGRESSION results only
 python scripts/evaluate.py --folder <synthetic-pdfs> --kind synthetic `
-  --ground-truth <synthetic-json> --extractor pypdf --parser regex_basic
+  --ground-truth <synthetic-json> --extractor pymupdf_router --parser regex_basic
 
 # real CVs: REAL_CV_DIR is read only by this script
 $env:REAL_CV_DIR = "C:\path\to\real_cvs"
@@ -462,11 +540,15 @@ Coverage includes:
   wrong identity types, bad ISO dates, invalid CEFR values, legacy benchmark
   keys;
 - interface/registry contract checks for every registered implementation;
+- extractor: digital/scanned/garbled routing, OCR fallback, warning codes,
+  stable error codes, two-column reading order;
+- CLI re-extraction: one extraction/parse per document (old rows replaced),
+  missing file, unknown document, invalid replacement file;
 - ingestion: duplicate SHA, half-written file stability, bad PDF, empty text,
   one-bad-file isolation;
 - API auth (API key, Basic, and fail-closed 503 when the secret is missing),
   docs flag (docs exempt only when enabled, data routes still 401, OpenAPI
-  security scheme present), upload, status filters, reparse/current flip,
+  security scheme present), upload, status filters, reparse replacement,
   search filters and snippet, pagination;
 - delete: no row remains in `documents`, `text_extractions`, `parses`,
   `embeddings`, and the file is gone;
@@ -486,8 +568,9 @@ relies on JSONB, GIN, generated tsvector and pgvector.
 - Status transitions are the ones listed in section 4. Empty/short text stops
   before parsing. Parser warnings that include any `needs_review` path set the
   document to `needs_review`.
-- The placeholder extractor reads the PDF text layer only; scanned/image PDFs
-  report `empty_or_short_text` and are not parsed. OCR is intentionally out of
-  scope for this task.
+- The extractor routes clean PDFs to PyMuPDF and scans/garbled layers to
+  RapidOCR. OCR is local only (models are bundled with `rapidocr`); no network
+  call is made during extraction. A scan that still yields fewer than 50
+  characters reports `empty_or_short_text` and stops at `needs_review`.
 - Uploads are processed synchronously in the request; the folder worker is a
   single poller. No queue system is used.

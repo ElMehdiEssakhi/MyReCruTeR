@@ -35,13 +35,28 @@ class Settings(BaseSettings):
     processed_dir: Path = BACKEND_ROOT / "data" / "processed"
     failed_dir: Path = BACKEND_ROOT / "data" / "failed"
 
-    extractor: str = "pypdf"
+    extractor: str = "pymupdf_router"
     parser: str = "regex_basic"
     repository: str = "sqlalchemy"
+
+    # Hybrid parser only: LLM tag and Ollama endpoint. ``none`` disables hybrid
+    # LLM calls (regex fields only, experiences need review). The tag decides
+    # the transport: ``nuextract3`` -> chat with template roles, ``nuextract``
+    # -> raw generate, anything else -> chat with extraction rules.
+    parser_model: str = "numind/nuextract3:Q4_K_M"
+    ollama_base_url: str = "http://localhost:11434"
 
     poll_interval_seconds: float = Field(default=2.0, gt=0)
     stable_polls: int = Field(default=2, ge=2)
     min_text_chars: int = Field(default=50, ge=0)
+
+    # Derived profile tables (deterministic normalisation, no LLM).
+    # Numbers written without a country prefix use this region. ``MA`` or ``FR``
+    # are the expected values; a ``+`` prefix always overrides it.
+    default_phone_region: str = "MA"
+    # A gap between the union of work and education intervals is recorded only
+    # when it is longer than this many months.
+    gap_threshold_months: int = Field(default=3, ge=0)
 
     auth_mode: Literal["api_key", "basic", "none"] = "api_key"
     api_key: SecretStr = SecretStr("")

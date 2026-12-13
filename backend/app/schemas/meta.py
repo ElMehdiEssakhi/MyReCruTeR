@@ -16,6 +16,8 @@ class Meta(BaseModel):
 
     sections_found: list[str] = Field(default_factory=list)
     llm_calls: int = 0
+    # LLM tag the parse was configured with ("" when no model was used).
+    llm_model: str = ""
     fallback_used: bool = False
     needs_review: list[str] = Field(default_factory=list)
     source_by_field: dict[str, Source] = Field(default_factory=dict)
@@ -107,6 +109,9 @@ def coerce_meta(raw: Any, warnings: list[str] | None = None) -> Meta:
             raw.get("sections_found"), "meta.sections_found", collected
         ),
         llm_calls=_as_int(raw.get("llm_calls"), "meta.llm_calls", collected),
+        llm_model=(
+            raw.get("llm_model") if isinstance(raw.get("llm_model"), str) else ""
+        ),
         fallback_used=_as_bool(
             raw.get("fallback_used"), "meta.fallback_used", collected
         ),

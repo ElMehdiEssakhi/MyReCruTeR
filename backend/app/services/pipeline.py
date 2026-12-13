@@ -26,6 +26,7 @@ from app.models import Document, Parse, TextExtraction
 from app.schemas.cv import SCHEMA_VERSION, CV, coerce_cv
 from app.schemas.meta import Meta, coerce_meta
 from app.services.files import FileStore, sha256_bytes
+from app.services.normalize import normalize_parse
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,14 @@ class IngestOutcome:
     document: Document
     skipped_duplicate: bool
     current_parse: Parse | None = None
+
+
+@dataclass
+class ReextractOutcome:
+    document: Document
+    extraction: TextExtraction | None = None
+    parse: Parse | None = None
+    error: str | None = None
 
 
 class PipelineError(RuntimeError):
@@ -63,6 +72,32 @@ def normalise_extraction(result: Any) -> tuple[str, str, list[str]]:
     else:
         warnings = [f"invalid_warnings:{type(raw_warnings).__name__}"]
     return text, method, warnings
+
+
+def _parse_status(cv: CV, meta: Meta) -> str:
+    """Document status after a parse.
+
+    Only critical gaps force ``needs_review`` at document level: missing
+    ``full_name``, no contact detail (email/phone), or neither an experience
+    nor an education entry. Every other flag stays in ``meta.needs_review``
+    without changing the status. A generic ``"cv"`` flag (schema coercion
+    warnings) also counts as critical.
+    """
+    if "cv" in meta.needs_review:
+        return "needs_review"
+    if not cv.identity.full_name:
+        return "needs_review"
+    contact = (
+        cv.identity.email
+        or cv.identity.emails
+        or cv.identity.phone_raw
+        or cv.identity.phone_e164
+    )
+    if not contact:
+        return "needs_review"
+    if not cv.experiences and not cv.education:
+        return "needs_review"
+    return "parsed"
 
 
 def normalise_parse(
@@ -279,16 +314,142 @@ class DocumentPipeline:
             cv=cv.to_dict(),
             meta=meta.model_dump(mode="json"),
         )
-        status = "needs_review" if meta.needs_review else "parsed"
+        # Same transaction as the parse: a stored parse always has derived rows.
+        normalize_parse(
+            self.session,
+            parse_id=parse.id,
+            document_id=document.id,
+            cv=cv.to_dict(),
+            settings=self.settings,
+        )
+        status = _parse_status(cv, meta)
         self.repository.set_status(document, status)
         self.session.commit()
         return parse
+
+    # -- re-extraction -----------------------------------------------------
+
+    def reextract(self, document: Document) -> ReextractOutcome:
+        """Read the stored file again and replace the extraction and parse.
+
+        A document keeps exactly one extraction and one parse: the new rows
+        replace the old ones. A missing or unreadable source file is reported
+        without changing the document. Extraction and parse failures use the
+        same status mapping as first ingestion.
+        """
+        if not document.source_path:
+            return ReextractOutcome(document, error="source_file_missing")
+        source = Path(document.source_path)
+        if not source.is_file():
+            return ReextractOutcome(document, error="source_file_missing")
+        try:
+            data = source.read_bytes()
+        except OSError:
+            return ReextractOutcome(document, error="source_file_unreadable")
+
+        try:
+            raw = self.extractor.extract(data)
+            text, method, warnings = normalise_extraction(raw)
+            extraction = self.repository.add_extraction(
+                document_id=document.id,
+                extractor_name=self.extractor.name,
+                extractor_version=self.extractor.version,
+                text=text,
+                method=method,
+                warnings=warnings,
+            )
+            if document.status == "new":
+                self.repository.set_status(document, "text_extracted")
+            self.session.commit()
+        except ExtractionError as exc:
+            return self._mark_reextract_failed(
+                document, exc.code, "ExtractionError"
+            )
+        except Exception as exc:
+            return self._mark_reextract_failed(
+                document, "EXTRACTION_FAILED", type(exc).__name__
+            )
+
+        short = (
+            "empty_or_short_text" in warnings
+            or len(text) < self.settings.min_text_chars
+        )
+        if short:
+            try:
+                self.repository.set_status(document, "needs_review")
+                self.session.commit()
+            except Exception:
+                self.session.rollback()
+                raise
+            logger.info(
+                "reextract_empty_or_short_text doc_id=%s chars=%d",
+                document.id,
+                len(text),
+            )
+            return ReextractOutcome(document, extraction=extraction)
+
+        extraction_id = extraction.id
+        try:
+            parse = self._store_parse(document, extraction, self.parser, text)
+            logger.info(
+                "document_reextracted doc_id=%s extraction=%s parse=%s",
+                document.id,
+                extraction.id,
+                parse.id,
+            )
+            return ReextractOutcome(
+                document, extraction=extraction, parse=parse
+            )
+        except Exception as exc:
+            self.session.rollback()
+            document = self.repository.get_document(document.id) or document
+            extraction = self.repository.get_extraction(extraction_id)
+            try:
+                self.repository.set_status(
+                    document,
+                    "failed",
+                    error_code="PARSE_FAILED",
+                    error_detail=type(exc).__name__,
+                )
+                self.session.commit()
+            except Exception:
+                self.session.rollback()
+            logger.error(
+                "reextract_parse_failed doc_id=%s parser=%s class=%s",
+                document.id,
+                self.parser.name,
+                type(exc).__name__,
+            )
+            return ReextractOutcome(
+                document, extraction=extraction, error="PARSE_FAILED"
+            )
+
+    def _mark_reextract_failed(
+        self, document: Document, code: str, detail: str
+    ) -> ReextractOutcome:
+        self.session.rollback()
+        document = self.repository.get_document(document.id) or document
+        try:
+            self.repository.set_status(
+                document, "failed", error_code=code, error_detail=detail
+            )
+            self.session.commit()
+        except Exception:
+            self.session.rollback()
+            logger.error(
+                "reextract_status_failed doc_id=%s code=%s",
+                document.id,
+                code,
+            )
+        logger.warning("reextract_failed doc_id=%s code=%s", document.id, code)
+        return ReextractOutcome(document, error=code)
 
     # -- reparse -----------------------------------------------------------
 
     def reparse(
         self, document: Document, parser: CVParser | None = None
     ) -> Parse:
+        """Parse the stored text again, replacing the current parse."""
         parser = parser or self.parser
         extraction = self.repository.get_latest_extraction(document.id)
         if extraction is None:

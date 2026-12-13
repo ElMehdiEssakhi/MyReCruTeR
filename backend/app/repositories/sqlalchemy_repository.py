@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.contracts.registry import register_repository
@@ -120,6 +120,14 @@ class SqlAlchemyRepository(Repository):
         method: str,
         warnings: list[str],
     ) -> TextExtraction:
+        session = self._session()
+        # One extraction per document: the previous text (and the parse that
+        # hangs off it, via ON DELETE CASCADE) is replaced, not versioned.
+        session.execute(
+            delete(TextExtraction)
+            .where(TextExtraction.document_id == document_id)
+            .execution_options(synchronize_session=False)
+        )
         extraction = TextExtraction(
             document_id=document_id,
             extractor_name=extractor_name,
@@ -129,7 +137,6 @@ class SqlAlchemyRepository(Repository):
             warnings=list(warnings),
             char_count=len(text),
         )
-        session = self._session()
         session.add(extraction)
         session.flush()
         return extraction
@@ -158,11 +165,11 @@ class SqlAlchemyRepository(Repository):
         meta: dict[str, Any],
     ) -> Parse:
         session = self._session()
-        # Old parses are kept; only is_current flips.
+        # One parse per document: only the latest version is kept.
         session.execute(
-            update(Parse)
-            .where(Parse.document_id == document_id, Parse.is_current.is_(True))
-            .values(is_current=False)
+            delete(Parse)
+            .where(Parse.document_id == document_id)
+            .execution_options(synchronize_session=False)
         )
         session.flush()
         parse = Parse(
@@ -200,7 +207,7 @@ class SqlAlchemyRepository(Repository):
         source_path = document.source_path
         session = self._session()
         # A bulk delete relies on database-level ON DELETE CASCADE, so text,
-        # parses and embeddings go in the same transaction.
+        # parses and the derived profile tables go in the same transaction.
         session.execute(delete(Document).where(Document.id == document.id))
         session.flush()
         return source_path

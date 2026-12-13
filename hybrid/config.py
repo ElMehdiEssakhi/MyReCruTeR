@@ -283,14 +283,15 @@ DATE_START_WINDOW = 12
 EXPERIENCE_MIN_CHARS = 8
 
 # ---------------------------------------------------------------------------
-# LLM / NuExtract
+# LLM: Gemma 3 chat by default; NuExtract stays selectable by model tag.
 # ---------------------------------------------------------------------------
-# No new model: the NuExtract tag already used by ``llm_parse``.
-DEFAULT_MODEL = "nuextract:latest"
+# ``llm_sections.SectionLLM`` chooses /api/chat vs the NuExtract raw
+# /api/generate path from the tag (``llm_parse.prompts.prompt_style_for``).
+DEFAULT_MODEL = "gemma3:1b"
 OLLAMA_BASE_URL = "http://localhost:11434"
 LLM_TIMEOUT = 300.0
 LLM_TEMPERATURE = 0.0
-LLM_NUM_PREDICT = 1024
+LLM_NUM_PREDICT = 2048
 LLM_NUM_CTX = 8192
 LLM_STOP = ("<|end-output|>",)
 OUTPUT_OPEN = "<|output|>"

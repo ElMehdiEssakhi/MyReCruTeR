@@ -1,0 +1,182 @@
+/**
+ * Hand-written types.
+ *
+ * `/openapi.json` declares every response as `type: object` because the routes
+ * return plain dicts (no response_model). These types therefore come from the
+ * serializers and contracts:
+ *   backend/app/services/serialization.py
+ *   backend/app/services/search.py
+ *   backend/app/schemas/cv.py
+ *   backend/app/schemas/meta.py
+ *   backend/app/api/routes.py
+ */
+
+export type DocumentStatus =
+  | "new"
+  | "text_extracted"
+  | "parsed"
+  | "needs_review"
+  | "failed";
+
+export const DOCUMENT_STATUSES: readonly DocumentStatus[] = [
+  "new",
+  "text_extracted",
+  "parsed",
+  "needs_review",
+  "failed",
+];
+
+export const TERMINAL_STATUSES: readonly DocumentStatus[] = [
+  "parsed",
+  "needs_review",
+  "failed",
+];
+
+export function isTerminalStatus(status: string | null | undefined): boolean {
+  return status !== null && status !== undefined && TERMINAL_STATUSES.includes(status as DocumentStatus);
+}
+
+export type LinkKind = "linkedin" | "github" | "portfolio" | "other";
+
+export interface Link {
+  kind: LinkKind;
+  url: string;
+}
+
+export interface Identity {
+  full_name: string;
+  email: string;
+  emails: string[];
+  phone_raw: string;
+  phone_e164: string | null;
+  city: string;
+  country: string;
+  links: Link[];
+}
+
+export interface Experience {
+  title: string;
+  company: string;
+  type: string | null;
+  location: string;
+  start: string;
+  end: string;
+  start_iso: string | null;
+  end_iso: string | null;
+  is_current: boolean;
+  bullets: string[];
+}
+
+export interface Project {
+  name: string;
+  description: string;
+  role: string;
+  start: string;
+  end: string;
+  start_iso: string | null;
+  end_iso: string | null;
+  technologies: string[];
+  url: string;
+  bullets: string[];
+}
+
+export interface Education {
+  degree: string;
+  field: string;
+  institution: string;
+  location: string;
+  start_year: string;
+  end_year: string;
+}
+
+export interface Language {
+  name: string;
+  level: string;
+  level_cefr: string | null;
+}
+
+export interface Certification {
+  name: string;
+  issuer: string;
+  year: string;
+}
+
+export interface CV {
+  identity: Identity;
+  summary: string;
+  experiences: Experience[];
+  projects: Project[];
+  education: Education[];
+  skills: string[];
+  languages: Language[];
+  certifications: Certification[];
+}
+
+export type FieldSource = "regex" | "llm" | "unknown";
+
+export interface ParseMeta {
+  sections_found: string[];
+  llm_calls: number;
+  llm_model: string;
+  fallback_used: boolean;
+  needs_review: string[];
+  source_by_field: Record<string, FieldSource>;
+  warnings: string[];
+  parser_name: string;
+  parser_version: string;
+}
+
+export interface Parse {
+  id: string;
+  document_id: string;
+  extraction_id: string;
+  parser_name: string;
+  parser_version: string;
+  schema_version: string;
+  cv: CV;
+  meta: ParseMeta;
+  is_current: boolean;
+  created_at: string | null;
+}
+
+export interface Extraction {
+  id: string;
+  extractor_name: string;
+  extractor_version: string;
+  method: string;
+  warnings: string[];
+  char_count: number;
+  created_at: string | null;
+}
+
+export interface DocumentSummary {
+  id: string;
+  sha256: string;
+  original_filename: string;
+  status: DocumentStatus;
+  received_at: string | null;
+  error_code: string | null;
+}
+
+export interface DocumentDetail extends DocumentSummary {
+  source_path: string;
+  error_detail: string | null;
+  extraction: Extraction | null;
+  current_parse: Parse | null;
+  /** Only present on POST /documents: true when sha256 matched an existing row. */
+  duplicate?: boolean;
+}
+
+export interface DocumentListResponse {
+  items: DocumentSummary[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface Registries {
+  extractors: string[];
+  parsers: string[];
+  repositories: string[];
+  document_statuses: string[];
+}

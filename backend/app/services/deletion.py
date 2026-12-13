@@ -20,7 +20,7 @@ def hard_delete_document(
     files: FileStore,
     document: Document,
 ) -> None:
-    """Delete file + text + parses + embeddings.
+    """Delete file + text + parses + derived profile tables.
 
     The file is tombstoned before the transaction. If the transaction fails the
     file is restored; after a successful commit the tombstone is unlinked.

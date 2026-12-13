@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
@@ -73,6 +74,16 @@ def create_app(
                 headers=exc.headers,
             )
         return await call_next(request)
+
+    # Added last on purpose: add_middleware prepends, so CORS ends up
+    # outermost and answers the OPTIONS preflight before auth runs.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
     app.include_router(router)
     return app

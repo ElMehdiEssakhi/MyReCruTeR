@@ -7,6 +7,7 @@ import unittest
 from hybrid.llm_sections import (
     GenerateResponse,
     SectionLLM,
+    build_messages,
     build_prompt,
     load_template,
     output_body,
@@ -25,6 +26,21 @@ class FakeClient:
 
     def generate(self, prompt, *, model=None):
         self.prompts.append(prompt)
+        content = self.answers.pop(0)
+        return GenerateResponse(content=content, model=self.model, latency_ms=1.0)
+
+
+class FakeChatClient:
+    model = "gemma3:1b"
+    base_url = "http://localhost:11434"
+    timeout = 1.0
+
+    def __init__(self, answers):
+        self.answers = list(answers)
+        self.messages_history = []
+
+    def chat(self, messages, model=None, format_json=None, **kwargs):
+        self.messages_history.append(messages)
         content = self.answers.pop(0)
         return GenerateResponse(content=content, model=self.model, latency_ms=1.0)
 
@@ -95,7 +111,7 @@ class RetryTests(unittest.TestCase):
             '"end": "", "bullets": ["x"]}',
         ])
         llm = SectionLLM(client=client)
-        outcome = llm.extract("experience", "Dev chez OCP")
+        outcome = llm.extract("experience", "Dev chez OCP 2025")
         self.assertTrue(outcome.ok)
         self.assertEqual(outcome.calls, 2)
         self.assertEqual(outcome.payload["company"], "OCP")
@@ -124,10 +140,101 @@ class RetryTests(unittest.TestCase):
             "[1, 2]",
             '{"title": "Dev", "bullets": ["ok"]}',
         ])
-        outcome = SectionLLM(client=client).extract("experience", "Dev")
+        outcome = SectionLLM(client=client).extract("experience", "Dev\n- ok")
         self.assertTrue(outcome.ok)
         self.assertEqual(outcome.calls, 2)
         self.assertEqual(outcome.payload["bullets"], ["ok"])
+
+
+EXPERIENCE_BLOCK = (
+    "Développeur Backend, OCP Group\n"
+    "05/2025 - Présent\n"
+    "- Rédaction de la documentation technique complète\n"
+    "- Mise en place de Docker et Kubernetes"
+)
+
+
+class ChatPromptTests(unittest.TestCase):
+    def test_build_messages_roles_and_content(self):
+        template = load_template("experience")
+        messages = build_messages("experience", template, "  Dev chez OCP  ")
+        self.assertEqual([m["role"] for m in messages], ["system", "user"])
+        self.assertIn("ONLY the JSON object", messages[0]["content"])
+        self.assertIn('"title"', messages[1]["content"])
+        self.assertIn("Dev chez OCP", messages[1]["content"])
+        self.assertNotIn("<|input|>", messages[1]["content"])
+
+    def test_style_selected_by_model_tag(self):
+        chat_llm = SectionLLM(model="gemma3:1b")
+        self.assertEqual(chat_llm.style, "default")
+        self.assertTrue(hasattr(chat_llm.client, "chat"))
+        raw_llm = SectionLLM(model="nuextract:latest")
+        self.assertEqual(raw_llm.style, "nuextract")
+        self.assertTrue(hasattr(raw_llm.client, "generate"))
+
+    def test_chat_education_wrapped_shape(self):
+        client = FakeChatClient([
+            '{"education": [{"degree": "Master", "institution": "ENSA", '
+            '"start_year": "2018", "end_year": "2020"}]}',
+        ])
+        outcome = SectionLLM(client=client).extract(
+            "education", "2018 - 2020 Master ENSA"
+        )
+        self.assertTrue(outcome.ok)
+        self.assertEqual(len(outcome.payload), 1)
+        self.assertEqual(outcome.payload[0]["institution"], "ENSA")
+
+
+class ExperienceGuardTests(unittest.TestCase):
+    def test_truncated_bullet_overwritten_from_block(self):
+        client = FakeChatClient([
+            '{"title": "Développeur Backend", "company": "OCP Group", '
+            '"start": "05/2025", "end": "Présent", '
+            '"bullets": ["Rédaction"]}',
+        ])
+        outcome = SectionLLM(client=client).extract(
+            "experience", EXPERIENCE_BLOCK
+        )
+        self.assertTrue(outcome.ok)
+        self.assertEqual(outcome.calls, 1)
+        self.assertEqual(
+            outcome.payload["bullets"],
+            [
+                "Rédaction de la documentation technique complète",
+                "Mise en place de Docker et Kubernetes",
+            ],
+        )
+
+    def test_recased_company_retried_then_ok(self):
+        client = FakeChatClient([
+            '{"title": "Développeur Backend", "company": "ocp group", '
+            '"start": "05/2025", "end": "Présent", "bullets": []}',
+            '{"title": "Développeur Backend", "company": "OCP Group", '
+            '"start": "05/2025", "end": "Présent", "bullets": []}',
+        ])
+        outcome = SectionLLM(client=client).extract(
+            "experience", EXPERIENCE_BLOCK
+        )
+        self.assertTrue(outcome.ok)
+        self.assertEqual(outcome.calls, 2)
+        self.assertEqual(outcome.payload["company"], "OCP Group")
+        self.assertIn(
+            "verbatim",
+            client.messages_history[1][1]["content"],
+        )
+
+    def test_recased_company_twice_fails_verbatim(self):
+        bad = (
+            '{"title": "Développeur Backend", "company": "ocp group", '
+            '"start": "05/2025", "end": "Présent", "bullets": []}'
+        )
+        client = FakeChatClient([bad, bad])
+        outcome = SectionLLM(client=client).extract(
+            "experience", EXPERIENCE_BLOCK
+        )
+        self.assertFalse(outcome.ok)
+        self.assertEqual(outcome.calls, 2)
+        self.assertIn("verbatim", outcome.error)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 Regex-first CV parser. Headers are split with regex, simple fields are
 extracted with regex, and **only** the complex sections are sent to the local
-NuExtract model from `llm_parse`.
+LLM — Gemma 3 chat by default (`gemma3:1b`), NuExtract still selectable.
 
 The input contract is a clean text string (FR/EN, Moroccan formats). The output
 contract is the same as `syntax` and `llm_parse`:
@@ -57,11 +57,12 @@ hybrid/
   config.py        # every regex, alias list and constant
   splitter.py      # text -> {canonical section: raw text}; fallback decision
   regex_fields.py  # identity, skills, languages, certifications, education, blocks
-  llm_sections.py  # NuExtract /api/generate raw calls, Pydantic validation, retry
+  llm_sections.py  # chat (/api/chat) or NuExtract raw calls, validation, retry
   postprocess.py   # date/list cleanup, dedupe, shared-schema coercion
   pipeline.py      # orchestration, merge, _meta
   bench.py         # batch runner + evaluation
   templates/       # experience.json, education.json, certifications.json, summary.json
+  explore.ipynb    # step-by-step walkthrough (LLM cells off by default)
   tests/           # stdlib unittest, no Ollama needed
   README.md
 ```
@@ -86,8 +87,8 @@ Batch runner on the shared text cache used by `llm_parse.benchmark`:
 
 ```bash
 python -m hybrid --no-llm                  # regex-only smoke test
-python -m hybrid                           # NuExtract experience/education
-python -m hybrid --limit 2 --model nuextract:latest
+python -m hybrid                           # gemma3:1b experience/education
+python -m hybrid --limit 2 --model nuextract:latest   # raw extractor path
 python -m hybrid --input cv_benchmark/data/pdfs --source pdf
 ```
 
@@ -95,6 +96,11 @@ The runner writes `report.md`, `details.json`, `pred/<slug>/<cv>.json` and
 `raw/<slug>/<cv>.txt`, the same layout as `llm_parse/benchmark`. Scores come
 from `syntax.evaluate`, so the columns are directly comparable with
 `syntax.bench` and the LLM benchmark.
+
+For a guided tour, open [`explore.ipynb`](explore.ipynb): splitter, regex
+fields, experience blocks, one optional LLM call, the full pipeline, and
+a regex-only score against the draft gold. Every model call is guarded by
+`RUN_LLM = False`, and no output is stored in the notebook.
 
 Tests (no model required):
 
@@ -104,16 +110,18 @@ python -m unittest discover -s hybrid/tests -v
 
 ## LLM setup
 
-No new model is introduced. The default tag is `nuextract:latest`, already the
-model used by `llm_parse`:
+The default tag is `gemma3:1b` (chat model). NuExtract stays selectable with
+`--model nuextract:latest`; the transport is chosen from the tag via
+`llm_parse.prompts.prompt_style_for`:
 
-```bash
-ollama serve
-ollama pull nuextract
-```
-
-Each call uses `/api/generate` with `raw=true`, `stream=false`,
-`temperature=0`, `stop=["<|end-output|>"]`, `num_predict=1024`. The prompt is:
+- **chat (default)** — `/api/chat`, `stream=false`, `format="json"`,
+  `temperature=0`. One system + one user message: extractor rules (only JSON,
+  verbatim values, `""`/`[]` when absent), the section's expected JSON shape,
+  and only that section's text. No extractor tokens are sent; Ollama applies
+  Gemma's chat template.
+- **NuExtract raw** — `/api/generate` with `raw=true`, `stream=false`,
+  `temperature=0`, `stop=["<|end-output|>"]`. The prompt is the original
+  extractor shape:
 
 ```text
 <|input|>
@@ -124,9 +132,21 @@ Each call uses `/api/generate` with `raw=true`, `stream=false`,
 <|output|>
 ```
 
-The answer is read between `<|output|>` and `<|end-output|>`, parsed as JSON,
-validated with Pydantic, retried once, and finally marked in
+```bash
+ollama serve
+ollama pull gemma3:1b      # default
+ollama pull nuextract      # optional, raw path
+```
+
+The answer is parsed as JSON, validated with Pydantic, retried once (chat
+retries are repair messages naming the error), and finally marked in
 `_meta.needs_review` with the raw text kept in `_meta.review_raw`.
+
+Experience blocks get two deterministic guards on either path: `title`,
+`company`, `start` and `end` must appear verbatim in the block (a recased or
+rewritten value fails the check, retries once, then goes to review), and
+`bullets` are overwritten with the block's own dash/bullet lines split in
+code — the model's bullets are never trusted.
 
 Ollama is unreachable or the model is missing: the pipeline does not crash. The
 regex fields are still produced, the complex fields are marked `needs_review`,
@@ -184,10 +204,12 @@ CVs) and on the synthetic corpus:
    fragments. Use `--llm-certifications` when this section matters.
 10. **LLM failures.** After one retry, an invalid answer leaves the section
     empty with `needs_review` and the raw block in `review_raw`. A 1B-class
-    NuExtract answer is not guaranteed to be valid JSON.
-11. **No cross-check between regex and LLM.** Contact fields are regex-first in
-    the fallback, but experience/education are taken as the model returns them.
-    A wrong company/date in the model answer is not detected.
+    chat answer is not guaranteed to be valid JSON or verbatim (a recased
+    company name fails the verbatim check and retries once).
+11. **No cross-check beyond experience.** Contact fields are regex-first in
+    the fallback, but education is taken as the model returns it. A wrong
+    degree/institution in the model answer is not detected. Experience
+    title/company/start/end, by contrast, must appear verbatim in the block.
 
 ## Notes
 

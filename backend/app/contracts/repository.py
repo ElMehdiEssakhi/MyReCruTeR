@@ -60,6 +60,7 @@ class Repository(ABC):
         method: str,
         warnings: list[str],
     ) -> TextExtraction:
+        """Store the document's text, replacing any previous extraction."""
         raise NotImplementedError
 
     @abstractmethod
@@ -84,6 +85,7 @@ class Repository(ABC):
         cv: dict[str, Any],
         meta: dict[str, Any],
     ) -> Parse:
+        """Store the document's parse, replacing any previous parse."""
         raise NotImplementedError
 
     @abstractmethod

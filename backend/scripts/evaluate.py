@@ -303,7 +303,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--kind", choices=["synthetic", "real"], required=True
     )
-    parser.add_argument("--extractor", default="pypdf")
+    parser.add_argument("--extractor", default="pymupdf_router")
     parser.add_argument("--parser", default="regex_basic")
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--out", default=None, help="optional JSON output")

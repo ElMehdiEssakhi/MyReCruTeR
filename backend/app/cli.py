@@ -1,6 +1,8 @@
 """Small operator CLI.
 
     python -m app.cli ingest PATH...
+    python -m app.cli reextract DOCUMENT_ID
+    python -m app.cli backfill-derived
     python -m app.cli purge [--days N] [--yes]
     python -m app.cli worker
 """
@@ -10,16 +12,18 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import uuid
 from datetime import timedelta
 from pathlib import Path
 
 from sqlalchemy import select
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory
-from app.models import Document, utcnow
+from app.models import Document, Parse, utcnow
 from app.services.deletion import hard_delete_document
 from app.services.files import FileStore
+from app.services.normalize import normalize_parse
 from app.services.pipeline import DocumentPipeline
 from app.worker import bind_repository
 
@@ -62,6 +66,108 @@ def cmd_ingest(paths: list[str]) -> int:
     return 1 if failures else 0
 
 
+def cmd_reextract(
+    document_id: uuid.UUID,
+    *,
+    settings: Settings | None = None,
+    factory=None,
+) -> int:
+    if settings is None or factory is None:
+        settings, factory = _session_factory()
+
+    with factory() as session:
+        repository = bind_repository(settings, session)
+        document = repository.get_document(document_id)
+        if document is None:
+            print(f"Document {document_id} not found.")
+            return 1
+
+        pipeline = DocumentPipeline(
+            settings=settings, session=session, repository=repository
+        )
+        outcome = pipeline.reextract(document)
+        document = outcome.document
+        location = document.source_path or "no source path recorded"
+
+        if outcome.error == "source_file_missing":
+            print(
+                f"Document {document_id} cannot be re-extracted: "
+                f"source file is no longer on disk ({location})."
+            )
+            return 1
+        if outcome.error == "source_file_unreadable":
+            print(
+                f"Document {document_id} cannot be re-extracted: "
+                f"source file could not be read ({location})."
+            )
+            return 1
+        if outcome.extraction is None:
+            print(
+                f"Document {document_id} re-extraction failed: "
+                f"{outcome.error}."
+            )
+            return 1
+
+        extraction = outcome.extraction
+        parse_id = str(outcome.parse.id) if outcome.parse is not None else "none"
+        warnings = ",".join(extraction.warnings) or "-"
+        print(
+            f"{document_id}\t{document.status}\t"
+            f"extraction={extraction.id}\tparse={parse_id}\t"
+            f"method={extraction.method}\tchars={extraction.char_count}\t"
+            f"warnings={warnings}"
+        )
+        if outcome.error:
+            print(
+                f"Parse failed with {outcome.error}; "
+                "the new extraction and all old rows were kept."
+            )
+            return 1
+        return 0
+
+
+def cmd_backfill_derived(
+    *,
+    settings: Settings | None = None,
+    factory=None,
+) -> int:
+    """Rebuild the derived tables of every current parse. Idempotent."""
+    if settings is None or factory is None:
+        settings, factory = _session_factory()
+
+    with factory() as session:
+        rows = session.execute(
+            select(Parse.id, Parse.document_id, Parse.cv)
+            .join(Document, Document.id == Parse.document_id)
+            .where(Parse.is_current.is_(True), Document.deleted_at.is_(None))
+        ).all()
+
+    normalized = 0
+    failed = 0
+    for parse_id, document_id, cv in rows:
+        with factory() as session:
+            try:
+                normalize_parse(
+                    session,
+                    parse_id=parse_id,
+                    document_id=document_id,
+                    cv=cv or {},
+                    settings=settings,
+                )
+                session.commit()
+                normalized += 1
+            except Exception:
+                session.rollback()
+                failed += 1
+                logger.error(
+                    "backfill_failed parse_id=%s class=%s",
+                    parse_id,
+                    "normalize",
+                )
+    print(f"normalized={normalized}\tfailed={failed}")
+    return 1 if failed else 0
+
+
 def cmd_purge(days: int | None, confirmed: bool) -> int:
     settings, factory = _session_factory()
     retention = days if days is not None else settings.retention_days
@@ -71,7 +177,7 @@ def cmd_purge(days: int | None, confirmed: bool) -> int:
     if not confirmed:
         print(
             f"This will permanently delete documents older than {retention} days, "
-            "their files, text, parses and embeddings. Re-run with --yes."
+            "their files, text, parses, chunks and profiles. Re-run with --yes."
         )
         return 2
 
@@ -105,15 +211,30 @@ def main(argv: list[str] | None = None) -> int:
     ingest = sub.add_parser("ingest", help="ingest files or folders once")
     ingest.add_argument("paths", nargs="+")
 
+    reextract = sub.add_parser(
+        "reextract",
+        help="re-extract a stored document with the configured extractor",
+    )
+    reextract.add_argument("document_id", type=uuid.UUID)
+
     purge = sub.add_parser("purge", help="delete documents older than retention")
     purge.add_argument("--days", type=int, default=None)
     purge.add_argument("--yes", action="store_true")
+
+    sub.add_parser(
+        "backfill-derived",
+        help="rebuild derived profile tables from current parses",
+    )
 
     sub.add_parser("worker", help="run the inbox poller")
 
     args = parser.parse_args(argv)
     if args.command == "ingest":
         return cmd_ingest(args.paths)
+    if args.command == "reextract":
+        return cmd_reextract(args.document_id)
+    if args.command == "backfill-derived":
+        return cmd_backfill_derived()
     if args.command == "purge":
         return cmd_purge(args.days, args.yes)
     if args.command == "worker":

@@ -82,8 +82,10 @@ class DatabaseTestCase(unittest.TestCase):
         with test_engine.begin() as connection:
             connection.execute(
                 text(
-                    "TRUNCATE TABLE embeddings, parses, text_extractions, "
-                    "documents RESTART IDENTITY CASCADE"
+                    "TRUNCATE TABLE chunks, profile_skills, skill_review, "
+                    "profile_languages, profile_education, profile_experiences, "
+                    "profiles, parses, text_extractions, documents "
+                    "RESTART IDENTITY CASCADE"
                 )
             )
         self._tmp = tempfile.TemporaryDirectory(prefix="ats-test-")
@@ -94,7 +96,7 @@ class DatabaseTestCase(unittest.TestCase):
             inbox_dir=root / "inbox",
             processed_dir=root / "processed",
             failed_dir=root / "failed",
-            extractor="pypdf",
+            extractor="pymupdf_router",
             parser="regex_basic",
             repository="sqlalchemy",
             poll_interval_seconds=0.01,

@@ -6,9 +6,10 @@ import unittest
 from pathlib import Path
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 from app.models import Document, Parse, TextExtraction
-from app.worker import InboxWorker
+from app.worker import InboxWorker, bind_repository
 from tests.base import (
     DatabaseTestCase,
     make_blank_pdf,
@@ -61,7 +62,7 @@ class IngestionTests(DatabaseTestCase):
             self.assertIsNotNone(extraction)
             self.assertIsNotNone(parse)
             self.assertIn("sara.fassi@example.fr", extraction.text)
-            self.assertEqual(extraction.extractor_name, "pypdf")
+            self.assertEqual(extraction.extractor_name, "pymupdf_router")
             self.assertEqual(extraction.extractor_version, "0.1.0")
             self.assertEqual(parse.parser_name, "regex_basic")
             self.assertEqual(parse.schema_version, "1")
@@ -159,6 +160,114 @@ class IngestionTests(DatabaseTestCase):
             self.assertEqual(len(statuses), 2)
             self.assertIn("failed", statuses)
             self.assertTrue(set(statuses) - {"failed"})
+
+
+class OneRowPerDocumentTests(DatabaseTestCase):
+    """A document owns exactly one extraction and one parse."""
+
+    def _ingest(self) -> Document:
+        path = self.settings.inbox_dir / "cv.pdf"
+        path.write_bytes(make_pdf(CV_TEXT))
+        with self.session() as session:
+            return self.pipeline(session).process_file(path).document
+
+    def test_writing_an_extraction_replaces_the_previous_one(self) -> None:
+        document = self._ingest()
+
+        with self.session() as session:
+            repository = bind_repository(self.settings, session)
+            old_extraction = repository.get_latest_extraction(document.id)
+            old_parse = repository.get_current_parse(document.id)
+            self.assertIsNotNone(old_extraction)
+            self.assertIsNotNone(old_parse)
+            old_extraction_id = old_extraction.id
+            old_parse_id = old_parse.id
+
+            new_extraction = repository.add_extraction(
+                document_id=document.id,
+                extractor_name="pymupdf_router",
+                extractor_version="0.1.0",
+                text="second text",
+                method="pymupdf_text_layer",
+                warnings=[],
+            )
+            new_extraction_id = new_extraction.id
+            session.commit()
+            self.assertEqual(
+                session.scalar(select(func.count()).select_from(TextExtraction)), 1
+            )
+            self.assertEqual(
+                session.scalar(select(func.count()).select_from(Parse)), 0
+            )
+
+        # A fresh session proves the rows are really gone from the database.
+        # The old parse hung off the replaced extraction, so it is gone too.
+        with self.session() as session:
+            self.assertIsNone(session.get(TextExtraction, old_extraction_id))
+            self.assertIsNone(session.get(Parse, old_parse_id))
+
+            repository = bind_repository(self.settings, session)
+            repository.add_parse(
+                document_id=document.id,
+                extraction_id=new_extraction_id,
+                parser_name="regex_basic",
+                parser_version="0.1.0",
+                schema_version="1",
+                cv={},
+                meta={},
+            )
+            session.commit()
+
+        with self.session() as session:
+            self.assertEqual(
+                session.scalar(select(func.count()).select_from(Parse)), 1
+            )
+
+    def test_database_rejects_a_second_extraction_or_parse(self) -> None:
+        document = self._ingest()
+
+        with self.session() as session:
+            extraction = session.scalar(
+                select(TextExtraction).where(
+                    TextExtraction.document_id == document.id
+                )
+            )
+            parse = session.scalar(
+                select(Parse).where(Parse.document_id == document.id)
+            )
+            self.assertIsNotNone(extraction)
+            self.assertIsNotNone(parse)
+
+            with self.assertRaises(IntegrityError):
+                session.add(
+                    TextExtraction(
+                        document_id=document.id,
+                        extractor_name="pymupdf_router",
+                        extractor_version="0.1.0",
+                        text="duplicate",
+                        method="pymupdf_text_layer",
+                        warnings=[],
+                        char_count=9,
+                    )
+                )
+                session.flush()
+            session.rollback()
+
+            with self.assertRaises(IntegrityError):
+                session.add(
+                    Parse(
+                        document_id=document.id,
+                        extraction_id=extraction.id,
+                        parser_name="regex_basic",
+                        parser_version="0.1.0",
+                        schema_version="1",
+                        cv={},
+                        meta={},
+                        is_current=True,
+                    )
+                )
+                session.flush()
+            session.rollback()
 
 
 if __name__ == "__main__":

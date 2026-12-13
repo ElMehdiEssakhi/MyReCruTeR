@@ -37,21 +37,32 @@ class MigrationTests(DatabaseTestCase):
                     text(
                         "SELECT indexname FROM pg_indexes "
                         "WHERE tablename IN "
-                        "('documents','text_extractions','parses','embeddings')"
+                        "('documents','text_extractions','parses','profiles',"
+                        "'profile_experiences','profile_education','chunks')"
                     )
                 ).scalars()
             )
         for expected in (
             "uq_documents_sha256",
             "ix_documents_status",
+            "uq_text_extractions_document",
             "ix_text_extractions_search",
+            "uq_parses_document",
             "ix_parses_cv",
             "ix_parses_city",
             "ix_parses_skills",
-            "uq_parses_one_current",
-            "ix_embeddings_parse",
+            "ix_profiles_email",
+            "ix_profiles_phone",
+            "ix_profiles_country_city",
+            "ix_profiles_name_trgm",
+            "ix_profile_experiences_kind",
+            "ix_profile_education_level",
+            "ix_chunks_parse",
         ):
             self.assertIn(expected, names)
+        # The old partial index cannot exist once document_id is unique.
+        self.assertNotIn("uq_parses_one_current", names)
+        self.assertNotIn("ix_embeddings_parse", names)
 
     def test_sha256_is_accepted_twice_only_once(self) -> None:
         from uuid import uuid4
@@ -78,16 +89,33 @@ class MigrationTests(DatabaseTestCase):
                 session.commit()
             session.rollback()
 
-    def test_embeddings_vector_dimension(self) -> None:
+    def test_embeddings_table_is_replaced_by_chunks(self) -> None:
         with self.session() as session:
+            remaining = session.execute(
+                text("SELECT to_regclass('public.embeddings')")
+            ).scalar()
             formatted = session.execute(
                 text(
                     "SELECT format_type(atttypid, atttypmod) "
-                    "FROM pg_attribute WHERE attrelid = 'embeddings'::regclass "
-                    "AND attname = 'vector'"
+                    "FROM pg_attribute WHERE attrelid = 'chunks'::regclass "
+                    "AND attname = 'embedding'"
                 )
             ).scalar()
+        self.assertIsNone(remaining)
         self.assertEqual(formatted, "vector(768)")
+
+    def test_dictionaries_and_trigram_extension_exist(self) -> None:
+        with self.session() as session:
+            skills = session.execute(text("SELECT count(*) FROM skills")).scalar()
+            degrees = session.execute(
+                text("SELECT count(*) FROM education_degree_map")
+            ).scalar()
+            trgm = session.execute(
+                text("SELECT extname FROM pg_extension WHERE extname = 'pg_trgm'")
+            ).scalar()
+        self.assertGreaterEqual(skills, 40)
+        self.assertGreaterEqual(degrees, 10)
+        self.assertEqual(trgm, "pg_trgm")
 
 
 if __name__ == "__main__":

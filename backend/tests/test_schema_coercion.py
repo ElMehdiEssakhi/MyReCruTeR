@@ -135,6 +135,7 @@ class CoercionTests(unittest.TestCase):
             {
                 "sections_found": "contact",
                 "llm_calls": "3",
+                "llm_model": "numind/nuextract3:Q4_K_M",
                 "fallback_used": "yes",
                 "needs_review": "identity.email",
                 "source_by_field": {"identity.email": "regex", "x": "made_up"},
@@ -144,10 +145,17 @@ class CoercionTests(unittest.TestCase):
         )
         self.assertEqual(meta.sections_found, ["contact"])
         self.assertEqual(meta.llm_calls, 3)
+        self.assertEqual(meta.llm_model, "numind/nuextract3:Q4_K_M")
         self.assertTrue(meta.fallback_used)
         self.assertEqual(meta.needs_review, ["identity.email"])
         self.assertEqual(meta.source_by_field["identity.email"], "regex")
         self.assertEqual(meta.source_by_field["x"], "unknown")
+
+    def test_meta_llm_model_must_be_a_string(self) -> None:
+        meta = coerce_meta({"llm_model": 42})
+        self.assertEqual(meta.llm_model, "")
+        meta = coerce_meta({})
+        self.assertEqual(meta.llm_model, "")
 
     def test_meta_non_object(self) -> None:
         warnings: list[str] = []

@@ -9,7 +9,18 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.api.main import create_app
-from app.models import Document, Embedding, Parse, TextExtraction
+from app.models import (
+    Chunk,
+    Document,
+    Parse,
+    Profile,
+    ProfileEducation,
+    ProfileExperience,
+    ProfileLanguage,
+    ProfileSkill,
+    SkillReview,
+    TextExtraction,
+)
 from tests.base import DatabaseTestCase, make_pdf, test_session_factory
 
 AUTH = {"X-API-Key": "test-api-key"}
@@ -42,26 +53,32 @@ class DeleteTests(DatabaseTestCase):
         self.assertEqual(response.status_code, 201)
         payload = response.json()
         document_id = payload["id"]
-        parse_id = payload["current_parse"]["id"]
         source_path = Path(payload["source_path"])
         self.assertTrue(source_path.exists())
 
         with self.session() as session:
-            session.add(
-                Embedding(
-                    parse_id=parse_id,
-                    model_name="test-model",
-                    vector=[0.0] * 768,
-                )
+            # Normalisation inserted one profile for the parse.
+            self.assertEqual(
+                session.scalar(select(func.count()).select_from(Profile)), 1
             )
-            session.commit()
 
         deleted = self.client.delete(f"/documents/{document_id}", headers=AUTH)
         self.assertEqual(deleted.status_code, 204)
         self.assertFalse(source_path.exists())
 
         with self.session() as session:
-            for model in (Document, TextExtraction, Parse, Embedding):
+            for model in (
+                Document,
+                TextExtraction,
+                Parse,
+                Profile,
+                ProfileExperience,
+                ProfileEducation,
+                ProfileLanguage,
+                ProfileSkill,
+                SkillReview,
+                Chunk,
+            ):
                 count = session.scalar(select(func.count()).select_from(model))
                 self.assertEqual(count, 0, model.__tablename__)
 

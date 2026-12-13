@@ -7,7 +7,7 @@ objects; keep these models in sync with it.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
@@ -15,6 +15,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Computed,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -24,7 +25,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text as sql_text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 DOCUMENT_STATUSES = (
@@ -90,7 +91,8 @@ class Document(Base):
 class TextExtraction(Base):
     __tablename__ = "text_extractions"
     __table_args__ = (
-        Index("ix_text_extractions_document", "document_id"),
+        # One extraction per document: a re-extraction replaces the old text.
+        UniqueConstraint("document_id", name="uq_text_extractions_document"),
         Index(
             "ix_text_extractions_search",
             "search_vector",
@@ -134,13 +136,8 @@ class TextExtraction(Base):
 class Parse(Base):
     __tablename__ = "parses"
     __table_args__ = (
-        Index(
-            "uq_parses_one_current",
-            "document_id",
-            unique=True,
-            postgresql_where=sql_text("is_current"),
-        ),
-        Index("ix_parses_document", "document_id"),
+        # One parse per document: only the latest version is kept.
+        UniqueConstraint("document_id", name="uq_parses_document"),
         Index("ix_parses_cv", "cv", postgresql_using="gin"),
         Index("ix_parses_skills", sql_text("(cv -> 'skills')"), postgresql_using="gin"),
         Index("ix_parses_city", sql_text("(cv #>> '{identity,city}')")),
@@ -177,18 +174,270 @@ class Parse(Base):
 
     document: Mapped[Document] = relationship(back_populates="parses")
     extraction: Mapped[TextExtraction] = relationship(back_populates="parses")
-    embeddings: Mapped[list["Embedding"]] = relationship(
-        back_populates="parse", cascade="all, delete-orphan", passive_deletes=True
+
+
+class Profile(Base):
+    """Derived, queryable view of one parse (deterministic, no LLM).
+
+    One row per parse, which is one row per document. It is replaced by
+    ``normalize_parse`` and cascades from ``parses``/``documents``.
+    """
+
+    __tablename__ = "profiles"
+    __table_args__ = (
+        Index("ix_profiles_document", "document_id"),
+        Index("ix_profiles_email", "email"),
+        Index("ix_profiles_phone", "phone_e164"),
+        Index("ix_profiles_country_city", "country_iso", "city_norm"),
+        Index(
+            "ix_profiles_name_trgm",
+            "name_search",
+            postgresql_using="gin",
+            postgresql_ops={"name_search": "gin_trgm_ops"},
+        ),
+    )
+
+    parse_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("parses.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("documents.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    full_name: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=sql_text("''")
+    )
+    name_search: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=sql_text("''")
+    )
+    email: Mapped[str | None] = mapped_column(Text)
+    phone_e164: Mapped[str | None] = mapped_column(Text)
+    city_norm: Mapped[str | None] = mapped_column(Text)
+    country_iso: Mapped[str | None] = mapped_column(String(2))
+    country_inferred: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=sql_text("false")
+    )
+    linkedin_url: Mapped[str | None] = mapped_column(Text)
+    github_url: Mapped[str | None] = mapped_column(Text)
+    exp_months_total: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=sql_text("0")
+    )
+    exp_months_internship: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=sql_text("0")
+    )
+    exp_months_fulltime: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=sql_text("0")
+    )
+    last_end_date: Mapped[date | None] = mapped_column(Date)
+    availability_date: Mapped[date | None] = mapped_column(Date)
+    is_currently_employed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=sql_text("false")
+    )
+    gap_months_max: Mapped[int | None] = mapped_column(Integer)
+    gaps: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
+    quality: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default=sql_text("'{}'::jsonb"),
+    )
+    normalizer_version: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class ProfileExperience(Base):
+    """One experience interval, normalised for filtering and metrics."""
+
+    __tablename__ = "profile_experiences"
+    __table_args__ = (
+        Index("ix_profile_experiences_kind", "kind"),
+        CheckConstraint(
+            "date_precision IN ('month','year','unknown')",
+            name="ck_profile_experiences_precision",
+        ),
+        CheckConstraint(
+            "kind IN ('internship','fulltime','alternance','unknown')",
+            name="ck_profile_experiences_kind",
+        ),
+    )
+
+    parse_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.parse_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    position: Mapped[int] = mapped_column(Integer, primary_key=True)
+    title_raw: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=sql_text("''")
+    )
+    title_norm: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=sql_text("''")
+    )
+    company_raw: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=sql_text("''")
+    )
+    company_norm: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=sql_text("''")
+    )
+    start_date: Mapped[date | None] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date)
+    date_precision: Mapped[str] = mapped_column(
+        String(8), nullable=False, default="unknown", server_default=sql_text("'unknown'")
+    )
+    is_current: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=sql_text("false")
+    )
+    kind: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="unknown", server_default=sql_text("'unknown'")
+    )
+    kind_rule: Mapped[str | None] = mapped_column(Text)
+    months: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=sql_text("0")
+    )
+    bullets: Mapped[list[str]] = mapped_column(
+        ARRAY(Text),
+        nullable=False,
+        default=list,
+        server_default=sql_text("'{}'::text[]"),
+    )
+    normalizer_version: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class ProfileEducation(Base):
+    """One education entry with a coarse degree level."""
+
+    __tablename__ = "profile_education"
+    __table_args__ = (
+        Index("ix_profile_education_level", "degree_level"),
+        CheckConstraint(
+            "degree_level IN ('bac','bac+2','bac+3','bac+5','phd','unknown')",
+            name="ck_profile_education_level",
+        ),
+    )
+
+    parse_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.parse_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    position: Mapped[int] = mapped_column(Integer, primary_key=True)
+    degree_raw: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=sql_text("''")
+    )
+    degree_level: Mapped[str] = mapped_column(
+        String(8), nullable=False, default="unknown", server_default=sql_text("'unknown'")
+    )
+    field: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=sql_text("''")
+    )
+    institution_norm: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=sql_text("''")
+    )
+    start_year: Mapped[int | None] = mapped_column(Integer)
+    end_year: Mapped[int | None] = mapped_column(Integer)
+    normalizer_version: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class EducationDegreeMap(Base):
+    """Alias -> coarse degree level. Seeded by migration 0003."""
+
+    __tablename__ = "education_degree_map"
+
+    alias: Mapped[str] = mapped_column(Text, primary_key=True)
+    degree_level: Mapped[str] = mapped_column(String(8), nullable=False)
+    priority: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=sql_text("0")
     )
 
 
-class Embedding(Base):
-    """Reserved for v2. No embedding code exists in this version."""
+class Skill(Base):
+    """Canonical skill dictionary. Seeded by migration 0003."""
 
-    __tablename__ = "embeddings"
+    __tablename__ = "skills"
+    __table_args__ = (UniqueConstraint("canonical", name="uq_skills_canonical"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    canonical: Mapped[str] = mapped_column(Text, nullable=False)
+    aliases: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, default=list, server_default=sql_text("'{}'::text[]")
+    )
+
+
+class ProfileSkill(Base):
+    """Canonical skill attached to a profile."""
+
+    __tablename__ = "profile_skills"
+    __table_args__ = (Index("ix_profile_skills_skill", "skill_id"),)
+
+    parse_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.parse_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    skill_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("skills.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    normalizer_version: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class SkillReview(Base):
+    """Raw skill that is not in the dictionary yet."""
+
+    __tablename__ = "skill_review"
+
+    parse_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.parse_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    raw: Mapped[str] = mapped_column(Text, primary_key=True)
+    normalizer_version: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class ProfileLanguage(Base):
+    """Language with an optional CEFR level."""
+
+    __tablename__ = "profile_languages"
     __table_args__ = (
-        UniqueConstraint("parse_id", "model_name", name="uq_embeddings_parse_model"),
-        Index("ix_embeddings_parse", "parse_id"),
+        Index("ix_profile_languages_iso", "lang_iso", "cefr"),
+        CheckConstraint(
+            "cefr IS NULL OR cefr IN ('A1','A2','B1','B2','C1','C2')",
+            name="ck_profile_languages_cefr",
+        ),
+    )
+
+    parse_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.parse_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    position: Mapped[int] = mapped_column(Integer, primary_key=True)
+    lang_iso: Mapped[str | None] = mapped_column(String(2))
+    cefr: Mapped[str | None] = mapped_column(String(2))
+    level_raw: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=sql_text("''")
+    )
+    normalizer_version: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class Chunk(Base):
+    """Text unit for retrieval. ``embedding`` stays NULL until an embed job."""
+
+    __tablename__ = "chunks"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('summary','experience','education','skills')",
+            name="ck_chunks_kind",
+        ),
+        UniqueConstraint(
+            "parse_id", "kind", "source_ref", name="uq_chunks_parse_kind_ref"
+        ),
+        Index("ix_chunks_parse", "parse_id"),
+        Index("ix_chunks_kind", "kind"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -196,26 +445,35 @@ class Embedding(Base):
     )
     parse_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("parses.id", ondelete="CASCADE"),
+        ForeignKey("profiles.parse_id", ondelete="CASCADE"),
         nullable=False,
     )
-    model_name: Mapped[str] = mapped_column(String(255), nullable=False)
-    vector: Mapped[list[float]] = mapped_column(
-        Vector(EMBEDDING_DIMENSIONS), nullable=False
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    source_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    text_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    embedding: Mapped[list[float] | None] = mapped_column(
+        Vector(EMBEDDING_DIMENSIONS)
     )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utcnow, server_default=sql_text("now()")
-    )
-
-    parse: Mapped[Parse] = relationship(back_populates="embeddings")
+    model_name: Mapped[str | None] = mapped_column(String(255))
+    embedded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    normalizer_version: Mapped[str] = mapped_column(String(16), nullable=False)
 
 
 __all__ = [
     "Base",
+    "Chunk",
     "DOCUMENT_STATUSES",
     "Document",
-    "Embedding",
+    "EducationDegreeMap",
     "Parse",
+    "Profile",
+    "ProfileEducation",
+    "ProfileExperience",
+    "ProfileLanguage",
+    "ProfileSkill",
+    "Skill",
+    "SkillReview",
     "TextExtraction",
     "utcnow",
 ]

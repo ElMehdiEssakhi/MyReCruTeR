@@ -2,7 +2,8 @@
 
     python -m hybrid                          # llm_parse/benchmark/texts + gold
     python -m hybrid --no-llm                 # regex-only smoke test
-    python -m hybrid --limit 2 --model nuextract:latest
+    python -m hybrid --limit 2 --model gemma3:1b     # default: chat path
+    python -m hybrid --limit 2 --model nuextract:latest  # raw path
     python -m hybrid --input cv_benchmark/data/pdfs --source pdf
 
 Input is a folder of ``.txt`` files (the shared OCR cache used by
