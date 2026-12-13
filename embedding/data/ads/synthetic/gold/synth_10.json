@@ -1,0 +1,42 @@
+{
+  "id": "synth_10",
+  "lang": "fr",
+  "source": "synthetic",
+  "title": "Stage Data Analyst",
+  "company": "DataCorp",
+  "location": "Paris",
+  "contract": "stage",
+  "seniority": "",
+  "remote": "télétravail",
+  "salary": "",
+  "experience": {
+    "min_years": null,
+    "max_years": null,
+    "raw": "Une expérience de 3/5 ans n'est pas nécessaire, mais une première expérience (stage ou alternance) est un plus.",
+    "ambiguous": true,
+    "negated": true
+  },
+  "education": [
+    "Formation : Bac+4/Bac+5 en cours."
+  ],
+  "education_level": {
+    "min": "bac+4",
+    "max": "bac+5",
+    "raw": "Formation : Bac+4/Bac+5 en cours.",
+    "ambiguous": true,
+    "in_progress": true
+  },
+  "languages": [],
+  "required_skills": [],
+  "preferred_skills": [],
+  "unknown_skills": [],
+  "other_skills": [
+    "Reporting",
+    "SQL",
+    "Python"
+  ],
+  "responsibilities": [],
+  "review_status": "draft",
+  "labeler": null,
+  "notes": "Prose ad with no requirement section. SQL and Python are described as work content, so they stay in other_skills; a reviewer may promote them to required."
+}

@@ -1,0 +1,69 @@
+{
+  "id": "synth_04",
+  "lang": "fr",
+  "source": "synthetic",
+  "title": "Chargé(e) de Ressources Humaines",
+  "company": "",
+  "location": "Nantes",
+  "contract": "cdi",
+  "seniority": "",
+  "remote": "télétravail",
+  "salary": "32-38 k€",
+  "experience": {
+    "min_years": 2,
+    "max_years": null,
+    "raw": "2 ans d'expérience minimum en RH généraliste",
+    "ambiguous": false,
+    "negated": false
+  },
+  "education": [
+    "Bac+3 à Bac+5 en RH ou droit du travail"
+  ],
+  "education_level": {
+    "min": "bac+3",
+    "max": "bac+5",
+    "raw": "Bac+3 à Bac+5 en RH ou droit du travail",
+    "ambiguous": false,
+    "in_progress": false
+  },
+  "languages": [
+    {
+      "language": "Français",
+      "level": "",
+      "level_source": "",
+      "requirement": "unspecified",
+      "raw": "Français"
+    },
+    {
+      "language": "Anglais",
+      "level": "B1",
+      "level_source": "inferred",
+      "requirement": "unspecified",
+      "raw": "anglais intermédiaire"
+    }
+  ],
+  "required_skills": [
+    "RH",
+    "Droit du travail",
+    "Paie"
+  ],
+  "preferred_skills": [],
+  "unknown_skills": [],
+  "other_skills": [
+    "Gestion administrative",
+    "Recrutement",
+    "Onboarding",
+    "CSE",
+    "SIRH"
+  ],
+  "responsibilities": [
+    "Gestion administrative du personnel (contrats, absences, paie)",
+    "Recrutement et intégration (onboarding) des nouveaux collaborateurs",
+    "Préparation et suivi du CSE",
+    "Mise à jour du SIRH",
+    "Appui au déploiement de la politique RH"
+  ],
+  "review_status": "draft",
+  "labeler": null,
+  "notes": "Gestion administrative, recrutement, onboarding, CSE and SIRH are mission skills, kept in other_skills rather than required."
+}

@@ -1,0 +1,76 @@
+{
+  "id": "synth_01",
+  "lang": "fr",
+  "source": "synthetic",
+  "title": "Ingénieur Data / Pipeline",
+  "company": "",
+  "location": "Paris",
+  "contract": "cdi",
+  "seniority": "",
+  "remote": "télétravail",
+  "salary": "45-55 k€",
+  "experience": {
+    "min_years": 2,
+    "max_years": 5,
+    "raw": "2 à 5 ans d'expérience sur un poste similaire",
+    "ambiguous": false,
+    "negated": false
+  },
+  "education": [
+    "Bac+5 (Master ou diplôme d'ingénieur) en informatique ou data."
+  ],
+  "education_level": {
+    "min": "bac+5",
+    "max": "bac+5",
+    "raw": "Bac+5 (Master ou diplôme d'ingénieur) en informatique ou data.",
+    "ambiguous": false,
+    "in_progress": false
+  },
+  "languages": [
+    {
+      "language": "Français",
+      "level": "B2",
+      "level_source": "inferred",
+      "requirement": "unspecified",
+      "raw": "Français courant"
+    },
+    {
+      "language": "Anglais",
+      "level": "B2",
+      "level_source": "inferred",
+      "requirement": "unspecified",
+      "raw": "anglais professionnel"
+    }
+  ],
+  "required_skills": [
+    "Python",
+    "SQL",
+    "Apache Airflow",
+    "Apache Spark"
+  ],
+  "preferred_skills": [
+    "Kafka",
+    "Docker",
+    "Cloud",
+    "AWS",
+    "Google Cloud"
+  ],
+  "unknown_skills": [
+    "dbt"
+  ],
+  "other_skills": [
+    "ETL",
+    "BI",
+    "Monitoring"
+  ],
+  "responsibilities": [
+    "Concevoir et maintenir des pipelines ETL/ELT fiables",
+    "Orchestrer les traitements avec Airflow",
+    "Traiter des volumes importants avec Spark",
+    "Collaborer avec les équipes produit et BI",
+    "Participer à la qualité de la donnée (tests, monitoring)"
+  ],
+  "review_status": "draft",
+  "labeler": null,
+  "notes": "dbt is preferred by the ad but absent from skills.json, so it is kept in unknown_skills. AWS and GCP are alternatives under the cloud requirement; both are kept."
+}

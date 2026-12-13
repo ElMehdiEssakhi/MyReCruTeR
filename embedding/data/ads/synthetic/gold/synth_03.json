@@ -1,0 +1,67 @@
+{
+  "id": "synth_03",
+  "lang": "en",
+  "source": "synthetic",
+  "title": "Machine Learning Engineer",
+  "company": "",
+  "location": "Remote (EU)",
+  "contract": "full-time",
+  "seniority": "",
+  "remote": "Remote-first",
+  "salary": "€55-70k",
+  "experience": {
+    "min_years": 3,
+    "max_years": null,
+    "raw": "3+ years of experience in ML engineering",
+    "ambiguous": false,
+    "negated": false
+  },
+  "education": [
+    "MSc or PhD in Computer Science, Statistics or a related field"
+  ],
+  "education_level": {
+    "min": "bac+5",
+    "max": "phd",
+    "raw": "MSc or PhD in Computer Science, Statistics or a related field",
+    "ambiguous": true,
+    "in_progress": false
+  },
+  "languages": [
+    {
+      "language": "Anglais",
+      "level": "C1",
+      "level_source": "explicit",
+      "requirement": "unspecified",
+      "raw": "English fluency (C1)"
+    }
+  ],
+  "required_skills": [
+    "Machine Learning",
+    "Python",
+    "SQL",
+    "Docker"
+  ],
+  "preferred_skills": [
+    "Apache Airflow",
+    "Snowflake"
+  ],
+  "unknown_skills": [
+    "kubeflow"
+  ],
+  "other_skills": [
+    "AWS",
+    "PyTorch",
+    "FastAPI",
+    "Monitoring",
+    "MLOps"
+  ],
+  "responsibilities": [
+    "Build and deploy training pipelines on AWS (SageMaker, S3)",
+    "Productionise models with PyTorch and FastAPI",
+    "Set up monitoring, retraining and MLOps workflows",
+    "Work closely with product and data teams"
+  ],
+  "review_status": "draft",
+  "labeler": null,
+  "notes": "Kubeflow is preferred but absent from skills.json, so it is kept in unknown_skills. SageMaker and S3 are mentioned only inside a responsibility and are not labelled as skills in v0.1."
+}

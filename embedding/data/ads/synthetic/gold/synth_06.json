@@ -1,0 +1,64 @@
+{
+  "id": "synth_06",
+  "lang": "fr",
+  "source": "synthetic",
+  "title": "Analyste Financier",
+  "company": "",
+  "location": "Paris La Défense",
+  "contract": "cdi",
+  "seniority": "",
+  "remote": "",
+  "salary": "50-60 k€",
+  "experience": {
+    "min_years": 3,
+    "max_years": 5,
+    "raw": "3 à 5 ans d'expérience en contrôle de gestion ou audit",
+    "ambiguous": false,
+    "negated": false
+  },
+  "education": [
+    "Bac+5 en finance, audit ou contrôle de gestion"
+  ],
+  "education_level": {
+    "min": "bac+5",
+    "max": "bac+5",
+    "raw": "Bac+5 en finance, audit ou contrôle de gestion",
+    "ambiguous": false,
+    "in_progress": false
+  },
+  "languages": [
+    {
+      "language": "Anglais",
+      "level": "B2",
+      "level_source": "inferred",
+      "requirement": "unspecified",
+      "raw": "Anglais professionnel"
+    }
+  ],
+  "required_skills": [
+    "Finance",
+    "Audit",
+    "Contrôle de gestion",
+    "Excel",
+    "SAP"
+  ],
+  "preferred_skills": [
+    "Power BI"
+  ],
+  "unknown_skills": [],
+  "other_skills": [
+    "Consolidation",
+    "Reporting",
+    "Budget",
+    "IFRS"
+  ],
+  "responsibilities": [
+    "Produire le reporting mensuel et les budgets prévisionnels",
+    "Analyser les écarts et accompagner les business units",
+    "Participer à la consolidation (IFRS)",
+    "Améliorer les outils de reporting (SAP, Excel avancé)"
+  ],
+  "review_status": "draft",
+  "labeler": null,
+  "notes": "Power BI is explicitly marked as a plus, so it is preferred. Reporting, consolidation, budget and IFRS are mission skills and stay in other_skills."
+}
