@@ -184,6 +184,85 @@ export interface DocumentListResponse {
   offset: number;
 }
 
+export interface OfferLanguage {
+  language: string;
+  level: string;
+  level_source: string;
+  requirement: string;
+  raw: string;
+}
+
+export interface JobOffer {
+  id: string;
+  title: string;
+  company: string;
+  description: string;
+  location: string;
+  contract: string;
+  seniority: string;
+  remote: string;
+  salary: string;
+  responsibilities: string[];
+  required_skills: string[];
+  preferred_skills: string[];
+  other_skills: string[];
+  unknown_skills: string[];
+  experience: { min_years: number | null; max_years: number | null };
+  education: string[];
+  education_level: { min: string; max: string };
+  languages: OfferLanguage[];
+  raw_text: string;
+  source: string;
+  schema_version: string;
+  parser_version: string;
+  warnings: string[];
+  evidence: Record<string, unknown>;
+}
+
+export interface OfferMeta {
+  parser_name: string;
+  parser_version: string;
+  schema_version: string;
+  warnings: string[];
+  needs_review: string[];
+  sections_found: string[];
+  /** Hybrid parser only: per-field provenance regex | llm | both | unknown. */
+  source_by_field?: Record<string, string>;
+}
+
+export interface OfferSummary {
+  id: string;
+  stable_id: string;
+  text_hash: string;
+  title: string;
+  company: string;
+  contract: string;
+  location: string;
+  min_years: number | null;
+  max_years: number | null;
+  education_level_min: string;
+  education_level_max: string;
+  parser_name: string;
+  parser_version: string;
+  schema_version: string;
+  created_at: string | null;
+}
+
+export interface OfferDetail extends OfferSummary {
+  raw_text: string;
+  offer: JobOffer;
+  meta: OfferMeta;
+  /** Only present on POST /offers: true when the same ad was already stored. */
+  duplicate?: boolean;
+}
+
+export interface OfferListResponse {
+  items: OfferSummary[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export interface Registries {
   extractors: string[];
   parsers: string[];

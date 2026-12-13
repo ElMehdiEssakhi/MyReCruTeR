@@ -42,8 +42,7 @@ class SyntheticOfferTests(unittest.TestCase):
             self.assertIn(skill, offer.required_skills)
         for skill in ("Kafka", "Docker"):
             self.assertIn(skill, offer.preferred_skills)
-        self.assertIn("dbt", offer.unknown_skills)
-        self.assertNotIn("dbt", offer.preferred_skills)
+        self.assertIn("dbt", offer.preferred_skills)
 
     def test_synth_01_pii_and_evidence(self):
         offer = self.offer("synth_01")
@@ -51,7 +50,7 @@ class SyntheticOfferTests(unittest.TestCase):
         self.assertIn("[EMAIL]", offer.raw_text)
         self.assertIn("pii_redacted:1", offer.warnings)
         self.assertEqual(offer.evidence["required_skills"]["Python"]["tier"], "verbatim")
-        self.assertEqual(offer.evidence["unknown_skills"], ["dbt"])
+        self.assertEqual(offer.evidence["unknown_skills"], [])
 
     def test_synth_02_ambiguous_years_and_prose(self):
         offer = self.offer("synth_02")
@@ -65,7 +64,7 @@ class SyntheticOfferTests(unittest.TestCase):
         self.assertIn("SQL", offer.required_skills)
         self.assertIn("Looker", offer.required_skills)
         self.assertIn("Python", offer.preferred_skills)
-        self.assertIn("dbt", offer.unknown_skills)
+        self.assertIn("dbt", offer.preferred_skills)
 
     def test_synth_03_english_ad_and_degree_range(self):
         offer = self.offer("synth_03")
@@ -189,6 +188,66 @@ class SectionSplitTests(unittest.TestCase):
         self.assertIn("- Python", sections["requirements"])
         self.assertIn("Docker", sections["preferred"])
         self.assertIn("CDI", sections["conditions"])
+
+
+class RealAtlasAdTests(unittest.TestCase):
+    """Regression for a real ad, labelled by hand before parser output.
+
+    Expected values come from an independent hand-written table for this
+    ad ("Atlas Data Solutions", Data Analyst Senior). The fixture is the
+    stored, PII-redacted text: [EMAIL]/[PHONE] placeholders are already in.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        text = (
+            Path(__file__).resolve().parents[1]
+            / "data" / "ads" / "real" / "atlas_data_analyst.txt"
+        ).read_text(encoding="utf-8")
+        cls.offer = parse_offer(text)
+
+    def test_title_company_location(self):
+        self.assertEqual(
+            self.offer.title, "Data Analyst Senior - Business Intelligence"
+        )
+        self.assertEqual(self.offer.company, "Atlas Data Solutions")
+        self.assertTrue(self.offer.location.startswith("Casablanca"))
+
+    def test_contract_remote_seniority_salary_years_degree(self):
+        self.assertEqual(self.offer.contract, "cdi")
+        self.assertIn("hybride", self.offer.remote.lower())
+        self.assertEqual(self.offer.seniority, "senior")
+        self.assertIn("12 000", self.offer.salary)
+        self.assertIn("16 000", self.offer.salary)
+        self.assertIn("MAD", self.offer.salary)
+        self.assertEqual((self.offer.min_years, self.offer.max_years), (3, 5))
+        self.assertEqual(self.offer.education_level_min, "bac+5")
+
+    def test_marker_scope_sql_required_postgresql_preferred(self):
+        self.assertIn("SQL", self.offer.required_skills)
+        self.assertNotIn("SQL", self.offer.preferred_skills)
+        self.assertIn("PostgreSQL", self.offer.preferred_skills)
+
+    def test_skills_and_no_unknown_noise(self):
+        for skill in ("Python", "Power BI", "Excel"):
+            self.assertIn(skill, self.offer.required_skills)
+        for skill in ("Apache Airflow", "dbt", "Tableau", "Dataiku"):
+            self.assertIn(skill, self.offer.preferred_skills)
+        junk = {
+            "statistiques", "data", "aucune", "requise", "preference",
+            "avance", "looker", "dbt", "dataiku",
+        }
+        self.assertTrue(junk.isdisjoint(self.offer.unknown_skills))
+
+    def test_responsibilities_and_no_missing_warnings(self):
+        self.assertEqual(len(self.offer.responsibilities), 6)
+        for warning in (
+            "missing_company",
+            "missing_location",
+            "missing_salary",
+            "missing_title",
+        ):
+            self.assertNotIn(warning, self.offer.warnings)
 
 
 if __name__ == "__main__":

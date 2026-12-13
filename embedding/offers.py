@@ -119,7 +119,7 @@ _YEARS_MAX = re.compile(
 _YEARS_PLAIN = re.compile(r"(?<!\d)(?P<a>\d{1,2})\s*(?:ans?|annees?|years?)(?!\w)")
 
 _NEGATED_EXPERIENCE = re.compile(
-    r"pas (?:necessaire|requis|exige|demande)|non requis|aucune experience"
+    r"pas (?:necessaire|requis|exige|demande)|pas besoin|non requis|aucune experience"
     r"|not required|no experience|not necessary|n'est pas necessaire"
 )
 

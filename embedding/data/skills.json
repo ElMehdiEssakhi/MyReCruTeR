@@ -60,6 +60,8 @@
     {"canonical": "NumPy", "category": "data", "aliases": []},
     {"canonical": "Power BI", "category": "data", "aliases": ["powerbi"]},
     {"canonical": "Tableau", "category": "data", "aliases": []},
+    {"canonical": "dbt", "category": "data", "aliases": ["data build tool"]},
+    {"canonical": "Dataiku", "category": "data", "aliases": []},
     {"canonical": "Excel", "category": "office", "aliases": ["microsoft excel", "excel avance"]},
     {"canonical": "HTML/CSS", "category": "it", "aliases": ["html", "css"]},
     {"canonical": "REST API", "category": "it", "aliases": ["restful"]},

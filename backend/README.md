@@ -236,6 +236,9 @@ With `DOCS_ENABLED=false`, the docs routes are not registered and return
 | `POST` | `/documents/{id}/embed?force=false` | compute chunk embeddings (local model) |
 | `DELETE` | `/documents/{id}` | hard delete file + text + parses + chunks |
 | `GET` | `/candidates/search` | city, skills (`any`/`all`), languages, full text |
+| `POST` | `/offers` | JSON `{"text": ...}`; deterministic parse (`OFFER_PARSER=offer_hybrid` merges an LLM pass by agreement, flags disagreements in `meta.needs_review`), stored in `offers` (+ canonical `offer_skills`); reposting the same ad returns the existing row with `duplicate: true` |
+| `GET` | `/offers?limit=&offset=` | list offers, newest first |
+| `GET` | `/offers/{id}` | full structured offer JSON + parse meta |
 | `GET` | `/meta/registries` | registered names (diagnostic, no CV data) |
 
 Search returns document/parse ids, city, received time and a short snippet;

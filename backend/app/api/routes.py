@@ -17,6 +17,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.auth import require_route_auth
@@ -28,12 +29,18 @@ from app.models import DOCUMENT_STATUSES
 from app.services.deletion import hard_delete_document
 from app.services.embeddings import EmbeddingError, embed_chunks
 from app.services.files import FileStore
+from app.parsers.offer_hybrid import build_offer_parser
+from app.services.offers import create_offer as create_offer_record
+from app.services.offers import get_offer as get_offer_record
+from app.services.offers import list_offers as list_offer_records
 from app.services.pipeline import DocumentPipeline, EmbeddingOutcome, PipelineError
 from app.services.profiles import find_duplicates, search_profiles
 from app.services.search import search_candidates
 from app.services.serialization import (
     document_detail,
     document_summary,
+    offer_detail,
+    offer_summary,
 )
 
 logger = logging.getLogger(__name__)
@@ -240,6 +247,64 @@ def delete_document(
         document=document,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class CreateOfferRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=200_000)
+
+
+@router.post("/offers", status_code=status.HTTP_201_CREATED)
+def create_offer(
+    payload: CreateOfferRequest,
+    settings: Settings = Depends(get_settings),
+    session: Session = Depends(get_session),
+) -> dict:
+    if not payload.text.strip():
+        raise HTTPException(status_code=400, detail="Empty offer text")
+    try:
+        offer_parser = build_offer_parser(
+            settings.offer_parser,
+            model=settings.offer_model or settings.parser_model,
+            base_url=settings.ollama_base_url,
+        )
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "unknown_offer_parser",
+                "available": ["offer_regex", "offer_hybrid"],
+            },
+        ) from exc
+    outcome = create_offer_record(session, payload.text, parser=offer_parser)
+    result = offer_detail(outcome.offer)
+    result["duplicate"] = outcome.duplicate
+    return result
+
+
+@router.get("/offers")
+def list_offers(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    session: Session = Depends(get_session),
+) -> dict:
+    offers, total = list_offer_records(session, limit=limit, offset=offset)
+    return {
+        "items": [offer_summary(offer) for offer in offers],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@router.get("/offers/{offer_id}")
+def get_offer(
+    offer_id: uuid.UUID,
+    session: Session = Depends(get_session),
+) -> dict:
+    offer = get_offer_record(session, offer_id)
+    if offer is None:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    return offer_detail(offer)
 
 
 @router.get("/candidates/search")

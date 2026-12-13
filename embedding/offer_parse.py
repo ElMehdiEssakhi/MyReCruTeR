@@ -210,6 +210,12 @@ _SALARY = re.compile(
     r"\d{2,3}\s*(?:-\s*\d{2,3})?\s*k\s*€"
     r"|€\s*\d{2,3}\s*(?:-\s*\d{2,3})?\s*k"
     r"|\d{2,3}\s*(?:-\s*\d{2,3})\s*€"
+    # MAD / dirham amounts: "12 000 - 16 000 MAD", "12.000 MAD", "15k MAD"
+    r"|(?:\d{1,3}(?:[ .]\d{3})+|\d+)\s*-\s*(?:\d{1,3}(?:[ .]\d{3})+|\d+)"
+    r"\s*(?:MAD|DH|dirhams?)\b"
+    r"|(?:\d{1,3}(?:[ .]\d{3})+|\d+)\s*(?:MAD|DH|dirhams?)\b"
+    r"|\d{1,3}\s*k\s*(?:MAD|DH)\b",
+    re.IGNORECASE,
 )
 _SENIORITY = re.compile(
     r"\b(stagiaire|intern|junior|senior|lead|principal|manager|debutant|confirme)\b"
@@ -233,10 +239,32 @@ def extract_title(text: str) -> str:
             continue
         if _heading_for(line) or _OPENING.match(fold(line)):
             continue
-        first = re.split(r"\s+-\s+", line)[0].strip()
-        first = _HF.sub(" ", first).strip()
-        if first and len(first.split()) <= 10:
-            return first
+        cleaned = _HF.sub(" ", line).strip()
+        parts = [part.strip() for part in re.split(r"\s+-\s+", cleaned) if part.strip()]
+        if not parts:
+            continue
+        # "Title - CDI - Paris": everything before the contract chunk is
+        # the title. Without a contract chunk ("Data Analyst Senior -
+        # Business Intelligence"), a trailing multi-word part is a subtitle
+        # and stays in the title; only a lone trailing word reads as a city.
+        contract_at = next(
+            (
+                index
+                for index, part in enumerate(parts)
+                if index > 0
+                and (_is_contract_token(part) or _DURATION.fullmatch(fold(part)))
+            ),
+            None,
+        )
+        if contract_at is not None:
+            title_parts = parts[:contract_at]
+        elif len(parts) > 1 and len(parts[-1].split()) == 1:
+            title_parts = parts[:-1]
+        else:
+            title_parts = parts
+        title = " - ".join(title_parts).strip()
+        if title and len(title.split()) <= 10:
+            return title
     return ""
 
 
@@ -265,11 +293,20 @@ def _first_line_parts(text: str) -> list[str]:
 
 def extract_location(text: str) -> str:
     parts = _first_line_parts(text)
+    saw_contract = False
     for part in parts[1:]:
         folded = fold(part)
-        if not part or _is_contract_token(part) or _DURATION.fullmatch(folded):
+        if not part:
             continue
-        return part
+        if _is_contract_token(part) or _DURATION.fullmatch(folded):
+            saw_contract = True
+            continue
+        # A title-line suffix chunk only reads as a location when a
+        # contract chunk precedes it ("Title - CDI - Paris La Défense")
+        # or it is a lone city word ("Title - Paris"). Otherwise it is
+        # title text ("Data Analyst Senior - Business Intelligence").
+        if saw_contract or len(part.split()) == 1:
+            return part
 
     for pattern in (
         r"(?:poste\s+)?bas[eé]?\s+[aà]\s+([A-Z][\w' -]{2,40})",
@@ -278,6 +315,34 @@ def extract_location(text: str) -> str:
         match = re.search(pattern, text, re.IGNORECASE)
         if match:
             return match.group(1).strip()
+
+    # "Casablanca, Maroc - Hybride (...)" / "Casablanca - CDI": a short
+    # place chunk before a dash whose tail carries contract/remote words,
+    # on its own line. The title line itself is handled above, skip it.
+    remote_markers = (
+        "hybride", "hybrid", "remote", "teletravail", "cdi", "cdd",
+        "stage", "alternance", "freelance", "interim",
+    )
+    all_lines = text.splitlines()
+    title_index = next(
+        (index for index, raw in enumerate(all_lines) if raw.strip()), None
+    )
+    for index, raw_line in enumerate(all_lines):
+        line = raw_line.strip()
+        if not line or index == title_index or line.startswith(tuple(_BULLETS)):
+            continue
+        match = re.match(r"^([^\-\n]{2,40}?)\s+-\s+(.+)$", line)
+        if not match:
+            continue
+        head = match.group(1).strip()
+        words = head.split()
+        if not (1 <= len(words) <= 3) or not head[0].isupper():
+            continue
+        if _is_contract_token(head) or _heading_for(line):
+            continue
+        if any(marker in fold(match.group(2)) for marker in remote_markers):
+            return head
+
     return ""
 
 
@@ -313,20 +378,55 @@ def extract_seniority(title: str) -> str:
     return value
 
 
+_COMPANY_CONNECTORS = {"de", "du", "des", "la", "le", "les", "et", "of", "the", "and"}
+
+
+def _company_candidate(line: str) -> bool:
+    # Conservative shape test for a bare company line ("Atlas Data Solutions").
+    if _heading_for(line) or line.startswith(tuple(_BULLETS)):
+        return False
+    if _is_contract_token(line) or "@" in line or "[" in line or "," in line:
+        return False
+    if line[-1:] in ".,;:":
+        return False
+    words = [word for word in re.split(r"\s+", line.replace("&", " & ")) if word]
+    if not 2 <= len(words) <= 5 or len(line) > 40:
+        return False
+    return all(
+        not any(ch.isalpha() for ch in word)
+        or word[0].isupper()
+        or fold(word) in _COMPANY_CONNECTORS
+        for word in words
+    )
+
+
 def extract_company(text: str) -> str:
     placeholder = _PLACEHOLDER_COMPANY.search(text)
     if placeholder:
         return placeholder.group(0)
     match = _COMPANY.search(text)
-    return match.group(1).strip() if match else ""
+    if match:
+        return match.group(1).strip()
+    # Bare line right after the title line (common in real ads):
+    # "Atlas Data Solutions" on its own line under the title.
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    for line in lines[1:4]:
+        if _company_candidate(line):
+            return line
+    return ""
 
 def extract_description(text: str, sections: dict[str, list[str]]) -> str:
     if sections.get("description"):
         return " ".join(sections["description"]).strip()
     title = extract_title(text)
+    location = extract_location(text)
     for line in text.splitlines():
         line = line.strip()
-        if not line or line == title or _heading_for(line):
+        if not line or line == title or _HF.sub(" ", line).strip() == title or _heading_for(line):
+            continue
+        if location and (line == location or line.startswith(location + " -")):
+            continue
+        if _NOISE_LINE.search(fold(line)):
             continue
         if len(line) >= 40 and not _is_contract_token(line):
             return line
@@ -383,6 +483,33 @@ def _classify(section: str, clause: str) -> str:
     if section == "preferred":
         return "preferred"
     return "other"
+
+
+def _marker_bucket(text: str) -> str | None:
+    folded = fold(text)
+    if _REQUIRED_MARKER.search(folded):
+        return "required"
+    if _PREFERRED_MARKER.search(folded):
+        return "preferred"
+    return None
+
+
+def _segments(clause: str) -> list[tuple[str, bool]]:
+    # Split a clause into (text, is_parenthesised) segments. A marker inside
+    # parentheses ("SQL (PostgreSQL de préférence)") must stay scoped to the
+    # parenthesised skill instead of reclassifying the whole clause.
+    segments: list[tuple[str, bool]] = []
+    pos = 0
+    for match in re.finditer(r"\(([^()]*)\)", clause):
+        head = clause[pos : match.start()].strip(" ,;")
+        if head:
+            segments.append((head, False))
+        segments.append((match.group(1).strip(), True))
+        pos = match.end()
+    tail = clause[pos:].strip(" ,;")
+    if tail:
+        segments.append((tail, False))
+    return segments or [(clause, False)]
 
 
 _STOPWORDS = {
@@ -444,6 +571,9 @@ _STOPWORDS = {
     "apprecie", "appreciee", "apprecies", "appreciees", "obligatoire",
     "idealement", "telephone", "autonome", "perseverant", "redaction",
     "annonces", "fluency", "jours", "semaine", "base", "deplacements",
+    "aucune", "aucun", "requise", "requises", "requis", "preference",
+    "preferences", "avance", "avancee", "avancees", "statistique",
+    "statistiques", "data", "connaissances",
     "ponctuels", "bureau", "hybride", "j/semaine", "marie", "dupont",
 }
 
@@ -520,18 +650,31 @@ def collect_skills(
         for line in lines:
             skip_unknowns = bool(_NOISE_LINE.search(fold(line)))
             for clause in _clauses(line):
-                matches = dictionary.find(clause)
-                if section in _UNKNOWN_SECTIONS and not skip_unknowns:
-                    for token in _unknowns_from_line(clause, matches, dictionary):
-                        unknown.setdefault(token, None)
-                for match in matches:
-                    bucket = _classify(section, clause)
-                    if bucket == "required":
-                        required.setdefault(match.canonical, match)
-                    elif bucket == "preferred":
-                        preferred.setdefault(match.canonical, match)
+                outer_bucket = _classify(section, clause)
+                for segment_text, is_parenthesised in _segments(clause):
+                    matches = dictionary.find(segment_text)
+                    if section in _UNKNOWN_SECTIONS and not skip_unknowns:
+                        for token in _unknowns_from_line(
+                            segment_text, matches, dictionary
+                        ):
+                            unknown.setdefault(token, None)
+                    segment_bucket = _marker_bucket(segment_text)
+                    if segment_bucket is not None:
+                        bucket = segment_bucket
+                    elif is_parenthesised:
+                        # No marker of its own ("(pandas)"): inherit the
+                        # clause class. A parenthesised marker (handled
+                        # above) never reaches this branch.
+                        bucket = outer_bucket
                     else:
-                        other.setdefault(match.canonical, match)
+                        bucket = _classify(section, segment_text)
+                    for match in matches:
+                        if bucket == "required":
+                            required.setdefault(match.canonical, match)
+                        elif bucket == "preferred":
+                            preferred.setdefault(match.canonical, match)
+                        else:
+                            other.setdefault(match.canonical, match)
 
     for skill in list(preferred):
         if skill in required:
@@ -598,6 +741,12 @@ def parse_offer(
         warnings.append("no_sections")
     if not title:
         warnings.append("missing_title")
+    if not company:
+        warnings.append("missing_company")
+    if not location:
+        warnings.append("missing_location")
+    if not salary:
+        warnings.append("missing_salary")
     if not contract:
         warnings.append("missing_contract")
     if not required:

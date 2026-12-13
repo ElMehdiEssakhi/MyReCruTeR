@@ -82,7 +82,7 @@ class DatabaseTestCase(unittest.TestCase):
         with test_engine.begin() as connection:
             connection.execute(
                 text(
-                    "TRUNCATE TABLE chunks, profile_skills, skill_review, "
+                    "TRUNCATE TABLE offer_skills, offers, chunks, profile_skills, skill_review, "
                     "profile_languages, profile_education, profile_experiences, "
                     "profiles, parses, text_extractions, documents "
                     "RESTART IDENTITY CASCADE"
@@ -98,6 +98,9 @@ class DatabaseTestCase(unittest.TestCase):
             failed_dir=root / "failed",
             extractor="pymupdf_router",
             parser="regex_basic",
+            # Offers stay deterministic in tests regardless of the local
+            # .env (which may enable offer_hybrid against a real model).
+            offer_parser="offer_regex",
             repository="sqlalchemy",
             poll_interval_seconds=0.01,
             stable_polls=2,

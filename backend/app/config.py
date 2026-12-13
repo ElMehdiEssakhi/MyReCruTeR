@@ -52,6 +52,13 @@ class Settings(BaseSettings):
     parser_model: str = "numind/nuextract3:Q4_K_M"
     ollama_base_url: str = "http://localhost:11434"
 
+    # Offer parser: "offer_regex" (deterministic, offline default) or
+    # "offer_hybrid" (regex + LLM merged by agreement; disagreements are
+    # flagged in meta.needs_review). ``offer_model`` is the chat model for
+    # the hybrid parser; "" falls back to ``parser_model``.
+    offer_parser: str = "offer_regex"
+    offer_model: str = "numind/nuextract3:Q4_K_M"
+
     poll_interval_seconds: float = Field(default=2.0, gt=0)
     stable_polls: int = Field(default=2, ge=2)
     min_text_chars: int = Field(default=50, ge=0)

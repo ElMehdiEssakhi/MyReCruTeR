@@ -4,6 +4,7 @@ import { Banner } from "./components/Banner";
 import { Tabs, type TabItem } from "./components/Tabs";
 import { DocumentDetailTab } from "./tabs/DocumentDetailTab";
 import { DocumentsTab } from "./tabs/DocumentsTab";
+import { OffersTab } from "./tabs/OffersTab";
 import { ProfileDetailTab } from "./tabs/ProfileDetailTab";
 import { ProfilesTab } from "./tabs/ProfilesTab";
 import { UploadTab } from "./tabs/UploadTab";
@@ -15,9 +16,10 @@ const TABS: readonly TabItem[] = [
   { id: "detail", label: "3. Document detail" },
   { id: "profiles", label: "4. Profiles" },
   { id: "profile", label: "5. Profile detail" },
+  { id: "offers", label: "6. Offers" },
   {
     id: "search",
-    label: "6. Search — not implemented",
+    label: "7. Search — not implemented",
     disabled: true,
     title:
       "Offer search (GET/POST /search) and the shortlist/reject feedback endpoint do not exist in the backend",
@@ -69,6 +71,7 @@ export default function App() {
         {tab === "profile" ? (
           <ProfileDetailTab profile={profile} onOpenDocument={openDocument} />
         ) : null}
+        {tab === "offers" ? <OffersTab /> : null}
       </main>
 
       <footer className="border-t border-gray-300 px-3 py-2 text-xs text-gray-600">

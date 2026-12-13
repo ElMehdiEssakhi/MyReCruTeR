@@ -115,6 +115,7 @@ class OllamaChatClient:
         *,
         model: str | None = None,
         format_json: bool | None = True,
+        format_schema: dict | None = None,
         think: bool | None = None,
     ) -> ChatResponse:
         model_name = model or self.model
@@ -128,7 +129,10 @@ class OllamaChatClient:
                 "num_predict": self.num_predict,
             },
         }
-        if format_json:
+        if format_schema is not None:
+            # Ollama structured outputs: a JSON Schema object pins the shape.
+            payload["format"] = format_schema
+        elif format_json:
             payload["format"] = "json"
         effective_think = self.think if think is None else think
         if effective_think is not None:

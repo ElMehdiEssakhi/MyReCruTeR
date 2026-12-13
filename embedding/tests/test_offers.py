@@ -126,7 +126,7 @@ class SkillDictionaryTests(unittest.TestCase):
         found = self.canonicals("Python, SQL and dbt")
         self.assertIn("Python", found)
         self.assertIn("SQL", found)
-        self.assertNotIn("dbt", found)
+        self.assertIn("dbt", found)
 
     def test_aliases(self):
         found = self.canonicals("We use JS and Postgres")

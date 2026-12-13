@@ -463,12 +463,108 @@ class Chunk(Base):
     normalizer_version: Mapped[str] = mapped_column(String(16), nullable=False)
 
 
+class Offer(Base):
+    """One parsed job offer (deterministic parser, no LLM).
+
+    ``offer`` holds the coerced ``JobOffer`` JSON and ``meta`` the parse
+    metadata. ``text_hash`` (sha256 of the normalised raw text)
+    deduplicates reposted ads the same way ``documents.sha256`` does.
+    Unknown skills have no ``offer_skills`` row; they stay visible in the
+    ``unknown_skills`` list of the JSON.
+    """
+
+    __tablename__ = "offers"
+    __table_args__ = (
+        UniqueConstraint("text_hash", name="uq_offers_text_hash"),
+        Index("ix_offers_contract", "contract"),
+        Index("ix_offers_offer", "offer", postgresql_using="gin"),
+        Index("ix_offers_created", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    text_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=sql_text("''")
+    )
+    company: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=sql_text("''")
+    )
+    contract: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=sql_text("''")
+    )
+    location: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=sql_text("''")
+    )
+    min_years: Mapped[int | None] = mapped_column(Integer)
+    max_years: Mapped[int | None] = mapped_column(Integer)
+    education_level_min: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="", server_default=sql_text("''")
+    )
+    education_level_max: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="", server_default=sql_text("''")
+    )
+    raw_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    offer: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=sql_text("'{}'::jsonb")
+    )
+    meta: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=sql_text("'{}'::jsonb")
+    )
+    parser_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    parser_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    schema_version: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="1", server_default="1"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, server_default=sql_text("now()")
+    )
+
+    skills: Mapped[list["OfferSkill"]] = relationship(
+        back_populates="offer",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class OfferSkill(Base):
+    """Canonical skill attached to an offer, with its requirement kind."""
+
+    __tablename__ = "offer_skills"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('required','preferred','other')", name="ck_offer_skills_kind"
+        ),
+        Index("ix_offer_skills_offer", "offer_id"),
+        Index("ix_offer_skills_skill", "skill_id"),
+        Index("ix_offer_skills_kind", "kind"),
+    )
+
+    offer_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("offers.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    skill_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("skills.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    parser_version: Mapped[str] = mapped_column(String(16), nullable=False)
+
+    offer: Mapped["Offer"] = relationship(back_populates="skills")
+
+
 __all__ = [
     "Base",
     "Chunk",
     "DOCUMENT_STATUSES",
     "Document",
     "EducationDegreeMap",
+    "Offer",
+    "OfferSkill",
     "Parse",
     "Profile",
     "ProfileEducation",

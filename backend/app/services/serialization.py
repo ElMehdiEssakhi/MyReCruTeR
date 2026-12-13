@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from app.models import Document, Parse, TextExtraction
+from app.models import Document, Offer, Parse, TextExtraction
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -66,6 +66,38 @@ def document_detail(
             "error_detail": document.error_detail,
             "extraction": extraction_payload(extraction),
             "current_parse": parse_payload(parse),
+        }
+    )
+    return payload
+
+
+def offer_summary(offer: Offer) -> dict[str, Any]:
+    return {
+        "id": str(offer.id),
+        "stable_id": (offer.offer or {}).get("id", ""),
+        "text_hash": offer.text_hash,
+        "title": offer.title,
+        "company": offer.company,
+        "contract": offer.contract,
+        "location": offer.location,
+        "min_years": offer.min_years,
+        "max_years": offer.max_years,
+        "education_level_min": offer.education_level_min,
+        "education_level_max": offer.education_level_max,
+        "parser_name": offer.parser_name,
+        "parser_version": offer.parser_version,
+        "schema_version": offer.schema_version,
+        "created_at": _iso(offer.created_at),
+    }
+
+
+def offer_detail(offer: Offer) -> dict[str, Any]:
+    payload = offer_summary(offer)
+    payload.update(
+        {
+            "raw_text": offer.raw_text,
+            "offer": offer.offer,
+            "meta": offer.meta,
         }
     )
     return payload
