@@ -1,0 +1,9 @@
+Data Analyst – CDI – Lyon
+
+Rejoignez [Company] pour accompagner nos clients dans leur pilotage de la performance. Vous travaillez au quotidien avec les équipes métier pour construire des dashboards et répondre à des questions business.
+
+Profil : vous avez 2/3 ans d'expérience en analyse de données, vous maîtrisez SQL et un outil de BI (Power BI ou Looker). Python est un plus, la connaissance de dbt serait appréciée. Vous êtes à l'aise en français et en anglais (courant).
+
+Nous offrons un CDI, 40–48 k€, 2 jours de télétravail par semaine, mutuelle et RTT. Poste basé à Lyon, avec des déplacements ponctuels à Paris.
+
+Contact : Marie Dupont – marie.dupont@example.com – 06 12 34 56 78

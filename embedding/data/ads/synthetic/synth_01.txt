@@ -1,0 +1,28 @@
+Ingénieur Data / Pipeline (H/F) – CDI – Paris
+
+Nous recherchons un(e) Ingénieur Data pour renforcer notre équipe plateforme.
+
+Missions
+- Concevoir et maintenir des pipelines ETL/ELT fiables
+- Orchestrer les traitements avec Airflow
+- Traiter des volumes importants avec Spark
+- Collaborer avec les équipes produit et BI
+- Participer à la qualité de la donnée (tests, monitoring)
+
+Compétences requises
+- Python, SQL
+- Airflow, Spark
+- 2 à 5 ans d'expérience sur un poste similaire
+
+Compétences appréciées
+- Kafka, Docker, dbt
+- Connaissance du cloud (AWS ou GCP)
+
+Formation
+Bac+5 (Master ou diplôme d'ingénieur) en informatique ou data.
+
+Langues
+Français courant, anglais professionnel.
+
+Contrat : CDI, 45–55 k€ selon profil, télétravail 2 j/semaine.
+Contact : recrutement@example-data.fr

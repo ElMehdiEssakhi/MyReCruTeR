@@ -1,0 +1,23 @@
+Machine Learning Engineer (M/F) – Full-time – Remote (EU)
+
+About the role
+We are looking for an ML Engineer to take our recommendation models from prototype to production.
+
+What you'll do
+- Build and deploy training pipelines on AWS (SageMaker, S3)
+- Productionise models with PyTorch and FastAPI
+- Set up monitoring, retraining and MLOps workflows
+- Work closely with product and data teams
+
+Requirements
+- 3+ years of experience in ML engineering
+- MSc or PhD in Computer Science, Statistics or a related field
+- Strong Python, SQL and Docker skills
+- English fluency (C1)
+
+Nice to have
+- Experience with Airflow or Kubeflow
+- Knowledge of Snowflake
+- Start-up experience
+
+Remote-first (EU time zones). Salary €55–70k. To apply: jobs@example-ml.com

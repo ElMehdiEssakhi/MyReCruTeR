@@ -1,0 +1,7 @@
+Stage Data Analyst – 6 mois – Paris
+
+Rejoignez DataCorp, une équipe de 12 personnes qui construit des produits data pour des clients grands comptes. Nous cherchons un stagiaire motivé pour nous aider sur des sujets de reporting et d'analyse.
+
+Vous serez amené à travailler sur SQL, un peu de Python, et des dashboards. Une expérience de 3/5 ans n'est pas nécessaire, mais une première expérience (stage ou alternance) est un plus. Formation : Bac+4/Bac+5 en cours. Durée : 6 mois, gratification légale. Télétravail 2j/sem possible.
+
+Pour postuler, contactez Jean Martin (jean.martin@datacorp.example, 01 23 45 67 89).

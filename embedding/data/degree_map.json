@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "comment": "Copied from backend/alembic/versions/0003_derived_tables.py. Keep in sync by hand; the backend remains the source of truth.",
+  "levels": ["bac", "bac+2", "bac+3", "bac+4", "bac+5", "phd"],
+  "map": [
+    {"phrase": "baccalaureat", "level": "bac", "priority": 10},
+    {"phrase": "bac", "level": "bac", "priority": 5},
+    {"phrase": "dut", "level": "bac+2", "priority": 40},
+    {"phrase": "bts", "level": "bac+2", "priority": 40},
+    {"phrase": "deug", "level": "bac+2", "priority": 40},
+    {"phrase": "technicien specialise", "level": "bac+2", "priority": 35},
+    {"phrase": "classe preparatoire", "level": "bac+2", "priority": 35},
+    {"phrase": "licence", "level": "bac+3", "priority": 50},
+    {"phrase": "licence professionnelle", "level": "bac+3", "priority": 55},
+    {"phrase": "bachelor", "level": "bac+3", "priority": 50},
+    {"phrase": "bsc", "level": "bac+3", "priority": 50},
+    {"phrase": "master", "level": "bac+5", "priority": 60},
+    {"phrase": "mastere", "level": "bac+5", "priority": 60},
+    {"phrase": "msc", "level": "bac+5", "priority": 60},
+    {"phrase": "mba", "level": "bac+5", "priority": 60},
+    {"phrase": "dea", "level": "bac+5", "priority": 60},
+    {"phrase": "dess", "level": "bac+5", "priority": 60},
+    {"phrase": "cycle ingenieur", "level": "bac+5", "priority": 70},
+    {"phrase": "ingenieur d etat", "level": "bac+5", "priority": 75},
+    {"phrase": "diplome d ingenieur", "level": "bac+5", "priority": 80},
+    {"phrase": "diplome d ingenieur d etat", "level": "bac+5", "priority": 85},
+    {"phrase": "doctorat", "level": "phd", "priority": 90},
+    {"phrase": "these de doctorat", "level": "phd", "priority": 95},
+    {"phrase": "phd", "level": "phd", "priority": 90}
+  ]
+}
