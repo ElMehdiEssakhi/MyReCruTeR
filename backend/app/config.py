@@ -53,11 +53,15 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
 
     # Offer parser: "offer_regex" (deterministic, offline default) or
-    # "offer_hybrid" (regex + LLM merged by agreement; disagreements are
-    # flagged in meta.needs_review). ``offer_model`` is the chat model for
-    # the hybrid parser; "" falls back to ``parser_model``.
+    # "offer_hybrid" (LLM extraction, deterministic validation; disagreements
+    # are flagged in meta.needs_review). ``offer_model`` is the chat model for
+    # the hybrid parser; "" falls back to ``parser_model``. The offer prompt
+    # relies on instruction following (excluded languages, skill buckets), so
+    # the default is an instruct model rather than NuExtract's template mode.
     offer_parser: str = "offer_regex"
-    offer_model: str = "numind/nuextract3:Q4_K_M"
+    offer_model: str = "qwen2.5:3b"
+    # Hybrid only: store the raw model answer in meta.llm_raw for debugging.
+    offer_debug_raw: bool = False
 
     poll_interval_seconds: float = Field(default=2.0, gt=0)
     stable_polls: int = Field(default=2, ge=2)

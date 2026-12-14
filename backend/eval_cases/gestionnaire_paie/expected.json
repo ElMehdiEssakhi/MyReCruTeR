@@ -1,0 +1,14 @@
+{
+  "_parser": "hybrid",
+  "title": "Gestionnaire de paie",
+  "company": "Groupe Sahara Distribution",
+  "location": "Tanger",
+  "remote": "",
+  "contract": "cdi",
+  "salary_contains": ["8 000", "10 000", "MAD"],
+  "languages": [
+    {"language": "Français", "requirement": "required"},
+    {"language": "Anglais", "requirement": "excluded"}
+  ],
+  "required_skills": ["Excel", "Sage Paie", "Paie"]
+}

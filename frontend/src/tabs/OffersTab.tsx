@@ -186,9 +186,11 @@ export function OffersTab() {
         <p className="mt-2 text-xs text-gray-700">
           Each <code>.txt</code> file is read in the browser (UTF-8) and sent as
           its own <code>POST /offers</code> with body{" "}
-          <code>{"{\"text\": ...}"}</code>. The backend parses it deterministically
-          (no LLM) and stores it in the <code>offers</code> table; reposting the
-          same ad returns the existing row with{" "}
+          <code>{"{\"text\": ...}"}</code>. The backend parses it with the
+          configured offer parser (deterministic regex, or the hybrid
+          LLM extraction plus deterministic validation) and stores it in the
+          <code>offers</code> table; reposting the same ad returns the
+          existing row with{" "}
           <code>duplicate: true</code>. Sample ads live in the repo at{" "}
           <code>embedding/data/ads/synthetic/synth_*.txt</code>.
         </p>
@@ -396,7 +398,22 @@ export function OffersTab() {
                 <Field label="title" value={text(detail.title)} />
                 <Field label="company" value={text(detail.company)} />
                 <Field label="contract" value={text(detail.contract)} />
+                <Field
+                  label="contract_terms"
+                  value={text(
+                    detail.offer.contract_terms?.length
+                      ? detail.offer.contract_terms.join(" / ")
+                      : detail.contract,
+                  )}
+                />
                 <Field label="location" value={text(detail.location)} />
+                <Field label="remote" value={text(detail.offer.remote)} />
+                <Field label="seniority" value={text(detail.offer.seniority)} />
+                <Field
+                  label="seniority_inferred"
+                  value={text(detail.offer.seniority_inferred)}
+                />
+                <Field label="salary" value={text(detail.offer.salary)} />
                 <Field label="min_years" value={text(detail.min_years)} />
                 <Field label="max_years" value={text(detail.max_years)} />
                 <Field
@@ -443,7 +460,24 @@ export function OffersTab() {
                   }
                 />
 
+                <h3 className="mt-3 mb-1 text-sm font-bold">Content</h3>
+                <Field label="description" value={text(detail.offer.description)} />
+                <Field
+                  label="responsibilities"
+                  value={<StringList items={detail.offer.responsibilities} />}
+                />
+                <Field
+                  label="benefits"
+                  value={<StringList items={detail.offer.benefits} />}
+                />
+
                 <h3 className="mt-3 mb-1 text-sm font-bold">Parse meta</h3>
+                {detail.meta.model ? (
+                  <Field label="model" value={detail.meta.model} />
+                ) : null}
+                {detail.meta.prompt_version ? (
+                  <Field label="prompt_version" value={detail.meta.prompt_version} />
+                ) : null}
                 <Field
                   label="needs_review"
                   value={<StringList items={detail.meta.needs_review} />}

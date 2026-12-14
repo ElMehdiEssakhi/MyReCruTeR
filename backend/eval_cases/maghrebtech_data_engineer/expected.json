@@ -1,0 +1,46 @@
+{
+  "_parser": "hybrid",
+  "title": "DATA ENGINEER (m/f/d)",
+  "company": "MaghrebTech Solutions",
+  "location": "Rabat, Morocco",
+  "remote": "hybrid",
+  "contract": "full-time",
+  "contract_terms": ["full-time", "permanent"],
+  "salary_contains": ["13,000", "18,000", "MAD"],
+  "experience": {"min_years": 2, "max_years": 4},
+  "education_level": {"min": "bac+3", "max": "bac+5"},
+  "seniority": "",
+  "seniority_inferred": "mid",
+  "languages": [
+    {"language": "Français", "requirement": "required"},
+    {"language": "Anglais", "requirement": "required"}
+  ],
+  "required_skills": [
+    "Python",
+    "SQL",
+    "ETL/ELT",
+    "Apache Spark",
+    "PostgreSQL",
+    "MySQL",
+    "Data Warehousing",
+    "Dimensional Modeling",
+    "Linux",
+    "Git"
+  ],
+  "preferred_skills": [
+    "Kafka",
+    "Real-time Streaming",
+    "Hadoop",
+    "HDFS",
+    "AWS",
+    "Azure",
+    "Google Cloud",
+    "Docker",
+    "Kubernetes",
+    "NoSQL",
+    "MongoDB",
+    "Cassandra",
+    "dbt",
+    "Data Orchestration"
+  ]
+}

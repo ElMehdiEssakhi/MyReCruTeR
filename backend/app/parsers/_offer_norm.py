@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
 SCHEMA_VERSION = "1"
-PARSER_VERSION = "0.1"
+PARSER_VERSION = "0.2"
 
 # ---------------------------------------------------------------------------
 # Text normalisation
@@ -57,6 +57,31 @@ def normalize_text(text: str) -> str:
         elif not blank:
             out.append("")
             blank = True
+    return "\n".join(out).strip()
+
+
+# Ad text is often pasted from Markdown (job boards, README files, e-mails).
+# Headings and emphasis markers break the line-shape heuristics, so they are
+# removed once, before any section/field extraction.
+_MD_HEADING = re.compile(r"^\s{0,3}#{1,6}\s*")
+_MD_BOLD = re.compile(r"(\*\*|__)(.+?)\1")
+_MD_ITALIC = re.compile(r"(?<![\w*])\*(?![\s*])(.+?)(?<![\s*])\*(?![\w*])")
+_MD_STRAY = re.compile(r"\*{2,}")
+
+
+def strip_markdown(text: str) -> str:
+    """Drop Markdown heading/emphasis markers while keeping line structure.
+
+    A Markdown bullet (``* item``) is left alone: only marker runs attached to
+    text (``**Salary:**``, ``## Missions``) are removed.
+    """
+    out: list[str] = []
+    for line in text.splitlines():
+        line = _MD_HEADING.sub("", line)
+        line = _MD_BOLD.sub(r"\2", line)
+        line = _MD_ITALIC.sub(r"\1", line)
+        line = _MD_STRAY.sub("", line)
+        out.append(line.rstrip())
     return "\n".join(out).strip()
 
 
@@ -223,6 +248,34 @@ class DegreeInfo:
 
 
 
+_DEGREE_RANK = {"bac": 1, "bac+2": 2, "bac+3": 3, "bac+4": 4, "bac+5": 5, "phd": 6}
+_DEGREE_COORDINATION = re.compile(r"\b(?:or|and|ou|et|to|-)\b|/")
+
+
+def _degree_rank(level: str) -> int:
+    return _DEGREE_RANK.get(level, 0)
+
+
+def _levels_in_clause(
+    folded_clause: str, degree_rows: list[tuple[str, str, int]]
+) -> list[str]:
+    """All distinct degree levels named in one clause, lowest first."""
+    levels: list[str] = []
+    for match in _BAC_PLUS.finditer(folded_clause):
+        level = _bac_level(int(match.group("n")))
+        if level not in levels:
+            levels.append(level)
+    for phrase, level, _priority in degree_rows:
+        if phrase == "bac":
+            # "bac+5" must not also count as a bare "bac".
+            pattern = r"(?<![a-z0-9])bac(?![a-z0-9+])"
+        else:
+            pattern = r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])"
+        if re.search(pattern, folded_clause) and level not in levels:
+            levels.append(level)
+    return sorted(levels, key=_degree_rank)
+
+
 def _sentence_for(text: str, phrase: str) -> str:
     """Return the sentence containing ``phrase`` (folded comparison)."""
     for line in text.splitlines():
@@ -238,9 +291,15 @@ def _sentence_for(text: str, phrase: str) -> str:
 def parse_degree(
     text: str, degree_rows: Iterable[tuple[str, str, int]] = ()
 ) -> DegreeInfo:
-    """Extract a canonical education level, keeping the ad's own wording."""
+    """Extract a canonical education level, keeping the ad's own wording.
+
+    Coordinated alternatives ("Bachelor's or Master's", "Licence ou
+    Master") yield a min/max range across *all* named levels instead of
+    collapsing to the highest-priority phrase.
+    """
     folded = fold(text)
     in_progress = bool(_IN_PROGRESS.search(folded))
+    rows = list(degree_rows)
 
     match = _BAC_RANGE.search(folded)
     if match:
@@ -264,6 +323,33 @@ def parse_degree(
             ambiguous=True,
         )
 
+    # Coordinated degree alternatives in one clause -> range.
+    for clause in re.split(r"[.;\n]", folded):
+        if not _DEGREE_COORDINATION.search(clause):
+            continue
+        levels = _levels_in_clause(clause, rows)
+        if len(levels) >= 2:
+            # Raw = the original line holding this clause (a first-word
+            # search would match unrelated earlier lines).
+            raw_line = ""
+            for original_line in text.splitlines():
+                for sub_clause in re.split(r"[.;\n]", fold(original_line)):
+                    if (
+                        _DEGREE_COORDINATION.search(sub_clause)
+                        and _levels_in_clause(sub_clause, rows) == levels
+                    ):
+                        raw_line = original_line.strip()
+                        break
+                if raw_line:
+                    break
+            return DegreeInfo(
+                level_min=levels[0],
+                level_max=levels[-1],
+                raw=raw_line,
+                in_progress=in_progress,
+                ambiguous="/" in clause,
+            )
+
     match = _BAC_PLUS.search(folded)
     if match:
         level = _bac_level(int(match.group("n")))
@@ -274,7 +360,7 @@ def parse_degree(
             in_progress=in_progress,
         )
 
-    for phrase, level, _priority in degree_rows:
+    for phrase, level, _priority in rows:
         if re.search(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])", folded):
             return DegreeInfo(
                 level_min=level,
@@ -284,6 +370,114 @@ def parse_degree(
             )
 
     return DegreeInfo(in_progress=in_progress)
+
+
+# ---------------------------------------------------------------------------
+# Remote mode and inferred seniority
+# ---------------------------------------------------------------------------
+
+_HYBRID_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\bhybrid\b"),
+    re.compile(r"\bhybride\b"),
+    re.compile(r"\b\d+\s*%\s*(?:remote|teletravail|teleworking)\b"),
+    re.compile(
+        r"\b\d+\s*(?:days?|jours?)\s+(?:remote|teletravail|teleworking|de teletravail)\b"
+    ),
+    re.compile(
+        r"\b(?:remote|teletravail|teleworking)\b[^.;\n]{0,40}"
+        r"\b\d+\s*(?:days?|jours?)\s*(?:per|par|a|/)\b"
+    ),
+    re.compile(r"\b(?:partial|partiel|part-time|temps partiel)\s+(?:remote|teletravail)\b"),
+    re.compile(r"\bremote\s+(?:partial|partiel)\b"),
+    re.compile(r"\bteletravail\s+(?:partiel|hybride)\b"),
+)
+_REMOTE_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\b100\s*%\s*(?:remote|teletravail|teleworking)\b"),
+    re.compile(r"\bfull(?:y)?\s+(?:remote|teletravail)\b"),
+    re.compile(r"\bremote[- ]first\b"),
+    re.compile(r"\bremote[- ]only\b"),
+    re.compile(r"\bfully\s+remote\b"),
+    re.compile(r"\bwork\s+from\s+home\b"),
+    re.compile(r"\bremote\b"),
+    re.compile(r"\bteletravail\b"),
+    re.compile(r"\bteleworking\b"),
+    re.compile(r"\btravail\s+a\s+distance\b"),
+)
+_ONSITE_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\bon[- ]site\b"),
+    re.compile(r"\bonsite\b"),
+    re.compile(r"\bsur\s+site\b"),
+    re.compile(r"\bin\s+office\b"),
+    re.compile(r"\bau\s+bureau\b"),
+    re.compile(r"\bpresentiel\b"),
+)
+
+
+def _remote_raw(text: str, folded_match_start: int) -> str:
+    """Line containing the folded match, trimmed for evidence storage."""
+    for line in (text or "").splitlines():
+        if line.strip():
+            return line.strip()[:200]
+    return ""
+
+
+def classify_remote(text: str) -> tuple[str, str]:
+    """Classify work mode as ``onsite`` | ``hybrid`` | ``remote``.
+
+    Hybrid is checked before plain "remote" so that "Hybrid (2 days
+    remote per week)" or "3 days remote per week" are not flattened to
+    ``remote``. A percentage below 100 % remote counts as hybrid.
+    Returns ``(mode, raw_line)``; mode is ``""`` when unstated.
+    """
+    if not text:
+        return "", ""
+    folded = fold(text)
+
+    def raw_for(match: re.Match[str]) -> str:
+        line = _sentence_for(text, match.group(0))
+        if line:
+            return line.strip()[:200]
+        return _remote_raw(text, match.start())
+
+    for pattern in _HYBRID_PATTERNS:
+        match = pattern.search(folded)
+        if not match:
+            continue
+        if "%" in match.group(0) and "100" in match.group(0):
+            continue  # 100 % remote is remote, handled below
+        return "hybrid", raw_for(match)
+    for pattern in _REMOTE_PATTERNS:
+        match = pattern.search(folded)
+        if match:
+            return "remote", raw_for(match)
+    for pattern in _ONSITE_PATTERNS:
+        match = pattern.search(folded)
+        if match:
+            return "onsite", raw_for(match)
+    return "", ""
+
+
+def seniority_from_years(min_years: int | None, max_years: int | None) -> str:
+    """Inferred seniority band from an experience range (display only).
+
+    Explicit seniority wording in the ad always wins separately; this is
+    a derived hint and never replaces the years range.
+    """
+    anchor = min_years if min_years is not None else max_years
+    if anchor is None:
+        return ""
+    if min_years is None and max_years is not None:
+        # "up to 2 years" reads as entry level, not mid.
+        if max_years <= 2:
+            return "entry"
+        anchor = max_years
+    if anchor <= 1:
+        return "entry"
+    if anchor <= 4:
+        return "mid"
+    if anchor <= 7:
+        return "senior"
+    return "lead"
 
 
 # ---------------------------------------------------------------------------
@@ -413,6 +607,99 @@ def parse_languages(text: str) -> tuple[LanguageRequirement, ...]:
     return tuple(found.values())
 
 
+def canonical_language(value: str) -> str:
+    """Map a free-form language name/line to the canonical label."""
+    folded = fold(value or "")
+    if not folded:
+        return ""
+    if folded in _LANGUAGES:
+        return _LANGUAGES[folded]
+    for key in sorted(_LANGUAGES, key=len, reverse=True):
+        if re.search(r"(?<![a-z])" + re.escape(key) + r"(?![a-z])", folded):
+            return _LANGUAGES[key]
+    return value.strip()
+
+
+def language_level(value: str) -> tuple[str, str]:
+    """(CEFR level, source) from an explicit level or a level word."""
+    return _level_in(fold(value or ""))
+
+
+# ---------------------------------------------------------------------------
+# Salary
+# ---------------------------------------------------------------------------
+
+_SALARY_NUMBER = re.compile(
+    r"(?<![\d.,])(?P<num>\d{1,3}(?:[ .,]\d{3})+|\d+(?:[.,]\d{1,2})?)"
+    r"(?:\s*(?P<k>k))?(?![\d])",
+    re.IGNORECASE,
+)
+
+
+def parse_salary_details(text: str) -> dict[str, Any]:
+    """Split a salary sentence into amounts, currency and period.
+
+    Works on the salary *string* only, so it never mistakes experience
+    years or headcount for money. A single amount yields equal min/max.
+    """
+    value = (text or "").strip()
+    folded = fold(value)
+    details: dict[str, Any] = {
+        "display": value,
+        "min": None,
+        "max": None,
+        "currency": "",
+        "period": "",
+        "gross_net": "",
+        "negotiable": bool(
+            re.search(r"\b(?:negoci\w*|selon profil|competitive|to be discussed)\b", folded)
+        ),
+    }
+    if not folded:
+        return details
+
+    amounts: list[int] = []
+    has_k = bool(re.search(r"\bk\b", folded)) or "k€" in value.lower()
+    for match in _SALARY_NUMBER.finditer(value):
+        raw = match.group("num").replace(" ", "")
+        try:
+            if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", raw):
+                amount = int(re.sub(r"[.,]", "", raw))
+            else:
+                amount = float(raw.replace(",", "."))
+                if match.group("k"):
+                    amount *= 1000
+                elif has_k and amount < 1000:
+                    amount *= 1000
+                amount = int(round(amount))
+        except ValueError:
+            continue
+        amounts.append(amount)
+
+    if amounts:
+        details["min"] = min(amounts)
+        details["max"] = max(amounts)
+    if "€" in value or re.search(r"\b(?:eur|euros?)\b", folded):
+        details["currency"] = "EUR"
+    elif re.search(r"\b(?:mad|dh|dirhams?)\b", folded):
+        details["currency"] = "MAD"
+    elif "$" in value or re.search(r"\b(?:usd|dollars?)\b", folded):
+        details["currency"] = "USD"
+    if re.search(r"\b(?:mois|mensuel|month|monthly)\b", folded):
+        details["period"] = "month"
+    elif re.search(r"\b(?:an|annuel|year|yearly)\b", folded):
+        details["period"] = "year"
+    elif re.search(r"\b(?:jour|daily|day)\b", folded):
+        details["period"] = "day"
+    elif re.search(r"\b(?:heure|hour|hourly)\b", folded):
+        details["period"] = "hour"
+    if re.search(r"\b(?:brut|gross)\b", folded):
+        details["gross_net"] = "gross"
+    elif re.search(r"\bnet\b", folded):
+        details["gross_net"] = "net"
+    return details
+
+
 # ---------------------------------------------------------------------------
 # Skills
 # ---------------------------------------------------------------------------
@@ -427,13 +714,22 @@ class SkillMatch:
     tier: str
     start: int
     end: int
+    # Section/line provenance, filled by the section-aware classifier
+    # (``offer_skills``); empty for raw dictionary hits.
+    section: str = ""
+    line: str = ""
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        result: dict[str, Any] = {
             "canonical": self.canonical,
             "matched": self.matched,
             "tier": self.tier,
         }
+        if self.section:
+            result["section"] = self.section
+        if self.line:
+            result["line"] = self.line
+        return result
 
 
 class SkillDictionary:

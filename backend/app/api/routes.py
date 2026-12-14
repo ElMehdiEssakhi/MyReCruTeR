@@ -266,6 +266,7 @@ def create_offer(
             settings.offer_parser,
             model=settings.offer_model or settings.parser_model,
             base_url=settings.ollama_base_url,
+            capture_raw=settings.offer_debug_raw,
         )
     except KeyError as exc:
         raise HTTPException(

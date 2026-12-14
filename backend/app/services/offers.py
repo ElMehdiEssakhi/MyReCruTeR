@@ -21,7 +21,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import EducationDegreeMap, Offer, OfferSkill, Skill
-from app.parsers._offer_norm import SkillDictionary, fold, normalize_text, redact_pii
+from app.parsers._offer_norm import (
+    SkillDictionary,
+    fold,
+    normalize_text,
+    redact_pii,
+    strip_markdown,
+)
 from app.parsers.offer_parser import DeterministicOfferParser
 from app.schemas.offer import (
     OFFER_SCHEMA_VERSION,
@@ -77,7 +83,7 @@ def create_offer(
     """Parse ``text`` and store the offer (or return the existing row)."""
     # Cheap dedup before parsing: with the hybrid parser a repost would
     # otherwise pay for a full LLM call just to be discarded.
-    clean_text, _ = redact_pii(normalize_text(text))
+    clean_text, _ = redact_pii(strip_markdown(normalize_text(text)))
     existing = get_offer_by_hash(session, _text_hash(clean_text))
     if existing is not None:
         logger.info("offer_duplicate_skipped hash=%s offer_id=%s", _text_hash(clean_text)[:12], existing.id)

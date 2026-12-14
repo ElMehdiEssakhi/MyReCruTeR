@@ -51,10 +51,15 @@ class JobOffer(ContractModel):
     description: str = ""
     location: str = ""
     contract: str = ""
+    # All canonical contract terms detected (e.g. ["full-time", "permanent"]).
+    contract_terms: list[str] = Field(default_factory=list)
     seniority: str = ""
+    # Derived from the experience range only; "" on older stored offers.
+    seniority_inferred: str = ""
     remote: str = ""
     salary: str = ""
     responsibilities: list[str] = Field(default_factory=list)
+    benefits: list[str] = Field(default_factory=list)
     required_skills: list[str] = Field(default_factory=list)
     preferred_skills: list[str] = Field(default_factory=list)
     other_skills: list[str] = Field(default_factory=list)
@@ -79,6 +84,11 @@ class OfferMeta(BaseModel):
     parser_name: str = ""
     parser_version: str = ""
     schema_version: str = OFFER_SCHEMA_VERSION
+    # Identity of the model/prompt that produced an LLM-assisted parse.
+    model: str = ""
+    prompt_version: str = ""
+    # Raw model answer, kept only when debug capture was enabled.
+    llm_raw: str = ""
     warnings: list[str] = Field(default_factory=list)
     needs_review: list[str] = Field(default_factory=list)
     sections_found: list[str] = Field(default_factory=list)
@@ -231,11 +241,20 @@ def coerce_offer(raw: Any, warnings: list[str] | None = None) -> JobOffer:
                 ),
                 "location": _as_str(raw.get("location"), "offer.location", collected),
                 "contract": _as_str(raw.get("contract"), "offer.contract", collected),
+                "contract_terms": _as_str_list(
+                    raw.get("contract_terms"), "offer.contract_terms", collected
+                ),
                 "seniority": _as_str(raw.get("seniority"), "offer.seniority", collected),
+                "seniority_inferred": _as_str(
+                    raw.get("seniority_inferred"), "offer.seniority_inferred", collected
+                ),
                 "remote": _as_str(raw.get("remote"), "offer.remote", collected),
                 "salary": _as_str(raw.get("salary"), "offer.salary", collected),
                 "responsibilities": _as_str_list(
                     raw.get("responsibilities"), "offer.responsibilities", collected
+                ),
+                "benefits": _as_str_list(
+                    raw.get("benefits"), "offer.benefits", collected
                 ),
                 "required_skills": _as_str_list(
                     raw.get("required_skills"), "offer.required_skills", collected
@@ -296,6 +315,11 @@ def coerce_offer_meta(raw: Any, warnings: list[str] | None = None) -> OfferMeta:
     return OfferMeta(
         parser_name=_as_str(raw.get("parser_name"), "meta.parser_name", collected),
         parser_version=_as_str(raw.get("parser_version"), "meta.parser_version", collected),
+        model=_as_str(raw.get("model"), "meta.model", collected),
+        prompt_version=_as_str(
+            raw.get("prompt_version"), "meta.prompt_version", collected
+        ),
+        llm_raw=_as_str(raw.get("llm_raw"), "meta.llm_raw", collected),
         schema_version=_as_str(
             raw.get("schema_version"), "meta.schema_version", collected,
             default=OFFER_SCHEMA_VERSION,

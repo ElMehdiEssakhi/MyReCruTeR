@@ -1,0 +1,43 @@
+Data Analyst Senior - Business Intelligence (H/F)
+
+Atlas Data Solutions
+Casablanca, Maroc - Hybride (2 jours de télétravail par semaine)
+Contrat : CDI
+Rémunération : 12 000 - 16 000 MAD brut par mois selon profil
+
+À propos de nous
+Atlas Data Solutions est une scale-up marocaine qui aide les entreprises à piloter leur activité grâce à la donnée. Nous accompagnons des clients dans la banque, la distribution et les télécoms.
+
+Missions
+- Concevoir et maintenir des tableaux de bord de pilotage pour nos clients
+- Écrire des requêtes SQL complexes pour analyser de gros volumes de données
+- Automatiser les rapports récurrents avec Python
+- Travailler avec les équipes métier pour traduire leurs besoins en indicateurs
+- Mettre en place des contrôles de qualité sur les données
+- Former les utilisateurs à l'utilisation des tableaux de bord
+
+Profil recherché
+- Formation Bac+5 (Master ou diplôme d'ingénieur) en informatique, statistiques ou data science
+- 3 à 5 ans d'expérience sur un poste similaire
+- Pas besoin d'avoir 10 ans d'expérience : nous valorisons surtout la curiosité et la rigueur
+- Français courant, anglais professionnel (niveau B2 minimum)
+- Aucune expérience en management d'équipe n'est requise
+
+Compétences requises
+- SQL (PostgreSQL de préférence)
+- Python (pandas)
+- Power BI ou Looker
+- Excel avancé
+
+Compétences appréciées
+- Airflow serait un plus
+- Connaissance de dbt
+- Tableau est apprécié
+- Une première expérience avec Dataiku est un atout
+
+Ce que nous offrons
+- Mutuelle, prime annuelle et budget formation
+- Un environnement technique moderne et une équipe de 12 personnes
+
+Pour postuler
+Envoyez votre CV à [EMAIL] ou appelez le [PHONE].

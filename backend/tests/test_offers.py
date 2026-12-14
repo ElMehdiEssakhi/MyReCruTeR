@@ -13,8 +13,9 @@ from sqlalchemy import select
 from app.api.main import create_app
 from app.models import OfferSkill, Skill
 from app.parsers._offer_norm import SkillDictionary
+from app.parsers._hybrid.llm_sections import load_template
 from app.parsers._hybrid.ollama import OllamaError
-from app.parsers.offer_hybrid import OfferHybridParser
+from app.parsers.offer_hybrid import SCHEMA, OfferHybridParser
 from app.parsers.offer_parser import DeterministicOfferParser
 from tests.base import DatabaseTestCase, test_session_factory
 
@@ -76,6 +77,113 @@ Pour postuler
 Envoyez votre CV à [EMAIL] ou appelez le [PHONE]."""
 
 
+MARKDOWN_AD = """# DATA SCIENTIST (Junior / Mid-Level)
+
+**Atlas Analytics - Casablanca, Morocco**
+Hybrid (3 days remote per week) | Full-time, Permanent contract
+**Salary:** 12,000 - 17,000 MAD gross per month
+
+## ABOUT US
+
+Atlas Analytics is a Moroccan data consulting company.
+
+## WHAT YOU'LL DO
+
+- Collect, clean, and preprocess large datasets from multiple sources.
+- Build and maintain data pipelines using Python and SQL.
+
+## WHAT WE'RE LOOKING FOR
+
+- 2-3 years of professional experience in Data Science.
+- Strong programming skills in Python.
+- Advanced SQL knowledge.
+"""
+
+HEADER_AD = """DIGITAL MARKETING MANAGER (m/f/d)
+Nordlicht Digital - Lyon, France
+Remote-first (one office day per month) | Fixed-term contract, 6 months
+Salary: €3,500 - €4,200 gross per month
+
+WHAT YOU'LL DO
+- Own our clients' acquisition strategy across SEO, paid search and email.
+- Plan, launch and optimise Google Ads campaigns.
+"""
+
+
+GESTIONNAIRE_AD = """Offre d'emploi : Gestionnaire de paie (H/F)
+Société : Groupe Sahara Distribution
+Lieu : Tanger
+Contrat : CDI
+Salaire : 8 000 - 10 000 MAD net par mois
+
+Description du poste
+Vous assurez la gestion complète de la paie et des déclarations sociales.
+
+Missions
+- Établir les bulletins de paie mensuels.
+- Préparer les déclarations CNSS et AMO.
+
+Profil recherché
+- Maîtrise d'Excel et d'un logiciel de paie (Sage Paie).
+- Langues : français courant ; l'anglais n'est pas demandé.
+"""
+
+
+DATA_ENGINEER_AD = """DATA ENGINEER (m/f/d)
+
+MaghrebTech Solutions - Rabat, Morocco
+Hybrid (2 days remote per week) | Full-time, Permanent contract
+Salary: 13,000 - 18,000 MAD gross per month
+
+WHAT YOU'LL DO
+- Work with Apache Airflow to schedule and monitor data pipelines.
+
+WHAT WE'RE LOOKING FOR
+- Bachelor's or Master's degree in Computer Science, Data Engineering, or a related field.
+- 2-4 years of experience in Data Engineering or a similar position.
+- Strong programming skills in Python and SQL.
+- Experience building ETL/ELT pipelines.
+- Good knowledge of Apache Spark and PySpark.
+- Experience with relational databases such as PostgreSQL or MySQL.
+- Understanding of data warehousing concepts and dimensional modeling.
+- Familiarity with Linux environments and Git.
+- Professional proficiency in French and English.
+
+NICE TO HAVE
+- Experience with Apache Kafka and real-time data streaming.
+- Knowledge of Hadoop and HDFS.
+- Familiarity with cloud platforms such as AWS, Azure, or Google Cloud.
+- Experience with Docker and Kubernetes.
+- Knowledge of NoSQL databases such as MongoDB or Cassandra.
+- Familiarity with dbt and data orchestration tools.
+"""
+
+
+def _data_engineer_dictionary() -> SkillDictionary:
+    entries = [
+        ("Python", []), ("SQL", []), ("Apache Spark", ["pyspark"]),
+        ("PostgreSQL", ["postgres"]), ("MySQL", []), ("Linux", []), ("Git", []),
+        ("ETL/ELT", ["etl", "elt"]), ("Data Warehousing", ["data warehouse"]),
+        ("Dimensional Modeling", ["dimensional modelling"]),
+        ("Apache Airflow", ["airflow"]),
+        ("Kafka", ["apache kafka"]), ("Hadoop", []), ("HDFS", []),
+        ("AWS", []), ("Azure", []), ("Google Cloud", []), ("Docker", []),
+        ("Kubernetes", []), ("MongoDB", []), ("Cassandra", []), ("dbt", []),
+        ("NoSQL", []), ("Data Orchestration", []),
+        ("Real-time Streaming", ["real-time data streaming"]),
+    ]
+    return SkillDictionary(
+        [{"canonical": name, "aliases": aliases} for name, aliases in entries]
+    )
+
+
+DATA_ENGINEER_DEGREE_ROWS = (
+    ("master", "bac+5", 60),
+    ("bachelor", "bac+3", 50),
+    ("licence", "bac+3", 50),
+)
+
+
 class OfferParserUnitTests(unittest.TestCase):
     """The deterministic parser alone, with in-memory dictionaries."""
 
@@ -115,6 +223,53 @@ class OfferParserUnitTests(unittest.TestCase):
         self.assertIn("company", needs_review)
         self.assertIn("location", needs_review)
         self.assertIn("salary", needs_review)
+
+    def test_markdown_ad_is_parsed_like_plain_text(self) -> None:
+        dictionary = SkillDictionary(
+            [
+                {"canonical": "Python", "aliases": ["python"]},
+                {"canonical": "SQL", "aliases": ["sql"]},
+            ]
+        )
+        result = DeterministicOfferParser().parse(
+            MARKDOWN_AD, dictionary=dictionary, degree_rows=()
+        )
+        offer, meta = result["offer"], result["meta"]
+
+        # Heading hashes and bold markers must not leak into values.
+        self.assertEqual(offer["title"], "DATA SCIENTIST (Junior / Mid-Level)")
+        self.assertEqual(offer["company"], "Atlas Analytics")
+        self.assertEqual(offer["location"], "Casablanca, Morocco")
+        # Comma thousands are part of the amount, not a separate "000 MAD".
+        self.assertEqual(offer["salary"], "12,000 - 17,000 MAD")
+        self.assertEqual(
+            offer["responsibilities"],
+            [
+                "Collect, clean, and preprocess large datasets from multiple sources.",
+                "Build and maintain data pipelines using Python and SQL.",
+            ],
+        )
+        self.assertNotIn("no_sections", meta["warnings"])
+        for field in ("title", "company", "location", "salary", "required_skills"):
+            self.assertNotIn(field, meta["needs_review"], meta["needs_review"])
+        for skill in ("Python", "SQL"):
+            self.assertIn(skill, offer["required_skills"])
+
+    def test_company_and_city_on_one_header_line(self) -> None:
+        dictionary = SkillDictionary(
+            [{"canonical": "Python", "aliases": ["python"]}]
+        )
+        result = DeterministicOfferParser().parse(
+            HEADER_AD, dictionary=dictionary, degree_rows=()
+        )
+        offer = result["offer"]
+
+        self.assertEqual(offer["company"], "Nordlicht Digital")
+        self.assertEqual(offer["location"], "Lyon, France")
+        # Euro amounts with grouped thousands keep the whole range.
+        self.assertEqual(offer["salary"], "€3,500 - €4,200")
+        self.assertNotIn("missing_company", result["meta"]["warnings"])
+        self.assertNotIn("missing_location", result["meta"]["warnings"])
 
 
 class OfferApiTests(DatabaseTestCase):
@@ -350,7 +505,7 @@ class HybridOfferParserUnitTests(unittest.TestCase):
         offer, meta = result["offer"], result["meta"]
 
         self.assertEqual(meta["parser_name"], "offer_hybrid")
-        self.assertEqual(offer["contract"], "CDI")
+        self.assertEqual(offer["contract"], "cdi")
         self.assertEqual(meta["source_by_field"]["contract"], "both")
         for skill in ("Python", "SQL", "PostgreSQL"):
             self.assertIn(skill, offer["required_skills"])
@@ -359,7 +514,7 @@ class HybridOfferParserUnitTests(unittest.TestCase):
         # Only the regex-detected gaps remain flagged; no LLM disagreement.
         self.assertEqual(meta["needs_review"], ["company", "salary"])
 
-    def test_contract_disagreement_keeps_regex_and_flags(self) -> None:
+    def test_contract_disagreement_prefers_grounded_llm_and_flags(self) -> None:
         text = (
             "Développeur Python\n"
             "Contrat : CDD 12 mois (CDI possible)\n"
@@ -380,14 +535,15 @@ class HybridOfferParserUnitTests(unittest.TestCase):
             text, dictionary=_hybrid_dictionary(), degree_rows=HYBRID_DEGREE_ROWS
         )
 
-        # Regex checks CDI before CDD and therefore reads "cdi" silently;
-        # the disagreement itself is the detector, so it must be flagged.
-        self.assertEqual(result["offer"]["contract"], "cdi")
+        # The LLM's grounded type wins, even though the regex's broader
+        # match no longer silently overrides it. The disagreement is flagged
+        # so a human can confirm the contract type.
+        self.assertEqual(result["offer"]["contract"], "cdd")
         self.assertIn("contract", result["meta"]["needs_review"])
         self.assertIn(
-            "llm_disagreement:contract", result["meta"]["warnings"]
+            "regex_disagreement:contract", result["meta"]["warnings"]
         )
-        self.assertEqual(result["meta"]["source_by_field"]["contract"], "regex")
+        self.assertEqual(result["meta"]["source_by_field"]["contract"], "llm")
 
     def test_hallucinated_skill_fails_evidence_and_is_dropped(self) -> None:
         text = "Développeur Python\nProfil recherché :\n- Python\n"
@@ -413,9 +569,222 @@ class HybridOfferParserUnitTests(unittest.TestCase):
         self.assertNotIn("Kubernetes", result["offer"]["required_skills"])
         self.assertNotIn("kubernetes", result["offer"]["unknown_skills"])
         self.assertIn(
-            "llm_evidence_failed:skills.required_skills",
+            "llm_evidence_failed:skills.required",
             result["meta"]["warnings"],
         )
+
+    def test_llm_filled_fields_clear_stale_missing_flags(self) -> None:
+        text = "Nous recherchons un Data Engineer pour Acme (Lyon).\n\n- Python\n"
+        fake = FakeChatClient(
+            [
+                {
+                    "content": _llm_payload(
+                        title="Data Engineer",
+                        company="Acme",
+                        location="Lyon",
+                        required_skills=[{"raw": "Python", "quote": "Python"}],
+                    )
+                }
+            ]
+        )
+        parser = OfferHybridParser(client=fake, model="fake")
+        result = parser.parse(
+            text, dictionary=_hybrid_dictionary(), degree_rows=HYBRID_DEGREE_ROWS
+        )
+        offer, meta = result["offer"], result["meta"]
+
+        self.assertEqual(offer["company"], "Acme")
+        self.assertEqual(offer["location"], "Lyon")
+        self.assertIn("Python", offer["required_skills"])
+        for warning in (
+            "missing_title",
+            "missing_company",
+            "missing_location",
+            "no_required_skills",
+        ):
+            self.assertNotIn(warning, meta["warnings"])
+        for field in ("title", "company", "location", "required_skills"):
+            self.assertNotIn(field, meta["needs_review"], meta["needs_review"])
+
+    def test_offer_template_matches_schema(self) -> None:
+        template = load_template("offer")
+        self.assertEqual(sorted(template), sorted(SCHEMA["properties"]))
+
+    def test_labelled_headers_and_excluded_language(self) -> None:
+        fake = FakeChatClient(
+            [
+                {
+                    "content": _llm_payload(
+                        title="Gestionnaire de paie (H/F)",
+                        company="Groupe Sahara Distribution",
+                        location="Tanger",
+                        contract="CDI",
+                        salary="8 000 - 10 000 MAD net par mois",
+                        description=(
+                            "Vous assurez la gestion complète de la paie et des "
+                            "déclarations sociales."
+                        ),
+                        responsibilities=[
+                            "Établir les bulletins de paie mensuels.",
+                            "Préparer les déclarations CNSS et AMO.",
+                        ],
+                        languages=[
+                            {
+                                "language": "Français",
+                                "level": "courant",
+                                "requirement": "required",
+                            },
+                            {
+                                "language": "Anglais",
+                                "level": "",
+                                "requirement": "excluded",
+                            },
+                        ],
+                        required_skills=["Excel", "Sage Paie"],
+                    )
+                }
+            ]
+        )
+        parser = OfferHybridParser(client=fake, model="fake")
+        result = parser.parse(
+            GESTIONNAIRE_AD,
+            dictionary=_hybrid_dictionary(),
+            degree_rows=HYBRID_DEGREE_ROWS,
+        )
+        offer, meta = result["offer"], result["meta"]
+
+        # Labels stay out of the values, (H/F) is stripped, and the model's
+        # clean reading beats the regex's "Société : ..." line.
+        self.assertEqual(offer["title"], "Gestionnaire de paie")
+        self.assertEqual(offer["company"], "Groupe Sahara Distribution")
+        self.assertEqual(offer["location"], "Tanger")
+        self.assertEqual(offer["contract"], "cdi")
+        self.assertEqual(offer["salary"], "8 000 - 10 000 MAD net par mois")
+        self.assertEqual(
+            offer["responsibilities"],
+            [
+                "Établir les bulletins de paie mensuels.",
+                "Préparer les déclarations CNSS et AMO.",
+            ],
+        )
+        self.assertIn(
+            "Vous assurez la gestion complète de la paie", offer["description"]
+        )
+
+        languages = {
+            item["language"]: item["requirement"] for item in offer["languages"]
+        }
+        self.assertEqual(languages.get("Français"), "required")
+        self.assertEqual(languages.get("Anglais"), "excluded")
+        self.assertNotIn("anglais", [
+            item["language"].lower() for item in offer["languages"]
+            if item["requirement"] != "excluded"
+        ])
+
+        # Unknown domain skills stay visible; grounded tech skills canonicalise.
+        self.assertIn("excel", offer["unknown_skills"])
+        self.assertIn("sage paie", offer["unknown_skills"])
+
+        # Numeric salary details come from the verified display string only.
+        salary = offer["evidence"]["salary"]
+        self.assertEqual(salary["min"], 8000)
+        self.assertEqual(salary["max"], 10000)
+        self.assertEqual(salary["currency"], "MAD")
+        self.assertEqual(salary["period"], "month")
+        self.assertEqual(salary["gross_net"], "net")
+
+        for field in ("title", "company", "location", "contract", "salary"):
+            self.assertNotIn(field, meta["needs_review"], meta["needs_review"])
+
+    def test_data_engineer_structure_overrides_wrong_llm_buckets(self) -> None:
+        """Regression: NICE TO HAVE skills must never become required.
+
+        The fake model returns the wrong buckets (everything required),
+        ``remote`` for a hybrid ad, and a truncated degree wording. The
+        section structure, remote enum and degree range must correct all
+        three, flag the overrides for review, and keep contract terms.
+        """
+        text = DATA_ENGINEER_AD
+        fake = FakeChatClient(
+            [
+                {
+                    "content": _llm_payload(
+                        title="DATA ENGINEER (m/f/d)",
+                        company="MaghrebTech Solutions",
+                        location="Rabat, Morocco",
+                        remote="remote",
+                        seniority="senior",
+                        contract="Full-time, Permanent contract",
+                        salary="13,000 - 18,000 MAD gross per month",
+                        experience={"min_years": 2, "max_years": 4},
+                        education_level="Master's degree",
+                        required_skills=[
+                            "Python",
+                            "SQL",
+                            "Kafka",
+                            "AWS",
+                            "Docker",
+                            "Hadoop",
+                        ],
+                        preferred_skills=[],
+                    )
+                }
+            ]
+        )
+        parser = OfferHybridParser(client=fake, model="fake", capture_raw=True)
+        result = parser.parse(
+            text,
+            dictionary=_data_engineer_dictionary(),
+            degree_rows=DATA_ENGINEER_DEGREE_ROWS,
+        )
+        offer, meta = result["offer"], result["meta"]
+
+        self.assertEqual(meta["parser_version"], "0.4")
+        self.assertEqual(meta["prompt_version"], "offer-v2")
+        self.assertIn("Kafka", meta["llm_raw"])  # debug capture kept raw answer
+
+        # Remote is an enum: hybrid wording beats the model's "remote".
+        self.assertEqual(offer["remote"], "hybrid")
+        self.assertIn("Hybrid", offer["evidence"]["remote"]["raw"])
+        self.assertIn("remote", meta["needs_review"])
+
+        # Degree range keeps both alternatives.
+        self.assertEqual(
+            offer["education_level"], {"min": "bac+3", "max": "bac+5"}
+        )
+
+        # Contract keeps every term; experience stays separate from
+        # inferred seniority, and no seniority is invented.
+        self.assertEqual(offer["contract"], "full-time")
+        self.assertEqual(offer["contract_terms"], ["full-time", "permanent"])
+        self.assertEqual(offer["experience"], {"min_years": 2, "max_years": 4})
+        self.assertEqual(offer["seniority"], "")
+        self.assertEqual(offer["seniority_inferred"], "mid")
+
+        required = offer["required_skills"]
+        preferred = offer["preferred_skills"]
+        for skill in ("Python", "SQL", "ETL/ELT", "Data Warehousing", "Dimensional Modeling"):
+            self.assertIn(skill, required)
+        for skill in ("Kafka", "AWS", "Docker", "Hadoop", "HDFS", "Kubernetes", "MongoDB", "Cassandra", "dbt"):
+            self.assertNotIn(skill, required)
+            self.assertIn(skill, preferred)
+        self.assertIn("skill_bucket_overridden:Kafka", meta["warnings"])
+        self.assertIn("skills", meta["needs_review"])
+        self.assertEqual(offer["unknown_skills"], [])
+
+        # Languages under a requirements heading are required even when
+        # the model omitted them entirely.
+        languages = {
+            item["language"]: item["requirement"] for item in offer["languages"]
+        }
+        self.assertEqual(languages.get("Français"), "required")
+        self.assertEqual(languages.get("Anglais"), "required")
+
+        # Evidence carries the source section/line for classified skills.
+        kafka_evidence = offer["evidence"]["preferred_skills"]["Kafka"]
+        self.assertEqual(kafka_evidence["section"], "preferred")
+        self.assertIn("Apache Kafka", kafka_evidence["line"])
+        self.assertIn("Kafka", offer["evidence"]["preferred_skills"])
 
     def test_llm_down_falls_back_to_regex(self) -> None:
         text = "Développeur Python\nProfil recherché :\n- Python\n"

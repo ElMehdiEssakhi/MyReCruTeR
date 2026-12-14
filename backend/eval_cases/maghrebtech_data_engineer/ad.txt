@@ -1,0 +1,58 @@
+DATA ENGINEER (m/f/d)
+
+MaghrebTech Solutions - Rabat, Morocco
+Hybrid (2 days remote per week) | Full-time, Permanent contract
+Salary: 13,000 - 18,000 MAD gross per month
+
+ABOUT US
+
+MaghrebTech Solutions is a technology consulting company specializing in cloud infrastructure, data platforms, and business intelligence. We help organizations modernize their data architecture and build scalable data processing solutions.
+
+WHAT YOU'LL DO
+
+- Design, develop, and maintain scalable ETL/ELT data pipelines.
+- Build data ingestion workflows from APIs, databases, and external sources.
+- Develop data transformation processes using Python and SQL.
+- Implement data processing workflows with Apache Spark and PySpark.
+- Manage and optimize data warehouses and data lakes.
+- Work with Apache Airflow to schedule and monitor data pipelines.
+- Ensure data quality, consistency, and reliability across systems.
+- Collaborate with Data Scientists and Business Analysts to provide reliable datasets.
+- Monitor pipeline performance and troubleshoot processing failures.
+
+WHAT WE'RE LOOKING FOR
+
+- Bachelor's or Master's degree in Computer Science, Data Engineering, or a related field.
+- 2-4 years of experience in Data Engineering or a similar position.
+- Strong programming skills in Python and SQL.
+- Experience building ETL/ELT pipelines.
+- Good knowledge of Apache Spark and PySpark.
+- Experience with relational databases such as PostgreSQL or MySQL.
+- Understanding of data warehousing concepts and dimensional modeling.
+- Familiarity with Linux environments and Git.
+- Strong problem-solving and analytical skills.
+- Professional proficiency in French and English.
+
+NICE TO HAVE
+
+- Experience with Apache Kafka and real-time data streaming.
+- Knowledge of Hadoop and HDFS.
+- Familiarity with cloud platforms such as AWS, Azure, or Google Cloud.
+- Experience with Docker and Kubernetes.
+- Knowledge of NoSQL databases such as MongoDB or Cassandra.
+- Familiarity with dbt and data orchestration tools.
+
+WHAT WE OFFER
+
+- Competitive salary and annual performance bonuses.
+- Health insurance.
+- Training and professional certification opportunities.
+- Flexible working hours.
+- Access to modern cloud and Big Data technologies.
+- Opportunities to work on international projects.
+
+HOW TO APPLY
+
+Send your CV and a short motivation letter to [EMAIL].
+
+Subject: Application - Data Engineer - Rabat

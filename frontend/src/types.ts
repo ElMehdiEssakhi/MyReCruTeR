@@ -199,10 +199,16 @@ export interface JobOffer {
   description: string;
   location: string;
   contract: string;
+  /** Added by parser 0.4; absent on older stored offers. */
+  contract_terms?: string[];
   seniority: string;
+  /** Inferred from experience range (parser 0.4+); absent on older offers. */
+  seniority_inferred?: string;
   remote: string;
   salary: string;
   responsibilities: string[];
+  /** Added by parser 0.3; absent on older stored offers. */
+  benefits?: string[];
   required_skills: string[];
   preferred_skills: string[];
   other_skills: string[];
@@ -223,6 +229,11 @@ export interface OfferMeta {
   parser_name: string;
   parser_version: string;
   schema_version: string;
+  /** LLM identity, set only by the hybrid parser. */
+  model?: string;
+  prompt_version?: string;
+  /** Raw model answer; only stored when debug capture was enabled. */
+  llm_raw?: string;
   warnings: string[];
   needs_review: string[];
   sections_found: string[];

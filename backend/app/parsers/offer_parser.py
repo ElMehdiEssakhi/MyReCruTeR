@@ -17,14 +17,19 @@ from ._offer_norm import (
     SCHEMA_VERSION,
     SkillDictionary,
     SkillMatch,
+    _languages_in,
+    classify_remote,
     fold,
     normalize_text,
     parse_degree,
     parse_languages,
     parse_years,
     redact_pii,
+    seniority_from_years,
     stable_id,
+    strip_markdown,
 )
+from .offer_skills import classify_section_skills
 
 # ---------------------------------------------------------------------------
 # Headings
@@ -63,9 +68,23 @@ _HEADINGS: dict[str, tuple[str, ...]] = {
         "must have",
         "ce que nous attendons",
         "what we expect",
+        "what we're looking for",
+        "what we are looking for",
+        "what you bring",
+        "what you'll need",
+        "what you will need",
+        "who you are",
+        "your profile",
         "qualifications",
         "experience",
         "experiences",
+        "required skills",
+        "required qualifications",
+        "skills required",
+        "technical skills",
+        "hard skills",
+        "mandatory",
+        "essential",
     ),
     "preferred": (
         "competences appreciees",
@@ -75,8 +94,15 @@ _HEADINGS: dict[str, tuple[str, ...]] = {
         "bonus",
         "atouts",
         "preferred",
+        "preferred skills",
         "desirable",
         "plus",
+        "bonus points",
+        "stand out",
+        "would be nice",
+        "good to have",
+        "a plus",
+        "en plus",
     ),
     "education": (
         "formation",
@@ -196,15 +222,18 @@ _REMOTE_PHRASES = (
     "sur site",
     "on-site",
 )
+_DASH = r"[-\u2013\u2014]"
+# Thousands can be grouped with a space, a dot or a comma ("12 000", "12.000",
+# "12,000"). The grouped form is tried first so a comma amount is never read as
+# a partial number ("12,000 MAD" must not become "000 MAD").
+_NUM = r"(?:\d{1,3}(?:[ .,]\d{3})*|\d+)"
+_AMOUNT = rf"(?:{_NUM}(?:\s*k)?)"
 _SALARY = re.compile(
-    r"\d{2,3}\s*(?:-\s*\d{2,3})?\s*k\s*€"
-    r"|€\s*\d{2,3}\s*(?:-\s*\d{2,3})?\s*k"
-    r"|\d{2,3}\s*(?:-\s*\d{2,3})\s*€"
+    rf"€\s*{_AMOUNT}(?:\s*{_DASH}\s*€?\s*{_AMOUNT})?"
+    rf"|{_AMOUNT}(?:\s*{_DASH}\s*{_AMOUNT})?\s*k\s*€"
     # MAD / dirham amounts: "12 000 - 16 000 MAD", "12.000 MAD", "15k MAD"
-    r"|(?:\d{1,3}(?:[ .]\d{3})+|\d+)\s*-\s*(?:\d{1,3}(?:[ .]\d{3})+|\d+)"
-    r"\s*(?:MAD|DH|dirhams?)\b"
-    r"|(?:\d{1,3}(?:[ .]\d{3})+|\d+)\s*(?:MAD|DH|dirhams?)\b"
-    r"|\d{1,3}\s*k\s*(?:MAD|DH)\b",
+    rf"|{_AMOUNT}(?:\s*{_DASH}\s*{_AMOUNT})?\s*(?:MAD|DH|dirhams?)\b"
+    rf"|{_NUM}\s*k\s*(?:MAD|DH)\b",
     re.IGNORECASE,
 )
 _SENIORITY = re.compile(
@@ -214,6 +243,7 @@ _COMPANY = re.compile(
     r"(?i:rejoignez|chez|join)\s+([A-Z][\w&.'-]*(?:\s+[A-Z][\w&.'-]*){0,3})"
 )
 _PLACEHOLDER_COMPANY = re.compile(r"\[(?!EMAIL\]|PHONE\])[^\]]{2,30}\]")
+
 
 
 def _strip_bullet(line: str) -> str:
@@ -298,6 +328,11 @@ def extract_location(text: str) -> str:
         if saw_contract or len(part.split()) == 1:
             return part
 
+    for raw_line in text.splitlines()[1:5]:
+        header = _company_header(raw_line.strip())
+        if header:
+            return header[1]
+
     for pattern in (
         r"(?:poste\s+)?bas[eé]?\s+[aà]\s+([A-Z][\w' -]{2,40})",
         r"(?:location|lieu)\s*:\s*([^\n.;]{2,40})",
@@ -337,16 +372,22 @@ def extract_location(text: str) -> str:
 
 
 def extract_remote(text: str) -> str:
+    """Work-mode enum (``onsite`` | ``hybrid`` | ``remote``), "" if unstated."""
+    mode, _raw = classify_remote(text)
+    return mode
+
+
+def extract_contract_terms(text: str) -> list[str]:
+    """Every canonical contract term present, in ``_CONTRACTS`` order.
+
+    ``Full-time, Permanent contract`` yields both terms instead of
+    letting the first match shadow the rest; ``contract`` itself keeps
+    the primary term for compatibility.
+    """
     folded = fold(text)
-    for phrase in _REMOTE_PHRASES:
-        if re.search(r"(?<![a-z])" + re.escape(phrase) + r"(?![a-z])", folded):
-            for line in text.splitlines():
-                folded_line = fold(line)
-                start = folded_line.find(phrase)
-                if start != -1:
-                    return line[start:start + len(phrase)].strip()
-            return phrase
-    return ""
+    return [
+        canonical for canonical, pattern in _CONTRACTS if pattern.search(folded)
+    ]
 
 
 def extract_salary(text: str) -> str:
@@ -369,6 +410,44 @@ def extract_seniority(title: str) -> str:
 
 
 _COMPANY_CONNECTORS = {"de", "du", "des", "la", "le", "les", "et", "of", "the", "and"}
+_HEADER_SPLIT = re.compile(r"\s+[-\u2013\u2014|]\s+")
+
+
+def _company_header(line: str) -> tuple[str, str] | None:
+    """Split a ``Company - City, Country`` header line.
+
+    Real ads often put the company and the location on one line under the
+    title. ``_company_candidate`` rejects that shape because of the comma, so
+    recognise it first and return both halves.
+    """
+    parts = _HEADER_SPLIT.split(line.strip(), maxsplit=1)
+    if len(parts) != 2:
+        return None
+    name, tail = parts[0].strip(), parts[1].strip()
+    if (
+        not name
+        or not tail
+        or _heading_for(line)
+        or _heading_for(name)
+        or _is_contract_token(name)
+    ):
+        return None
+    words = [word for word in name.split() if word]
+    if not 1 <= len(words) <= 5 or len(name) > 48:
+        return None
+    if not all(
+        not any(ch.isalpha() for ch in word)
+        or word[0].isupper()
+        or fold(word) in _COMPANY_CONNECTORS
+        for word in words
+    ):
+        return None
+    city, comma, country = tail.partition(",")
+    if not comma or not city.strip() or not country.strip():
+        return None
+    if not country.strip()[0].isupper():
+        return None
+    return name, tail
 
 
 def _company_candidate(line: str) -> bool:
@@ -376,6 +455,8 @@ def _company_candidate(line: str) -> bool:
     if _heading_for(line) or line.startswith(tuple(_BULLETS)):
         return False
     if _is_contract_token(line) or "@" in line or "[" in line or "," in line:
+        return False
+    if ":" in line:
         return False
     if line[-1:] in ".,;:":
         return False
@@ -394,12 +475,17 @@ def extract_company(text: str) -> str:
     placeholder = _PLACEHOLDER_COMPANY.search(text)
     if placeholder:
         return placeholder.group(0)
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    # "Nordlicht Digital - Lyon, France": company and city share one header.
+    for line in lines[1:4]:
+        header = _company_header(line)
+        if header:
+            return header[0]
     match = _COMPANY.search(text)
     if match:
         return match.group(1).strip()
     # Bare line right after the title line (common in real ads):
     # "Atlas Data Solutions" on its own line under the title.
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
     for line in lines[1:4]:
         if _company_candidate(line):
             return line
@@ -514,6 +600,16 @@ _STOPWORDS = {
     "comme", "comment", "donc", "dont", "egalement", "encore", "entre", "est",
     "ete", "etre", "fait", "faire", "faut", "plus", "peut", "sans", "selon",
     "si", "sont", "tout", "tous", "toute", "toutes", "tres", "trop", "vers",
+    # Generic requirement words: they describe a skill, they are not one.
+    "logiciel", "logiciels", "outil", "outils", "solution", "solutions",
+    "application", "applications", "environnement", "maitrise", "maitriser",
+    "connaissance", "connaissances", "competence", "competences", "capacite",
+    "capacites",
+    # Languages are their own field; never report them as unknown skills.
+    "francais", "french", "anglais", "english", "espagnol", "spanish",
+    "allemand", "german", "italien", "italian", "arabe", "arabic", "chinois",
+    "chinese", "mandarin", "portugais", "portuguese", "neerlandais", "dutch",
+    "russe", "russian", "japonais", "japanese",
     # English function words
     "the", "an", "and", "or", "of", "to", "in", "on", "for", "with", "at", "by",
     "from", "as", "is", "are", "be", "will", "you", "your", "we", "our", "us",
@@ -628,62 +724,46 @@ def collect_skills(
     tuple[str, ...],
     list[str],
 ]:
-    required: dict[str, SkillMatch] = {}
-    preferred: dict[str, SkillMatch] = {}
-    other: dict[str, SkillMatch] = {}
-    unknown: dict[str, None] = {}
-    warnings: list[str] = []
-
-    for section, lines in sections.items():
-        if section not in _SKILL_SECTIONS:
-            continue
-        for line in lines:
-            skip_unknowns = bool(_NOISE_LINE.search(fold(line)))
-            for clause in _clauses(line):
-                outer_bucket = _classify(section, clause)
-                for segment_text, is_parenthesised in _segments(clause):
-                    matches = dictionary.find(segment_text)
-                    if section in _UNKNOWN_SECTIONS and not skip_unknowns:
-                        for token in _unknowns_from_line(
-                            segment_text, matches, dictionary
-                        ):
-                            unknown.setdefault(token, None)
-                    segment_bucket = _marker_bucket(segment_text)
-                    if segment_bucket is not None:
-                        bucket = segment_bucket
-                    elif is_parenthesised:
-                        # No marker of its own ("(pandas)"): inherit the
-                        # clause class. A parenthesised marker (handled
-                        # above) never reaches this branch.
-                        bucket = outer_bucket
-                    else:
-                        bucket = _classify(section, segment_text)
-                    for match in matches:
-                        if bucket == "required":
-                            required.setdefault(match.canonical, match)
-                        elif bucket == "preferred":
-                            preferred.setdefault(match.canonical, match)
-                        else:
-                            other.setdefault(match.canonical, match)
-
-    for skill in list(preferred):
-        if skill in required:
-            preferred.pop(skill)
-            warnings.append(f"skill_in_both_sections:{skill}")
-    for skill in list(other):
-        if skill in required or skill in preferred:
-            other.pop(skill)
-    for skill in unknown:
-        if skill in required or skill in preferred:
-            unknown.pop(skill)
-
-    return (
-        required,
-        preferred,
-        other,
-        tuple(unknown),
-        warnings,
+    # Shared implementation (``offer_skills``): same bucket precedence
+    # the hybrid parser's deterministic override uses, phrase-level
+    # unknowns, and section/line provenance on every hit.
+    classified = classify_section_skills(
+        sections, dictionary, stopwords=_STOPWORDS
     )
+    return (
+        classified["required"],  # type: ignore[return-value]
+        classified["preferred"],  # type: ignore[return-value]
+        classified["other"],  # type: ignore[return-value]
+        tuple(classified["unknown"]),  # type: ignore[arg-type]
+        list(classified["warnings"]),  # type: ignore[arg-type]
+    )
+
+
+def _apply_language_section_requirement(
+    languages: tuple, sections: dict[str, list[str]]
+) -> tuple:
+    """Section context decides requirement when the clause has no marker.
+
+    "Professional proficiency in French and English" under a requirements
+    heading is a required language even though no marker word appears.
+    """
+    by_section: dict[str, set[str]] = {}
+    for section, requirement in (("requirements", "required"), ("preferred", "preferred")):
+        found: set[str] = set()
+        for line in sections.get(section, []):
+            found.update(_languages_in(fold(line)))
+        by_section[requirement] = found
+    result = []
+    for language in languages:
+        if language.requirement == "unspecified":
+            if language.language in by_section.get("required", set()):
+                result.append(replace(language, requirement="required"))
+                continue
+            if language.language in by_section.get("preferred", set()):
+                result.append(replace(language, requirement="preferred"))
+                continue
+        result.append(language)
+    return tuple(result)
 
 
 # ---------------------------------------------------------------------------
@@ -698,14 +778,14 @@ def parse_offer_dict(
     degree_rows: Iterable[tuple[str, str, int]] = (),
 ) -> dict[str, Any]:
     """Parse raw ad text into ``{"offer": ..., "meta": ...}`` dicts."""
-    normalized = normalize_text(text)
+    normalized = strip_markdown(normalize_text(text))
     clean, pii_count = redact_pii(normalized)
 
     sections, found_headings = split_sections(clean)
     title = extract_title(clean)
     contract = extract_contract(clean)
     location = extract_location(clean)
-    remote = extract_remote(clean)
+    remote, remote_raw = classify_remote(clean)
     salary = extract_salary(clean)
     seniority = extract_seniority(title)
     company = extract_company(clean)
@@ -713,9 +793,12 @@ def parse_offer_dict(
     responsibilities = extract_responsibilities(sections)
     years = parse_years(clean)
     degree = parse_degree(clean, degree_rows)
-    languages = tuple(
-        replace(language, raw=_strip_bullet(language.raw))
-        for language in parse_languages(clean)
+    languages = _apply_language_section_requirement(
+        tuple(
+            replace(language, raw=_strip_bullet(language.raw))
+            for language in parse_languages(clean)
+        ),
+        sections,
     )
 
     required_map, preferred_map, other_map, unknown, skill_warnings = collect_skills(
@@ -765,18 +848,19 @@ def parse_offer_dict(
         "title": {"value": title, "tier": "verbatim"},
         "contract": {"value": contract, "tier": "verbatim"},
         "location": {"value": location, "tier": "verbatim"},
-        "remote": {"value": remote, "tier": "verbatim"},
+        "remote": {"value": remote, "raw": remote_raw, "tier": "verbatim"},
         "salary": {"value": salary, "tier": "verbatim"},
         "years": years_dict,
         "education": education_dict,
         "languages": [language.to_dict() for language in languages],
         "required_skills": {
-            skill: {"matched": required_map[skill].matched, "tier": required_map[skill].tier}
-            for skill in required
+            skill: required_map[skill].to_dict() for skill in required
         },
         "preferred_skills": {
-            skill: {"matched": preferred_map[skill].matched, "tier": preferred_map[skill].tier}
-            for skill in preferred
+            skill: preferred_map[skill].to_dict() for skill in preferred
+        },
+        "other_skills": {
+            skill: other_map[skill].to_dict() for skill in other
         },
         "unknown_skills": list(unknown),
     }
@@ -788,7 +872,9 @@ def parse_offer_dict(
         "description": description,
         "location": location,
         "contract": contract,
+        "contract_terms": extract_contract_terms(clean),
         "seniority": seniority,
+        "seniority_inferred": seniority_from_years(years.min_years, years.max_years),
         "remote": remote,
         "salary": salary,
         "responsibilities": list(responsibilities),
@@ -830,7 +916,45 @@ def _needs_review(warnings: list[str], offer: dict[str, Any]) -> list[str]:
         review.append("salary")
     if not offer["required_skills"]:
         review.append("required_skills")
+    if offer.get("unknown_skills"):
+        review.append("unknown_skills")
+    if "education_ambiguous" in warnings:
+        review.append("education_level")
+    if "ambiguous_years" in warnings:
+        review.append("experience")
     return review
+
+
+_PRESENCE_WARNINGS: tuple[tuple[str, str], ...] = (
+    ("missing_title", "title"),
+    ("missing_company", "company"),
+    ("missing_location", "location"),
+    ("missing_salary", "salary"),
+    ("missing_contract", "contract"),
+)
+
+
+def refresh_presence(
+    warnings: list[str], offer: dict[str, Any]
+) -> tuple[list[str], list[str]]:
+    """Recompute presence warnings against the final field values.
+
+    The hybrid merge fills fields after the regex pass ran, so copying the
+    regex warnings would keep calling populated fields "missing" and send
+    them to ``needs_review``. Returns the refreshed warnings and review list.
+    """
+    refreshed = list(warnings)
+    for warning, field in _PRESENCE_WARNINGS:
+        if offer.get(field):
+            refreshed = [item for item in refreshed if item != warning]
+        elif warning not in refreshed:
+            refreshed.append(warning)
+    if offer.get("required_skills"):
+        refreshed = [item for item in refreshed if item != "no_required_skills"]
+    elif "no_required_skills" not in refreshed:
+        refreshed.append("no_required_skills")
+    refreshed = list(dict.fromkeys(refreshed))
+    return refreshed, _needs_review(refreshed, offer)
 
 
 class DeterministicOfferParser:

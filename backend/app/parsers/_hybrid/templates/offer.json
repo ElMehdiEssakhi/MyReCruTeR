@@ -1,0 +1,35 @@
+{
+  "title": "verbatim-string",
+  "company": "verbatim-string",
+  "location": "verbatim-string",
+  "remote": "verbatim-string",
+  "seniority": "verbatim-string",
+  "contract": "verbatim-string",
+  "salary": "verbatim-string",
+  "experience_min_years": "verbatim-string",
+  "experience_max_years": "verbatim-string",
+  "education_level": "verbatim-string",
+  "description": "verbatim-string",
+  "responsibilities": [
+    "verbatim-string"
+  ],
+  "benefits": [
+    "verbatim-string"
+  ],
+  "languages": [
+    {
+      "language": "verbatim-string",
+      "level": "verbatim-string",
+      "requirement": "verbatim-string"
+    }
+  ],
+  "required_skills": [
+    "verbatim-string"
+  ],
+  "preferred_skills": [
+    "verbatim-string"
+  ],
+  "other_skills": [
+    "verbatim-string"
+  ]
+}
