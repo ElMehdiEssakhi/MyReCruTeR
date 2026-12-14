@@ -274,6 +274,67 @@ export interface OfferListResponse {
   offset: number;
 }
 
+/**
+ * GET /offers/{id}/matches (backend/app/services/matching.py).
+ * Deterministic scoring: required 60 / preferred 15 / languages 15 /
+ * experience 5 / education 5, renormalised over present components.
+ */
+export interface OfferMatchLanguage {
+  language: string;
+  lang_iso: string | null;
+  requirement: string;
+  level_required: string | null;
+  candidate_present: boolean;
+  candidate_level: string | null;
+  /** Null for non-required languages (informational only). */
+  credit: number | null;
+  met: boolean | null;
+}
+
+export interface OfferMatchBreakdown {
+  required_matched: string[];
+  required_missing: string[];
+  preferred_matched: string[];
+  preferred_missing: string[];
+  other_matched: string[];
+  languages: OfferMatchLanguage[];
+  experience: {
+    offer_min_years: number | null;
+    candidate_years: number;
+    met: boolean | null;
+  };
+  education: {
+    offer_min: string | null;
+    candidate_level: string | null;
+    met: boolean | null;
+  };
+}
+
+export interface OfferMatch {
+  document_id: string;
+  parse_id: string;
+  full_name: string;
+  city: string | null;
+  country_iso: string | null;
+  score: number;
+  breakdown: OfferMatchBreakdown;
+}
+
+export interface OfferMatchesResponse {
+  offer_id: string;
+  scoring_version: string;
+  offer_needs_review: boolean;
+  profiles_scored: number;
+  unscored_unknown_skills: string[];
+  required_skills: string[];
+  preferred_skills: string[];
+  other_skills: string[];
+  total: number;
+  limit: number;
+  offset: number;
+  matches: OfferMatch[];
+}
+
 export interface Registries {
   extractors: string[];
   parsers: string[];

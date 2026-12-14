@@ -1,6 +1,10 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { apiFetch } from "../api";
-import type { OfferDetail, OfferListResponse } from "../types";
+import type {
+  OfferDetail,
+  OfferListResponse,
+  OfferMatchesResponse,
+} from "../types";
 import { Elapsed } from "../components/Elapsed";
 import { ErrorBox } from "../components/ErrorBox";
 import { Field, text } from "../components/Field";
@@ -52,6 +56,10 @@ export function OffersTab() {
   const [detailError, setDetailError] = useState<unknown>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
 
+  const [matches, setMatches] = useState<OfferMatchesResponse | null>(null);
+  const [matchesError, setMatchesError] = useState<unknown>(null);
+  const [loadingMatches, setLoadingMatches] = useState(false);
+
   useEffect(() => {
     let cancelled = false;
     setLoadingList(true);
@@ -93,6 +101,33 @@ export function OffersTab() {
       })
       .finally(() => {
         if (!cancelled) setLoadingDetail(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (selectedId === null) {
+      setMatches(null);
+      setMatchesError(null);
+      return;
+    }
+    let cancelled = false;
+    setLoadingMatches(true);
+    setMatchesError(null);
+    setMatches(null);
+    apiFetch<OfferMatchesResponse>(`/offers/${selectedId}/matches`, {
+      query: { limit: 20, offset: 0 },
+    })
+      .then((response) => {
+        if (!cancelled) setMatches(response);
+      })
+      .catch((cause: unknown) => {
+        if (!cancelled) setMatchesError(cause);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingMatches(false);
       });
     return () => {
       cancelled = true;
@@ -497,6 +532,121 @@ export function OffersTab() {
                   />
                 )}
               </>
+            )}
+          </div>
+
+          <div className="border border-gray-400 p-3">
+            <div className="mb-2 flex flex-wrap items-center gap-3">
+              <h2 className="text-base font-bold">Candidate matches</h2>
+              {loadingMatches ? <Spinner label="GET /offers/{id}/matches" /> : null}
+              {matches === null ? null : (
+                <span className="text-xs text-gray-600">
+                  {matches.profiles_scored} profiles scored · scoring{" "}
+                  {matches.scoring_version}
+                </span>
+              )}
+            </div>
+            <ErrorBox error={matchesError} title="GET /offers/{id}/matches" />
+            {matches?.offer_needs_review ? (
+              <p className="mb-2 border border-amber-600 bg-amber-100 px-2 py-1 text-xs">
+                This offer is flagged needs_review — scores are provisional
+                until the parse is reviewed.
+              </p>
+            ) : null}
+            {matches === null || matches.matches.length === 0 ? (
+              <p className="text-sm text-gray-600">
+                {loadingMatches ? "Scoring candidates…" : "No candidate profiles to score yet."}
+              </p>
+            ) : (
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="bg-gray-100 text-left">
+                    <th className="border border-gray-300 px-2 py-1">#</th>
+                    <th className="border border-gray-300 px-2 py-1">Candidate</th>
+                    <th className="border border-gray-300 px-2 py-1">Score</th>
+                    <th className="border border-gray-300 px-2 py-1">Required skills</th>
+                    <th className="border border-gray-300 px-2 py-1">Languages / exp / edu</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {matches.matches.map((match, index) => {
+                    const { breakdown } = match;
+                    const languageSummary = breakdown.languages
+                      .filter((item) => item.requirement === "required")
+                      .map(
+                        (item) =>
+                          `${item.language}${item.candidate_level ? ` ${item.candidate_level}` : ""}${
+                            item.level_required ? ` (needs ${item.level_required})` : ""
+                          } ${item.met ? "✓" : "✗"}`,
+                      )
+                      .join(" · ");
+                    return (
+                      <tr key={match.parse_id} className="align-top">
+                        <td className="border border-gray-300 px-2 py-1">{index + 1}</td>
+                        <td className="border border-gray-300 px-2 py-1">
+                          <div>{text(match.full_name)}</div>
+                          <div className="text-xs text-gray-600">
+                            {text(match.city)}
+                            {match.country_iso ? ` (${match.country_iso})` : ""}
+                          </div>
+                        </td>
+                        <td className="border border-gray-300 px-2 py-1 font-bold">
+                          {match.score}
+                        </td>
+                        <td className="border border-gray-300 px-2 py-1 text-xs">
+                          <div>
+                            matched:{" "}
+                            {breakdown.required_matched.length === 0
+                              ? "—"
+                              : breakdown.required_matched.join(", ")}
+                          </div>
+                          {breakdown.required_missing.length === 0 ? null : (
+                            <div className="text-red-800">
+                              missing: {breakdown.required_missing.join(", ")}
+                            </div>
+                          )}
+                          {breakdown.preferred_matched.length === 0 ? null : (
+                            <div className="text-gray-600">
+                              preferred: {breakdown.preferred_matched.join(", ")}
+                            </div>
+                          )}
+                        </td>
+                        <td className="border border-gray-300 px-2 py-1 text-xs">
+                          <div>{languageSummary || "—"}</div>
+                          <div>
+                            {breakdown.experience.candidate_years}y experience
+                            {breakdown.experience.offer_min_years
+                              ? ` (min ${breakdown.experience.offer_min_years}y)`
+                              : ""}{" "}
+                            {breakdown.experience.met === null
+                              ? ""
+                              : breakdown.experience.met
+                                ? "✓"
+                                : "✗"}
+                          </div>
+                          <div>
+                            {text(breakdown.education.candidate_level) || "no degree recorded"}
+                            {breakdown.education.offer_min
+                              ? ` (min ${breakdown.education.offer_min})`
+                              : ""}{" "}
+                            {breakdown.education.met === null
+                              ? ""
+                              : breakdown.education.met
+                                ? "✓"
+                                : "✗"}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+            {matches === null || matches.unscored_unknown_skills.length === 0 ? null : (
+              <p className="mt-2 text-xs text-gray-600">
+                Unscored (not in the skill dictionary):{" "}
+                {matches.unscored_unknown_skills.join(", ")}
+              </p>
             )}
           </div>
 

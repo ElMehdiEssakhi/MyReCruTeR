@@ -29,6 +29,7 @@ from app.models import DOCUMENT_STATUSES
 from app.services.deletion import hard_delete_document
 from app.services.embeddings import EmbeddingError, embed_chunks
 from app.services.files import FileStore
+from app.services.matching import match_offer_candidates
 from app.parsers.offer_hybrid import build_offer_parser
 from app.services.offers import create_offer as create_offer_record
 from app.services.offers import get_offer as get_offer_record
@@ -306,6 +307,19 @@ def get_offer(
     if offer is None:
         raise HTTPException(status_code=404, detail="Offer not found")
     return offer_detail(offer)
+
+
+@router.get("/offers/{offer_id}/matches")
+def get_offer_matches(
+    offer_id: uuid.UUID,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    session: Session = Depends(get_session),
+) -> dict:
+    offer = get_offer_record(session, offer_id)
+    if offer is None:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    return match_offer_candidates(session, offer, limit=limit, offset=offset)
 
 
 @router.get("/candidates/search")
