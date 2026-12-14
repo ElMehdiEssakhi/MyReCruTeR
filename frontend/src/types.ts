@@ -291,21 +291,31 @@ export interface OfferMatchLanguage {
   met: boolean | null;
 }
 
+export interface OfferMatchUnknownHint {
+  unknown: string;
+  candidate_raw: string;
+}
+
 export interface OfferMatchBreakdown {
   required_matched: string[];
+  required_matched_via_text: string[];
   required_missing: string[];
   preferred_matched: string[];
+  preferred_matched_via_text: string[];
   preferred_missing: string[];
   other_matched: string[];
+  unknown_hints: OfferMatchUnknownHint[];
   languages: OfferMatchLanguage[];
   experience: {
     offer_min_years: number | null;
     candidate_years: number;
+    basis: string;
     met: boolean | null;
   };
   education: {
     offer_min: string | null;
     candidate_level: string | null;
+    credit: number | null;
     met: boolean | null;
   };
 }
@@ -332,6 +342,7 @@ export interface OfferMatchesResponse {
   total: number;
   limit: number;
   offset: number;
+  min_score: number | null;
   matches: OfferMatch[];
 }
 

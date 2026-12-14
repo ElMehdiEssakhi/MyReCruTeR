@@ -59,6 +59,7 @@ export function OffersTab() {
   const [matches, setMatches] = useState<OfferMatchesResponse | null>(null);
   const [matchesError, setMatchesError] = useState<unknown>(null);
   const [loadingMatches, setLoadingMatches] = useState(false);
+  const [minScoreText, setMinScoreText] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -117,8 +118,16 @@ export function OffersTab() {
     setLoadingMatches(true);
     setMatchesError(null);
     setMatches(null);
+    const parsedMinScore =
+      minScoreText.trim() === "" ? null : Number(minScoreText);
     apiFetch<OfferMatchesResponse>(`/offers/${selectedId}/matches`, {
-      query: { limit: 20, offset: 0 },
+      query: {
+        limit: 20,
+        offset: 0,
+        ...(parsedMinScore !== null && !Number.isNaN(parsedMinScore)
+          ? { min_score: parsedMinScore }
+          : {}),
+      },
     })
       .then((response) => {
         if (!cancelled) setMatches(response);
@@ -132,7 +141,7 @@ export function OffersTab() {
     return () => {
       cancelled = true;
     };
-  }, [selectedId]);
+  }, [selectedId, minScoreText]);
 
   function patch(key: string, changes: Partial<OfferSendItem>) {
     setItems((previous) =>
@@ -545,6 +554,18 @@ export function OffersTab() {
                   {matches.scoring_version}
                 </span>
               )}
+              <label className="flex items-center gap-1 text-xs text-gray-600">
+                min score
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={minScoreText}
+                  onChange={(event) => setMinScoreText(event.target.value)}
+                  placeholder="any"
+                  className="w-16 border border-gray-400 px-1 py-0.5 text-xs"
+                />
+              </label>
             </div>
             <ErrorBox error={matchesError} title="GET /offers/{id}/matches" />
             {matches?.offer_needs_review ? (
@@ -592,6 +613,13 @@ export function OffersTab() {
                         </td>
                         <td className="border border-gray-300 px-2 py-1 font-bold">
                           {match.score}
+                          {match.score >= 75
+                            ? " Strong"
+                            : match.score >= 60
+                              ? " Good"
+                              : match.score >= 45
+                                ? " Fair"
+                                : ""}
                         </td>
                         <td className="border border-gray-300 px-2 py-1 text-xs">
                           <div>
@@ -608,6 +636,29 @@ export function OffersTab() {
                           {breakdown.preferred_matched.length === 0 ? null : (
                             <div className="text-gray-600">
                               preferred: {breakdown.preferred_matched.join(", ")}
+                            </div>
+                          )}
+                          {breakdown.required_matched_via_text.length === 0 &&
+                          breakdown.preferred_matched_via_text.length === 0
+                            ? null
+                            : (
+                              <div className="text-gray-600">
+                                via CV text:{" "}
+                                {[
+                                  ...breakdown.required_matched_via_text,
+                                  ...breakdown.preferred_matched_via_text,
+                                ].join(", ")}
+                              </div>
+                            )}
+                          {breakdown.unknown_hints.length === 0 ? null : (
+                            <div className="text-gray-600">
+                              possible:{" "}
+                              {breakdown.unknown_hints
+                                .map(
+                                  (hint) =>
+                                    `${hint.candidate_raw} (? ${hint.unknown})`,
+                                )
+                                .join("; ")}
                             </div>
                           )}
                         </td>

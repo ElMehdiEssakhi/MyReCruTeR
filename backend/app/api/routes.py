@@ -314,12 +314,15 @@ def get_offer_matches(
     offer_id: uuid.UUID,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    min_score: float | None = Query(default=None, ge=0, le=100),
     session: Session = Depends(get_session),
 ) -> dict:
     offer = get_offer_record(session, offer_id)
     if offer is None:
         raise HTTPException(status_code=404, detail="Offer not found")
-    return match_offer_candidates(session, offer, limit=limit, offset=offset)
+    return match_offer_candidates(
+        session, offer, limit=limit, offset=offset, min_score=min_score
+    )
 
 
 @router.get("/candidates/search")
