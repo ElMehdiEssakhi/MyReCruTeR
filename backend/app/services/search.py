@@ -3,6 +3,14 @@
 City and language filters are case-insensitive. Skills accept ``any`` or
 ``all``. Free text uses the combined French+English tsvector stored on
 ``text_extractions``.
+
+Free text is **OR-ed lexemes**, not ``plainto_tsquery``. ``plainto_tsquery``
+ANDs every word, so "python sql" only matched documents containing both and a
+natural-language phrase ("développeur backend avec de l'expérience") almost
+never matched anything. Each word becomes its own query and ``ts_rank_cd``
+orders by how much of the query the document covers, which is the behaviour
+users expect from a search box. ``tsquery_expression`` is shared with
+``services.profiles`` so both endpoints search the same way.
 """
 
 from __future__ import annotations
@@ -17,12 +25,37 @@ from sqlalchemy.orm import Session
 from app.models import Document, Parse, TextExtraction
 
 _WHITESPACE = re.compile(r"\s+")
+# A "word" here is a run of letters/digits; accents are letters in Unicode.
+_LEXEMES = re.compile(r"[^\W_]+", re.UNICODE)
+MAX_QUERY_LEXEMES = 12
 
 
 def _clean_snippet(value: str | None) -> str:
     if not value:
         return ""
     return _WHITESPACE.sub(" ", value).strip()[:400]
+
+
+def tsquery_expression(query: str) -> Any | None:
+    """OR every word of ``query`` over both dictionaries, or ``None``.
+
+    Each token goes through ``plainto_tsquery`` separately, so stopwords and
+    punctuation are handled by PostgreSQL and no user text ever reaches
+    ``to_tsquery`` as syntax. Returns ``None`` when the query has no usable
+    word (the caller then applies no text condition at all).
+    """
+    tokens = _LEXEMES.findall((query or "").lower())[:MAX_QUERY_LEXEMES]
+    if not tokens:
+        return None
+    parts = [
+        func.plainto_tsquery(config, token)
+        for token in tokens
+        for config in ("french", "english")
+    ]
+    expression = parts[0]
+    for part in parts[1:]:
+        expression = expression.op("||")(part)
+    return expression
 
 
 def search_candidates(
@@ -95,10 +128,8 @@ def search_candidates(
         params["languages"] = language_values
 
     q = (query or "").strip()
-    if q:
-        tsquery = func.plainto_tsquery("french", q).op("||")(
-            func.plainto_tsquery("english", q)
-        )
+    tsquery = tsquery_expression(q) if q else None
+    if tsquery is not None:
         conditions.append(TextExtraction.search_vector.op("@@")(tsquery))
         snippet_expression = func.ts_headline(
             "french",

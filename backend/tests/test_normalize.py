@@ -49,7 +49,9 @@ CV = {
             "start": "Août",
             "end": "Septembre 2026",
             "is_current": False,
-            "bullets": ["Conçu une plateforme adaptative."],
+            "bullets": [
+                "Conçu une plateforme adaptative de recommandation en Python."
+            ],
         },
         {
             "title": "Data Engineer",
@@ -58,7 +60,9 @@ CV = {
             "start": "Janvier 2024",
             "end": "Present",
             "is_current": True,
-            "bullets": ["Pipeline ETL."],
+            "bullets": [
+                "Construit des pipelines ETL avec Airflow et PostgreSQL."
+            ],
         },
     ],
     "education": [
@@ -341,7 +345,16 @@ class NormalizeParseTests(DatabaseTestCase):
             ).all()
             kinds = sorted(chunk.kind for chunk in chunks)
             self.assertEqual(
-                kinds, ["education", "experience", "experience", "skills", "summary"]
+                kinds,
+                [
+                    "bullet",
+                    "bullet",
+                    "education",
+                    "experience",
+                    "experience",
+                    "skills",
+                    "summary",
+                ],
             )
             for chunk in chunks:
                 self.assertIsNone(chunk.embedding)
@@ -399,11 +412,21 @@ class NormalizeParseTests(DatabaseTestCase):
             self.assertEqual(
                 chunks["experience:0"],
                 "Stage - Ingénierie IA — Web4Jobs SARL (2026-08–2026-09)\n"
-                "Conçu une plateforme adaptative.",
+                "Conçu une plateforme adaptative de recommandation en Python.",
             )
             self.assertEqual(
                 chunks["experience:1"],
-                "Data Engineer — Acme (2024-01–présent)\nPipeline ETL.",
+                "Data Engineer — Acme (2024-01–présent)\n"
+                "Construit des pipelines ETL avec Airflow et PostgreSQL.",
+            )
+            # One bullet chunk per bullet: the unit semantic matching scores.
+            self.assertEqual(
+                chunks["experience:0:bullet:0"],
+                "Conçu une plateforme adaptative de recommandation en Python.",
+            )
+            self.assertEqual(
+                chunks["experience:1:bullet:0"],
+                "Construit des pipelines ETL avec Airflow et PostgreSQL.",
             )
             self.assertEqual(
                 chunks["education"],
@@ -413,6 +436,42 @@ class NormalizeParseTests(DatabaseTestCase):
                 sorted(chunks["skills"].split(", ")),
                 ["Docker", "PostgreSQL", "Python"],
             )
+
+    def test_short_bullets_are_skipped_and_long_ones_are_redacted(self) -> None:
+        cv = {
+            "identity": {
+                "full_name": "Sara Fassi",
+                "email": "sara.fassi@example.fr",
+            },
+            "experiences": [
+                {
+                    "title": "Data Engineer",
+                    "company": "Acme",
+                    "type": "cdi",
+                    "start": "Janvier 2024",
+                    "end": "Present",
+                    "is_current": True,
+                    "bullets": [
+                        "ETL.",
+                        "Appelé sara.fassi@example.fr pour valider les livraisons.",
+                    ],
+                }
+            ],
+        }
+        with self.session() as session:
+            parse = seed_parse(session, cv, self.settings)
+            session.commit()
+
+            bullets = session.scalars(
+                select(Chunk)
+                .where(Chunk.parse_id == parse.id, Chunk.kind == "bullet")
+                .order_by(Chunk.source_ref)
+            ).all()
+            # "ETL." is below the minimum: it would be pure noise as evidence.
+            self.assertEqual(len(bullets), 1)
+            self.assertEqual(bullets[0].source_ref, "experience:0:bullet:1")
+            self.assertNotIn("sara.fassi@example.fr", bullets[0].text)
+            self.assertIn("[redacted]", bullets[0].text)
 
     def test_normalize_is_idempotent(self) -> None:
         with self.session() as session:

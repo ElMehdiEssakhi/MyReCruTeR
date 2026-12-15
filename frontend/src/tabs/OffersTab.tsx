@@ -60,6 +60,8 @@ export function OffersTab() {
   const [matchesError, setMatchesError] = useState<unknown>(null);
   const [loadingMatches, setLoadingMatches] = useState(false);
   const [minScoreText, setMinScoreText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<unknown>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -213,6 +215,32 @@ export function OffersTab() {
   const total = data?.total ?? 0;
   const shownFrom = data === null || data.items.length === 0 ? 0 : data.offset + 1;
   const shownTo = data === null ? 0 : data.offset + data.items.length;
+
+  async function handleDeleteOffer() {
+    if (selectedId === null || deleting) return;
+    const label = detail?.title ? `${detail.title} (${selectedId})` : selectedId;
+    if (
+      !window.confirm(
+        `Delete offer ${label}? Its requirement units, vectors and skill links are deleted with it.`,
+      )
+    ) {
+      return;
+    }
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await apiFetch<null>(`/offers/${selectedId}`, { method: "DELETE" });
+      setSelectedId(null);
+      setDetail(null);
+      setMatches(null);
+      setMatchesError(null);
+      setRefreshKey((value) => value + 1);
+    } catch (error) {
+      setDeleteError(error);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -432,8 +460,20 @@ export function OffersTab() {
               <h2 className="text-base font-bold">Offer detail (from database)</h2>
               <span className="font-mono text-xs">{selectedId}</span>
               {loadingDetail ? <Spinner label="GET /offers/{id}" /> : null}
+              <button
+                type="button"
+                onClick={() => {
+                  void handleDeleteOffer();
+                }}
+                disabled={deleting}
+                title="DELETE /offers/{id}: removes the offer, its requirement units and vectors, and its skill links."
+                className="ml-auto border border-red-700 bg-red-50 px-2 py-0.5 text-xs text-red-800 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {deleting ? "deleting…" : "delete offer"}
+              </button>
             </div>
             <ErrorBox error={detailError} title="GET /offers/{id}" />
+            <ErrorBox error={deleteError} title="DELETE /offers/{id}" />
             {detail === null ? null : (
               <>
                 <Field label="id" value={text(detail.id)} />
@@ -549,10 +589,22 @@ export function OffersTab() {
               <h2 className="text-base font-bold">Candidate matches</h2>
               {loadingMatches ? <Spinner label="GET /offers/{id}/matches" /> : null}
               {matches === null ? null : (
-                <span className="text-xs text-gray-600">
-                  {matches.profiles_scored} profiles scored · scoring{" "}
-                  {matches.scoring_version}
-                </span>
+                <>
+                  <span className="text-xs text-gray-600">
+                    {matches.profiles_scored} profiles scored · scoring{" "}
+                    {matches.scoring_version}
+                  </span>
+                  {matches.semantic_available ? null : (
+                    <span
+                      className="border border-amber-600 bg-amber-100 px-2 py-0.5 text-xs text-amber-900"
+                      title="matching-2.0 needs current bge-m3 vectors on the offer and on every candidate in this response; the whole response falls back to matching-1.1 rather than mixing scores."
+                    >
+                      semantic off: {matches.semantic_status} ·{" "}
+                      <code>python -m app.cli embed</code> (add{" "}
+                      <code>--offers</code> for offer units)
+                    </span>
+                  )}
+                </>
               )}
               <label className="flex items-center gap-1 text-xs text-gray-600">
                 min score
@@ -685,6 +737,16 @@ export function OffersTab() {
                               : breakdown.education.met
                                 ? "✓"
                                 : "✗"}
+                          </div>
+                          <div className="text-gray-600">
+                            semantic{" "}
+                            {breakdown.semantic_score === null
+                              ? "off (matching-1.1 fallback)"
+                              : `${Math.round(breakdown.semantic_score * 100)}% (${
+                                  breakdown.semantic.filter(
+                                    (item) => item.evidenced,
+                                  ).length
+                                }/${breakdown.semantic.length} evidenced)`}
                           </div>
                         </td>
                       </tr>

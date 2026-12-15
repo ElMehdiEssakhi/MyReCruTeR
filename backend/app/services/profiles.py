@@ -1,9 +1,15 @@
 """Read-side queries over the derived profile tables.
 
-Filters run in SQL first. An optional free-text ``q`` only reorders the already
-filtered set by chunk-vector distance; chunks without an embedding (the normal
-case until the separate embedding job runs) are skipped and the result keeps the
-filters-only order.
+Filters run in SQL first. An optional free-text ``q`` filters and ranks the
+already filtered set with PostgreSQL full-text search over the stored
+extraction (``services.search.tsquery_expression``: OR-ed lexemes over the
+French and English dictionaries, ordered by ``ts_rank_cd``).
+
+``q`` used to *reorder* the filtered set by chunk-vector distance. That was
+dropped: it reordered instead of filtering, depended on an embedding job that
+may never have run, and loaded a torch model on the request path. ``q`` now
+behaves like a search box - documents that match no word are excluded, which
+is a behaviour change callers can observe.
 """
 
 from __future__ import annotations
@@ -15,43 +21,27 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import (
-    Chunk,
     Document,
+    Parse,
     Profile,
     ProfileEducation,
     ProfileExperience,
     ProfileLanguage,
     ProfileSkill,
     Skill,
+    TextExtraction,
 )
-from app.services.embeddings import EMBEDDING_MODEL
 from app.services.normalize import (
     country_to_iso,
     language_iso,
     normalize_key,
     normalize_text,
 )
+from app.services.search import tsquery_expression
 
 logger = logging.getLogger(__name__)
 
 CEFR_RANK = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5, "C2": 6}
-
-_query_embedder = None
-
-
-def _query_vector(text: str) -> list[float] | None:
-    """Lazy query embedding. Any failure just disables ranking for this call."""
-    global _query_embedder
-    try:
-        from sentence_transformers import SentenceTransformer
-
-        if _query_embedder is None:
-            _query_embedder = SentenceTransformer(EMBEDDING_MODEL)
-        vector = _query_embedder.encode(text, normalize_embeddings=True)
-        return [float(value) for value in vector]
-    except Exception:
-        logger.warning("query_embedding_unavailable model=%s", EMBEDDING_MODEL)
-        return None
 
 
 def _resolve_skill_ids(session: Session, values: list[str]) -> list[int] | None:
@@ -171,57 +161,40 @@ def search_profiles(
             )
         conditions.append(select(ProfileLanguage.parse_id).where(*lang_conditions).exists())
 
+    q = (query or "").strip()
+    tsquery = tsquery_expression(q) if q else None
+    if tsquery is not None:
+        conditions.append(TextExtraction.search_vector.op("@@")(tsquery))
+
+    # The conditions reference ``Document`` and, with ``q``, ``TextExtraction``,
+    # so both statements need the same joins. Profile -> Parse -> TextExtraction
+    # is 1:1, so the joins cannot multiply rows.
     base = (
         select(Profile.parse_id)
         .join(Document, Document.id == Profile.document_id)
+        .join(Parse, Parse.id == Profile.parse_id)
+        .join(TextExtraction, TextExtraction.id == Parse.extraction_id)
         .where(*conditions)
     )
     total = int(
         session.scalar(select(func.count()).select_from(base.subquery())) or 0
     )
 
-    ranked = None
-    q = (query or "").strip()
-    if q:
-        has_vectors = session.scalar(
-            select(Chunk.id)
-            .join(Profile, Profile.parse_id == Chunk.parse_id)
-            .join(Document, Document.id == Profile.document_id)
-            .where(*conditions, Chunk.embedding.is_not(None))
-            .limit(1)
-        )
-        vector = _query_vector(q) if has_vectors is not None else None
-        if vector is not None:
-            ranked = (
-                select(
-                    Chunk.parse_id.label("parse_id"),
-                    func.min(Chunk.embedding.cosine_distance(vector)).label("distance"),
-                )
-                .where(Chunk.embedding.is_not(None))
-                .group_by(Chunk.parse_id)
-                .subquery()
-            )
-
-    # The conditions above reference ``Document.deleted_at``, so the statement
-    # needs the same join as ``base``; without it PostgreSQL cross-joins every
-    # document and each profile shows up once per non-deleted document.
-    statement = select(Profile).join(
-        Document, Document.id == Profile.document_id
+    statement = (
+        select(Profile)
+        .join(Document, Document.id == Profile.document_id)
+        .join(Parse, Parse.id == Profile.parse_id)
+        .join(TextExtraction, TextExtraction.id == Parse.extraction_id)
     )
-    if ranked is not None:
-        statement = statement.outerjoin(
-            ranked, ranked.c.parse_id == Profile.parse_id
-        ).add_columns(ranked.c.distance)
-        order_by = [
-            ranked.c.distance.asc().nulls_last(),
-            Profile.last_end_date.desc().nulls_last(),
-            Profile.parse_id,
-        ]
-    else:
-        order_by = [
-            Profile.last_end_date.desc().nulls_last(),
-            Profile.parse_id,
-        ]
+    order_by = [
+        Profile.last_end_date.desc().nulls_last(),
+        Profile.parse_id,
+    ]
+    if tsquery is not None:
+        order_by.insert(
+            0,
+            func.ts_rank_cd(TextExtraction.search_vector, tsquery).desc(),
+        )
 
     offset = (page - 1) * page_size
     rows = session.execute(
@@ -269,10 +242,7 @@ def search_profiles(
             degrees_by_parse.setdefault(parse_id, []).append(level)
 
     items = []
-    for index, profile in enumerate(profiles):
-        distance = None
-        if ranked is not None:
-            distance = rows[index][1]
+    for profile in profiles:
         items.append(
             {
                 "document_id": str(profile.document_id),
@@ -305,7 +275,6 @@ def search_profiles(
                 "skills": skills_by_parse.get(profile.parse_id, []),
                 "languages": languages_by_parse.get(profile.parse_id, []),
                 "degree_levels": sorted(degrees_by_parse.get(profile.parse_id, [])),
-                "distance": float(distance) if distance is not None else None,
             }
         )
 
@@ -362,4 +331,4 @@ def find_duplicates(session: Session, document_id: Any) -> dict[str, Any]:
     return {"items": items}
 
 
-__all__ = ["EMBEDDING_MODEL", "find_duplicates", "search_profiles"]
+__all__ = ["find_duplicates", "search_profiles"]

@@ -20,22 +20,41 @@ skill absent from ``profile_skills`` but present (canonical or alias) in
 the candidate's extracted text still counts toward coverage, labelled
 ``*_matched_via_text`` in the breakdown. Loading every candidate text
 per request is fine at dev scale; a tsvector prefilter is the scaling
-path. Vector similarity over chunks is a later blend on top of this
-baseline (see ``services.profiles`` for the existing ``q`` path).
+path.
+
+Matching 2.0 adds one semantic component on top of 1.1: the offer's own
+free-text requirement units (title, description sentences, duties) are
+compared to the candidate's evidence chunks (summary, experience block, and
+one chunk per bullet), and the mean of the top-k cosines is calibrated to
+[0, 1] in ``services.semantic``. It is a *soft* signal: exact skill
+coverage, languages, years and education keep their formulas and their
+share, and a missing required skill still only lowers the score.
+
+The component is all-or-nothing per response. If any candidate in the scored
+set (or the offer) does not carry current-model embeddings, the whole
+response falls back to 1.1 with ``scoring_version = "matching-1.1"``:
+mixing 1.1-style and 2.0-style components inside one ranking would make the
+scores incomparable. Semantic scoring is also disabled when the offer has no
+free-text requirements at all, which is the one case where 2.0 is 1.1.
 """
 
 from __future__ import annotations
 
+import logging
 import re
 import uuid
-from typing import Any
+from dataclasses import dataclass, field
+from typing import Any, Sequence
 
-from sqlalchemy import select
+import numpy as np
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import (
+    Chunk,
     Document,
     Offer,
+    OfferChunk,
     OfferSkill,
     Parse,
     Profile,
@@ -47,9 +66,14 @@ from app.models import (
     TextExtraction,
 )
 from app.parsers._offer_norm import _degree_rank, fold
+from app.services import semantic
+from app.services.embeddings import EMBEDDING_MODEL
 from app.services.normalize import cefr_level, language_iso
 
-SCORING_VERSION = "matching-1.1"
+logger = logging.getLogger(__name__)
+
+SCORING_VERSION = "matching-2.0"
+FALLBACK_SCORING_VERSION = "matching-1.1"
 
 # Component weights; present components renormalise to this total.
 _WEIGHT_REQUIRED = 0.60
@@ -57,6 +81,16 @@ _WEIGHT_PREFERRED = 0.15
 _WEIGHT_LANGUAGES = 0.15
 _WEIGHT_EXPERIENCE = 0.05
 _WEIGHT_EDUCATION = 0.05
+# matching-2.0: the 1.1 weights are unchanged, but the total becomes 1.20,
+# so the shares renormalise: required skills 60% -> 50% (0.60/1.20),
+# preferred 12.5%, languages 12.5%, experience/education 4.2% each. Falling
+# back to 1.1 restores the exact 1.1 shares because the component is absent.
+_WEIGHT_SEMANTIC = 0.20
+
+# Chunk kinds used as evidence. ``skills`` is a bag of canonical names and
+# ``education`` is already scored structurally: both would add noise.
+_EVIDENCE_KINDS = ("summary", "experience", "bullet")
+_SNIPPET_CHARS = 400
 
 CEFR_RANK = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5, "C2": 6}
 
@@ -133,6 +167,164 @@ def _distinctive_tokens(text: str) -> set[str]:
         for token in re.findall(r"[a-z0-9]+", fold(text))
         if len(token) >= 4
     }
+
+
+def _snippet(text: str, limit: int = _SNIPPET_CHARS) -> str:
+    text = " ".join((text or "").split())
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "\u2026"
+
+
+@dataclass
+class _SemanticState:
+    """Result of the 2.0 readiness check and, if ready, the scores."""
+
+    ready: bool
+    reason: str
+    requirements: tuple[semantic.Requirement, ...] = ()
+    chunks: tuple[Chunk, ...] = ()
+    matches: dict[str, list[semantic.RequirementMatch]] = field(
+        default_factory=dict
+    )
+
+
+def _chunk_counts(
+    session: Session, parse_ids: Sequence[uuid.UUID]
+) -> tuple[dict[uuid.UUID, int], dict[uuid.UUID, int]]:
+    """``(total, current-model)`` chunk counts per parse."""
+    totals = {parse_id: 0 for parse_id in parse_ids}
+    current = {parse_id: 0 for parse_id in parse_ids}
+    if not parse_ids:
+        return totals, current
+    rows = session.execute(
+        select(
+            Chunk.parse_id,
+            Chunk.model_name,
+            Chunk.embedding.is_not(None),
+            func.count(),
+        )
+        .where(Chunk.parse_id.in_(list(parse_ids)))
+        .group_by(
+            Chunk.parse_id, Chunk.model_name, Chunk.embedding.is_not(None)
+        )
+    ).all()
+    for parse_id, model_name, has_vector, count in rows:
+        totals[parse_id] = totals.get(parse_id, 0) + count
+        if model_name == EMBEDDING_MODEL and has_vector:
+            current[parse_id] = current.get(parse_id, 0) + count
+    return totals, current
+
+
+def _load_semantic_state(
+    session: Session, offer: Offer, parse_ids: Sequence[uuid.UUID]
+) -> _SemanticState:
+    """Load requirement/evidence vectors and score them, or explain why not.
+
+    The gate is deliberately strict: every candidate chunk and every offer
+    unit must carry a vector from the *current* model. A single stale row
+    would give that candidate a component the others do not have, and the
+    scores would no longer be comparable - so the whole response falls back
+    instead. That makes a complete ``python -m app.cli embed --force`` (plus
+    ``embed --offers``) the prerequisite for turning matching-2.0 on.
+    """
+    requirements = semantic.offer_requirements(
+        {
+            "title": offer.title,
+            "description": (offer.offer or {}).get("description") or "",
+            "responsibilities": (offer.offer or {}).get("responsibilities") or [],
+        }
+    )
+    if not requirements:
+        return _SemanticState(False, "offer_has_no_requirements")
+
+    offer_rows = list(
+        session.scalars(
+            select(OfferChunk).where(OfferChunk.offer_id == offer.id)
+        )
+    )
+    by_ref = {(row.kind, row.source_ref): row for row in offer_rows}
+    aligned: list[tuple[semantic.Requirement, OfferChunk]] = []
+    for requirement in requirements:
+        row = by_ref.get((requirement.kind, requirement.source_ref))
+        if row is None:
+            return _SemanticState(False, "offer_chunks_not_synced")
+        if row.embedding is None or row.model_name != EMBEDDING_MODEL:
+            return _SemanticState(False, "offer_chunks_stale")
+        aligned.append((requirement, row))
+    if len(offer_rows) != len(requirements):
+        # Extra rows mean the offer was rebuilt without a sync; the matched
+        # subset would silently ignore a requirement.
+        return _SemanticState(False, "offer_chunks_not_synced")
+
+    totals, current = _chunk_counts(session, parse_ids)
+    for parse_id in parse_ids:
+        if totals.get(parse_id, 0) == 0 or current.get(parse_id, 0) != totals.get(
+            parse_id, 0
+        ):
+            logger.info(
+                "semantic_disabled reason=candidate_chunks_stale parse_id=%s",
+                parse_id,
+            )
+            return _SemanticState(False, "candidate_chunks_stale")
+
+    evidence = list(
+        session.scalars(
+            select(Chunk)
+            .where(
+                Chunk.parse_id.in_(list(parse_ids)),
+                Chunk.kind.in_(_EVIDENCE_KINDS),
+                Chunk.model_name == EMBEDDING_MODEL,
+                Chunk.embedding.is_not(None),
+            )
+            .order_by(Chunk.parse_id, Chunk.kind, Chunk.source_ref)
+        )
+    )
+    if not evidence:
+        return _SemanticState(False, "no_evidence_chunks")
+
+    req_vectors = np.asarray(
+        [row.embedding for _requirement, row in aligned], dtype=np.float64
+    )
+    chunk_vectors = np.asarray(
+        [row.embedding for row in evidence], dtype=np.float64
+    )
+    owners = [str(row.parse_id) for row in evidence]
+    matches = semantic.score_requirements(
+        req_vectors,
+        chunk_vectors,
+        owners,
+        requirements=[requirement for requirement, _row in aligned],
+    )
+    return _SemanticState(
+        True,
+        "ready",
+        requirements=tuple(requirement for requirement, _row in aligned),
+        chunks=tuple(evidence),
+        matches=matches,
+    )
+
+
+def _semantic_breakdown(
+    matches: Sequence[semantic.RequirementMatch], state: _SemanticState
+) -> list[dict[str, Any]]:
+    """Per-requirement explanation; the evidence is the winning chunk."""
+    items: list[dict[str, Any]] = []
+    for match in matches:
+        evidence = (
+            state.chunks[match.chunk_indices[0]] if match.chunk_indices else None
+        )
+        items.append(
+            {
+                "requirement": match.requirement.text,
+                "kind": match.requirement.kind,
+                "source_ref": match.requirement.source_ref,
+                "score": round(match.score, 4),
+                "coverage": round(match.coverage, 4),
+                "evidenced": match.evidenced,
+                "evidence": _snippet(evidence.text) if evidence else "",
+                "evidence_ref": evidence.source_ref if evidence else "",
+            }
+        )
+    return items
 
 
 def match_offer_candidates(
@@ -264,6 +456,10 @@ def match_offer_candidates(
     def names(ids: set[int]) -> list[str]:
         return sorted(canonical_by_id[skill_id] for skill_id in ids if skill_id in canonical_by_id)
 
+    semantic_state = _load_semantic_state(
+        session, offer, [profile.parse_id for profile in profiles]
+    )
+
     # --- scoring ------------------------------------------------------------
     scored: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
     for profile in profiles:
@@ -365,6 +561,19 @@ def match_offer_candidates(
                 education_credit = 0.0
             components.append((_WEIGHT_EDUCATION, education_credit))
 
+        # Semantic evidence: one component, only when the whole response is
+        # on the current model (see _load_semantic_state). A candidate with
+        # no evidence chunks scores 0 here rather than losing the component,
+        # so every candidate keeps the same denominator.
+        semantic_value = 0.0
+        semantic_matches: list[semantic.RequirementMatch] = []
+        if semantic_state.ready:
+            semantic_matches = semantic_state.matches.get(
+                str(profile.parse_id), []
+            )
+            semantic_value = semantic.aggregate(semantic_matches)
+            components.append((_WEIGHT_SEMANTIC, semantic_value))
+
         # Display-only hints for unscored unknown skills: a raw,
         # uncanonicalised candidate skill sharing a distinctive token.
         unknown_hints: list[dict[str, str]] = []
@@ -418,6 +627,10 @@ def match_offer_candidates(
                     "credit": education_credit,
                     "met": education_met,
                 },
+                "semantic": _semantic_breakdown(semantic_matches, semantic_state),
+                "semantic_score": (
+                    round(semantic_value, 4) if semantic_state.ready else None
+                ),
             },
         }
         sort_key = (
@@ -437,7 +650,11 @@ def match_offer_candidates(
 
     return {
         "offer_id": str(offer.id),
-        "scoring_version": SCORING_VERSION,
+        "scoring_version": (
+            SCORING_VERSION if semantic_state.ready else FALLBACK_SCORING_VERSION
+        ),
+        "semantic_available": semantic_state.ready,
+        "semantic_status": semantic_state.reason,
         "offer_needs_review": bool((offer.meta or {}).get("needs_review")),
         "profiles_scored": profiles_scored,
         "unscored_unknown_skills": unknown_skills,

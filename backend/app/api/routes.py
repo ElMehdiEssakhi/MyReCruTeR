@@ -32,6 +32,7 @@ from app.services.files import FileStore
 from app.services.matching import match_offer_candidates
 from app.parsers.offer_hybrid import build_offer_parser
 from app.services.offers import create_offer as create_offer_record
+from app.services.offers import delete_offer as delete_offer_record
 from app.services.offers import get_offer as get_offer_record
 from app.services.offers import list_offers as list_offer_records
 from app.services.pipeline import DocumentPipeline, EmbeddingOutcome, PipelineError
@@ -277,7 +278,12 @@ def create_offer(
                 "available": ["offer_regex", "offer_hybrid"],
             },
         ) from exc
-    outcome = create_offer_record(session, payload.text, parser=offer_parser)
+    outcome = create_offer_record(
+        session,
+        payload.text,
+        parser=offer_parser,
+        embed=settings.embed_after_parse,
+    )
     result = offer_detail(outcome.offer)
     result["duplicate"] = outcome.duplicate
     return result
@@ -307,6 +313,18 @@ def get_offer(
     if offer is None:
         raise HTTPException(status_code=404, detail="Offer not found")
     return offer_detail(offer)
+
+
+@router.delete("/offers/{offer_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_offer(
+    offer_id: uuid.UUID,
+    session: Session = Depends(get_session),
+) -> Response:
+    offer = get_offer_record(session, offer_id)
+    if offer is None:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    delete_offer_record(session, offer)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/offers/{offer_id}/matches")

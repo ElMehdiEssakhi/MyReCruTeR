@@ -3,7 +3,7 @@
     python -m app.cli ingest PATH...
     python -m app.cli reextract DOCUMENT_ID
     python -m app.cli backfill-derived
-    python -m app.cli embed [--parse-id ID] [--force]
+    python -m app.cli embed [--parse-id ID] [--offers] [--offer-id ID] [--force]
     python -m app.cli purge [--days N] [--yes]
     python -m app.cli worker
 """
@@ -23,7 +23,12 @@ from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory
 from app.models import Document, Parse, utcnow
 from app.services.deletion import hard_delete_document
-from app.services.embeddings import EMBEDDING_MODEL, EmbeddingError, embed_chunks
+from app.services.embeddings import (
+    EMBEDDING_MODEL,
+    EmbeddingError,
+    embed_chunks,
+    embed_offer_chunks,
+)
 from app.services.files import FileStore
 from app.services.normalize import normalize_parse
 from app.services.pipeline import DocumentPipeline
@@ -173,33 +178,58 @@ def cmd_backfill_derived(
 def cmd_embed(
     *,
     parse_id: uuid.UUID | None = None,
+    offer_id: uuid.UUID | None = None,
+    offers: bool = False,
     force: bool = False,
     limit: int | None = None,
     factory=None,
     encoder=None,
 ) -> int:
-    """Fill ``chunks.embedding`` with the multilingual MiniLM model."""
+    """Fill ``chunks.embedding`` and ``offer_chunks.embedding`` with bge-m3.
+
+    ``--offers`` embeds offer requirement units only, ``--parse-id`` one
+    candidate's chunks only; with neither flag both sides are filled, which is
+    what matching-2.0 needs before it can score anything. Embeddings are left
+    NULL by ingestion: this is the only thing that fills them.
+    """
     if factory is None:
         factory = _session_factory()[1]
 
+    embed_profiles = not offers
+    embed_offers = offers or offer_id is not None or parse_id is None
+
     with factory() as session:
         try:
-            stats = embed_chunks(
-                session,
-                parse_id=parse_id,
-                force=force,
-                limit=limit,
-                encoder=encoder,
-            )
+            if embed_profiles:
+                stats = embed_chunks(
+                    session,
+                    parse_id=parse_id,
+                    force=force,
+                    limit=limit,
+                    encoder=encoder,
+                )
+                print(
+                    f"profiles selected={stats.selected}\tembedded={stats.embedded}\t"
+                    f"skipped={stats.skipped}"
+                )
+            if embed_offers:
+                offer_stats = embed_offer_chunks(
+                    session,
+                    offer_id=offer_id,
+                    force=force,
+                    limit=limit,
+                    encoder=encoder,
+                )
+                print(
+                    f"offers selected={offer_stats.selected}\t"
+                    f"embedded={offer_stats.embedded}\tskipped={offer_stats.skipped}"
+                )
         except EmbeddingError as exc:
             session.rollback()
             print(f"Embedding unavailable: {exc}")
             return 1
         session.commit()
-    print(
-        f"selected={stats.selected}\tembedded={stats.embedded}\t"
-        f"skipped={stats.skipped}\tmodel={EMBEDDING_MODEL}"
-    )
+    print(f"model={EMBEDDING_MODEL}")
     return 0
 
 
@@ -263,13 +293,19 @@ def main(argv: list[str] | None = None) -> int:
 
     embed = sub.add_parser(
         "embed",
-        help="compute chunk embeddings (separate job; needs sentence-transformers)",
+        help="compute bge-m3 chunk embeddings (separate job; needs transformers+torch)",
     )
     embed.add_argument("--parse-id", type=uuid.UUID, default=None)
     embed.add_argument(
+        "--offers",
+        action="store_true",
+        help="embed offer requirement units instead of candidate chunks",
+    )
+    embed.add_argument("--offer-id", type=uuid.UUID, default=None)
+    embed.add_argument(
         "--force",
         action="store_true",
-        help="re-embed chunks already on the current model",
+        help="re-embed rows already on the current model",
     )
     embed.add_argument("--limit", type=int, default=None)
 
@@ -284,7 +320,11 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_backfill_derived()
     if args.command == "embed":
         return cmd_embed(
-            parse_id=args.parse_id, force=args.force, limit=args.limit
+            parse_id=args.parse_id,
+            offer_id=args.offer_id,
+            offers=args.offers,
+            force=args.force,
+            limit=args.limit,
         )
     if args.command == "purge":
         return cmd_purge(args.days, args.yes)

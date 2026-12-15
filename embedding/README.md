@@ -37,8 +37,46 @@ Think of it like a search engine for CVs:
 - `reranker.py` — optional cross-encoder reranker (`get_reranker`, `rerank`, `rerank_results`).
 - `loaders.py` — loads CVs/offers/labels JSON.
 - `evaluate.py` / `diagnose.py` / `__main__.py` — evaluation, debugging, CLI.
+- `eval.py` — A/B of backend `matching-1.1` vs `matching-2.0` on labelled
+  offer/CV pairs (see [Matching 2.0](#matching-20-backend-vs-this-prototype)).
 - `tests/` — demo notebook + unit tests.
 - `data/` — offers and labels. `results/baseline.json` — saved baseline.
+
+## Matching 2.0 (backend) vs this prototype
+
+The API's matcher is not this package. `backend/app/services/matching.py` is
+the deterministic scorer (`matching-1.1`), and `matching-2.0` adds one
+semantic component on top of it:
+
+- model: **`BAAI/bge-m3`**, 1024-d, **CLS pooling**, L2-normalised, no
+  query/passage prefix (`backend/app/services/embeddings.py`). Do not wrap it
+  in `SentenceTransformer`: the cached snapshot has no `modules.json` /
+  `1_Pooling`, so it silently mean-pools and lands in a different space
+  (cosine ~0.80 with the real CLS vector).
+- evidence units: profile chunks (`summary`, `experience`, one `bullet` per
+  bullet >= 5 words) against offer units (`title`, description sentences,
+  duties) in `offer_chunks`; required/preferred skills stay exact-match and
+  are never compared by vector.
+- scoring: mean of the top-2 cosines per requirement, calibrated to [0, 1]
+  with per-kind `lo`/`hi` (`backend/app/services/semantic.py`), weighted 0.20
+  inside the overall score.
+- gating: it applies only when **every** candidate and the offer carry
+  current-model vectors; otherwise the whole response is 1.1. Never mixed.
+
+`dense.py` in this package still uses
+`paraphrase-multilingual-MiniLM-L12-v2` at 384-d. That space is **legacy**:
+it is kept because `bm25/hybrid/evaluate` benchmarks depend on it, and its
+vectors are not comparable to the backend's bge-m3 vectors. A new retrieval
+experiment should use `app.services.embeddings.Encoder`.
+
+`python -m embedding.eval` reads graded pairs from
+`embedding/data/pairs.json` (`grade` 0/1/2, optional per-requirement
+`evidenced` labels), grid-searches `lo`/`hi` and the 0.20 weight on tuning
+offers, and reports nDCG@10 / P@5 / R@20 on held-out offers only. That file is
+**not committed**: no graded human labels exist yet, so the script exits with
+an explanation instead of scoring synthetic data. `--labels
+embedding/data/labels.json --allow-binary` runs the plumbing on the binary
+labels, with degraded grades (2/0) and a warning in the output.
 
 ## Current chunking (synthetic corpus)
 
@@ -68,6 +106,9 @@ python -m embedding.diagnose offer_01 --alpha 0.7
 
 # Search/rank CVs for a stored offer
 python -m embedding search --offer offer_01 --alpha 0.7 --top-k 5
+
+# A/B the backend's matching-1.1 vs matching-2.0 (needs graded pairs.json)
+python -m embedding.eval --holdout 2 --json embedding/results/matching_ab.json
 ```
 
 Programmatic:
@@ -112,7 +153,26 @@ Tests cover deterministic parts (tokenization, BM25, RRF/validation, reranker lo
 ## Limits
 
 - Prototype only; not wired into an end-to-end matching/ranking pipeline.
+  The production matcher is `backend/app/services/matching.py`.
 - Small synthetic evaluation set and hand-made labels.
 - `hybrid_search`/`search_offer` support only `fusion="rrf"`.
 - Dense/reranker models are downloaded on first use.
 - Loaders use paths relative to the repo root.
+
+### bge-m3 / semantic component
+
+- **Calibration is unvalidated.** The `lo`/`hi` values in
+  `SEMANTIC_CONFIG` and the 0.20 weight are placeholders, not fitted values.
+  `embedding/eval.py` is the tool that replaces them; until it has run on
+  held-out graded labels, 2.0 ranking quality is unknown.
+- **Near-neighbours blur.** A bi-encoder scores "Java" and "JavaScript" as
+  close, and "5 ans d'expérience React" close to "10 ans". Required skills
+  are matched exactly and seniority/languages/education stay deterministic for
+  this reason.
+- **Negation is invisible.** "Pas besoin de management" embeds almost like
+  "management". Do not read a high cosine as "the candidate has it".
+- **Seniority is invisible.** The vector encodes topics, not years; the
+  experience and education components keep that role.
+- **Missing required skills only lower the score.** No disqualification, so a
+  high semantic score can still sit above a candidate who fails a hard
+  requirement; read `required_missing` with the score.

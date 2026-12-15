@@ -9,6 +9,7 @@ evidence is in the CV text.
 
 from __future__ import annotations
 
+import math
 import unittest
 import uuid
 
@@ -17,8 +18,11 @@ from sqlalchemy import select
 
 from app.api.main import create_app
 from app.models import (
+    EMBEDDING_DIMENSIONS,
+    Chunk,
     Document,
     Offer,
+    OfferChunk,
     OfferSkill,
     Parse,
     Profile,
@@ -28,7 +32,10 @@ from app.models import (
     Skill,
     SkillReview,
     TextExtraction,
+    utcnow,
 )
+from app.services.embeddings import EMBEDDING_MODEL
+from app.services.offers import sync_offer_chunks
 from tests.base import DatabaseTestCase, test_session_factory
 
 AUTH = {"X-API-Key": "test-api-key"}
@@ -255,7 +262,10 @@ class OfferMatchingTests(DatabaseTestCase):
 
     def test_ranking_and_scores(self) -> None:
         payload = self._matches()
+        # No candidate chunk carries a vector, so the whole response stays on
+        # 1.1: the semantic component is never half-applied.
         self.assertEqual(payload["scoring_version"], "matching-1.1")
+        self.assertFalse(payload["semantic_available"])
         self.assertFalse(payload["offer_needs_review"])
         self.assertEqual(payload["profiles_scored"], 5)
         self.assertEqual(payload["total"], 5)
@@ -369,6 +379,242 @@ class OfferMatchingTests(DatabaseTestCase):
             "/offers/00000000-0000-0000-0000-000000000000/matches", headers=AUTH
         )
         self.assertEqual(response.status_code, 404)
+
+
+# ---------------------------------------------------------------------------
+# matching-2.0: one semantic component, gated on complete embeddings
+# ---------------------------------------------------------------------------
+
+DESCRIPTION = "Construire des pipelines de données avec Python."
+RESPONSIBILITIES = [
+    "Concevoir des entrepôts de données analytiques",
+    "Maintenir les pipelines de production",
+]
+
+# One unit vector per offer requirement, in `offer_requirements` order.
+REQUIREMENT_VECTORS = {
+    "title": 0,
+    "description:0": 1,
+    "responsibility:0": 2,
+    "responsibility:1": 3,
+}
+
+
+def _vector(*indices: int) -> list[float]:
+    """Unit vector on the given axes (cosine with `e_i` is 1/sqrt(n))."""
+    vector = [0.0] * EMBEDDING_DIMENSIONS
+    for index in indices:
+        vector[index] = 1.0
+    norm = math.sqrt(len(indices))
+    return [value / norm for value in vector]
+
+
+def seed_semantic_offer(session) -> Offer:
+    offer = Offer(
+        text_hash=uuid.uuid4().hex,
+        title="Data Engineer",
+        company="Example",
+        contract="cdi",
+        location="Casablanca",
+        raw_text="seeded offer",
+        offer={
+            "description": DESCRIPTION,
+            "responsibilities": list(RESPONSIBILITIES),
+        },
+        meta={"needs_review": []},
+        parser_name="test",
+        parser_version="0.4",
+        schema_version="1",
+    )
+    session.add(offer)
+    session.flush()
+    sync_offer_chunks(session, offer)
+    session.add(
+        OfferSkill(
+            offer_id=offer.id,
+            skill_id=_skill_id(session, "Python"),
+            kind="required",
+            parser_version="0.4",
+        )
+    )
+    for row in session.scalars(
+        select(OfferChunk).where(OfferChunk.offer_id == offer.id)
+    ):
+        row.embedding = _vector(REQUIREMENT_VECTORS[row.source_ref])
+        row.model_name = EMBEDDING_MODEL
+        row.embedded_at = utcnow()
+    session.flush()
+    return offer
+
+
+def seed_evidence_chunk(session, parse_id: uuid.UUID, vector: list[float]) -> None:
+    session.add(
+        Chunk(
+            parse_id=parse_id,
+            kind="bullet",
+            source_ref="experience:0:bullet:0",
+            text="Construit des pipelines de données avec Python et SQL.",
+            text_hash=uuid.uuid4().hex * 2,
+            normalizer_version=VERSION,
+            embedding=vector,
+            model_name=EMBEDDING_MODEL,
+            embedded_at=utcnow(),
+        )
+    )
+    session.flush()
+
+
+class SemanticMatchingTests(DatabaseTestCase):
+    """The 2.0 component, the gate and the fallback.
+
+    Cosine(evidence, requirement) is 0.5 for the strong candidate (one chunk
+    on all four axes) and 0 for the weak one, so coverage is
+    (0.5 - 0.35) / 0.35 = 0.4286 with the placeholder calibration. Only
+    "Python" is required, so 2.0 = 100 * (0.60 + 0.20 * 0.4286) / 0.80.
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.app = create_app(
+            settings=self.settings, session_factory=test_session_factory
+        )
+        self.client = TestClient(self.app)
+        with self.session() as session:
+            self.offer = seed_semantic_offer(session)
+            strong = seed_profile(
+                session,
+                name="Strong Evidence",
+                skills=["Python"],
+                languages=[],
+                exp_months=0,
+                degree_level="bac+5",
+            )
+            seed_evidence_chunk(session, strong, _vector(0, 1, 2, 3))
+            weak = seed_profile(
+                session,
+                name="Weak Evidence",
+                skills=["Python"],
+                languages=[],
+                exp_months=0,
+                degree_level="bac+5",
+            )
+            seed_evidence_chunk(session, weak, _vector(10))
+            missing = seed_profile(
+                session,
+                name="Missing Skill",
+                skills=[],
+                languages=[],
+                exp_months=0,
+                degree_level="bac+5",
+            )
+            seed_evidence_chunk(session, missing, _vector(0, 1, 2, 3))
+            session.commit()
+
+    def tearDown(self) -> None:
+        self.client.close()
+        super().tearDown()
+
+    def _matches(self) -> dict:
+        response = self.client.get(
+            f"/offers/{self.offer.id}/matches", headers=AUTH
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def _scores(self, payload: dict) -> dict[str, float]:
+        return {match["full_name"]: match["score"] for match in payload["matches"]}
+
+    def _by_name(self, payload: dict, name: str) -> dict:
+        return next(
+            match for match in payload["matches"] if match["full_name"] == name
+        )
+
+    def test_semantic_component_is_scored_and_explained(self) -> None:
+        payload = self._matches()
+        self.assertEqual(payload["scoring_version"], "matching-2.0")
+        self.assertTrue(payload["semantic_available"])
+        self.assertEqual(payload["semantic_status"], "ready")
+
+        scores = self._scores(payload)
+        self.assertAlmostEqual(scores["Strong Evidence"], 85.7, delta=0.2)
+        self.assertAlmostEqual(scores["Weak Evidence"], 75.0, delta=0.2)
+        self.assertAlmostEqual(scores["Missing Skill"], 10.7, delta=0.2)
+
+        strong = self._by_name(payload, "Strong Evidence")["breakdown"]
+        self.assertAlmostEqual(strong["semantic_score"], 0.4286, delta=0.01)
+        self.assertEqual(
+            [item["source_ref"] for item in strong["semantic"]],
+            list(REQUIREMENT_VECTORS),
+        )
+        first = strong["semantic"][0]
+        self.assertEqual(first["kind"], "title")
+        self.assertEqual(first["evidence_ref"], "experience:0:bullet:0")
+        self.assertTrue(first["evidence"])
+        # 0.4286 is below the evidence threshold: scored, not claimed.
+        self.assertFalse(any(item["evidenced"] for item in strong["semantic"]))
+
+        weak = self._by_name(payload, "Weak Evidence")["breakdown"]
+        self.assertEqual(weak["semantic_score"], 0.0)
+
+    def test_missing_required_skill_lowers_the_score_without_zeroing_it(self) -> None:
+        payload = self._matches()
+        missing = self._by_name(payload, "Missing Skill")["breakdown"]
+        self.assertEqual(missing["required_missing"], ["Python"])
+        self.assertGreater(self._scores(payload)["Missing Skill"], 0.0)
+
+    def test_one_stale_candidate_chunk_falls_back_for_every_row(self) -> None:
+        with self.session() as session:
+            chunk = session.scalars(
+                select(Chunk)
+                .join(Profile, Profile.parse_id == Chunk.parse_id)
+                .where(Profile.full_name == "Weak Evidence")
+            ).one()
+            chunk.model_name = None
+            session.commit()
+
+        payload = self._matches()
+        self.assertEqual(payload["scoring_version"], "matching-1.1")
+        self.assertFalse(payload["semantic_available"])
+        self.assertEqual(payload["semantic_status"], "candidate_chunks_stale")
+        for match in payload["matches"]:
+            self.assertEqual(match["breakdown"]["semantic"], [])
+            self.assertIsNone(match["breakdown"]["semantic_score"])
+        scores = self._scores(payload)
+        self.assertEqual(scores["Strong Evidence"], 100.0)
+        self.assertEqual(scores["Weak Evidence"], 100.0)
+        self.assertEqual(scores["Missing Skill"], 0.0)
+
+    def test_stale_offer_unit_falls_back_for_every_row(self) -> None:
+        with self.session() as session:
+            row = session.scalars(
+                select(OfferChunk).where(
+                    OfferChunk.offer_id == self.offer.id,
+                    OfferChunk.source_ref == "title",
+                )
+            ).one()
+            row.embedding = None
+            session.commit()
+
+        payload = self._matches()
+        self.assertEqual(payload["scoring_version"], "matching-1.1")
+        self.assertEqual(payload["semantic_status"], "offer_chunks_stale")
+        self.assertEqual(self._scores(payload)["Strong Evidence"], 100.0)
+
+    def test_candidate_without_chunks_also_falls_back(self) -> None:
+        with self.session() as session:
+            session.execute(
+                Chunk.__table__.delete().where(
+                    Chunk.parse_id
+                    == select(Profile.parse_id)
+                    .where(Profile.full_name == "Strong Evidence")
+                    .scalar_subquery()
+                )
+            )
+            session.commit()
+
+        payload = self._matches()
+        self.assertEqual(payload["semantic_status"], "candidate_chunks_stale")
+        self.assertEqual(payload["scoring_version"], "matching-1.1")
 
 
 if __name__ == "__main__":

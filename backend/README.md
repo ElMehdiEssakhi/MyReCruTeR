@@ -137,9 +137,9 @@ make migrate
 ```
 
 The migration chain enables `CREATE EXTENSION IF NOT EXISTS vector`, creates all
-tables, generated tsvector, GIN/btree indexes and the `chunks` table, and sizes
-`chunks.embedding` at `vector(384)`. No manual `CREATE EXTENSION` step is
-required.
+tables, generated tsvector, GIN/btree indexes and the `chunks`/`offer_chunks`
+tables, and sizes both embedding columns at `vector(1024)` (`BAAI/bge-m3`). No
+manual `CREATE EXTENSION` step is required.
 
 ## 3. Run
 
@@ -239,6 +239,8 @@ With `DOCS_ENABLED=false`, the docs routes are not registered and return
 | `POST` | `/offers` | JSON `{"text": ...}`; deterministic parse (`OFFER_PARSER=offer_hybrid` merges an LLM pass by agreement, flags disagreements in `meta.needs_review`), stored in `offers` (+ canonical `offer_skills`); reposting the same ad returns the existing row with `duplicate: true` |
 | `GET` | `/offers?limit=&offset=` | list offers, newest first |
 | `GET` | `/offers/{id}` | full structured offer JSON + parse meta |
+| `DELETE` | `/offers/{id}` | hard-delete the offer (requirement units, vectors and skill links cascade); 404 if unknown |
+| `GET` | `/offers/{id}/matches?limit=&offset=&min_score=` | rank every current profile against the offer (`scoring_version` says 1.1 or 2.0) |
 | `GET` | `/meta/registries` | registered names (diagnostic, no CV data) |
 
 Search returns document/parse ids, city, received time and a short snippet;
@@ -417,7 +419,10 @@ to_tsvector('english', coalesce(text, ''))
 
 French + English vectors are OR-combined. This covers the three target markets
 without a language detector and avoids indexing the same document twice. Queries
-combine `plainto_tsquery('french', q)` and `plainto_tsquery('english', q)`.
+split `q` into words and OR one `plainto_tsquery` per word and config
+(`services.search.tsquery_expression`), ranked by `ts_rank_cd`. This replaced
+`plainto_tsquery(q)`, which ANDs every word and made natural-language queries
+return nothing. The same helper backs `/profiles?q`.
 The column has a GIN index. `parses.cv` also has a GIN index, plus expression
 indexes for `identity.city` and `skills`.
 
@@ -432,6 +437,7 @@ Normalisation also writes `chunks`: one row per unit, never split by size.
 |---|---|---|
 | `summary` | CV | the summary paragraph |
 | `experience` | experience entry | `Title — Company (2021-03–2024-06)`, then one bullet per line |
+| `bullet` | bullet (>= 5 words) | the bullet, verbatim; the evidence unit semantic matching scores |
 | `education` | CV | `bac+5: Master IA, EMSI (2025-2027)`, one line per entry |
 | `skills` | CV | `Python, Docker, PostgreSQL` (canonical names, no heading) |
 
@@ -439,31 +445,70 @@ The level prefix is omitted when the degree could not be mapped (`unknown`).
 Text is verbatim (case and wording kept, only whitespace collapsed) and is
 redacted: name, e-mail, phone and link URLs become `[redacted]`. The raw text
 and the structured PII stay in `text_extractions`, `parses` and `profiles`.
+Bullets shorter than five words ("ETL.", "2024 - present") get no chunk: they
+carry no retrievable evidence and would only add noise.
 
 Embeddings are a separate job; loading the model in the ingest path would slow
 every upload:
 
 ```powershell
-python -m app.cli embed                      # everything not yet embedded
-python -m app.cli embed --parse-id <uuid>    # one parse
+python -m app.cli embed                      # candidate chunks and offer units
+python -m app.cli embed --parse-id <uuid>    # one candidate
+python -m app.cli embed --offers             # offer requirement units only
+python -m app.cli embed --offer-id <uuid>    # one offer
 python -m app.cli embed --force              # re-encode rows that already have a vector
 ```
 
 After changing the chunk format, run `python -m app.cli backfill-derived`
 first: it rebuilds the chunks (with `embedding = NULL`), so the next `embed`
-run picks them up without `--force`.
+run picks them up without `--force`. Offer units are synced by
+`create_offer`: re-posting text is deduplicated, and `sync_offer_chunks` diffs
+by `text_hash`, so only changed units lose their vector. With
+`EMBED_AFTER_PARSE` on (the default), `POST /offers` also embeds the new units
+on a separate transaction after the offer is committed, and a repost fills
+units that still have no vector (the retry path when the model was down). A
+model failure never loses the offer: it is logged, the units stay NULL, and
+the matcher falls back to 1.1 until `embed --offers` runs.
 
 `POST /documents/{id}/embed` does the same for one document. The job is
 idempotent: a chunk is selected only when `embedding` is NULL or `model_name`
 is not the current model; `--force` re-encodes regardless. It uses
-`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384-d,
-L2-normalised, the same model as `embedding/`), which is an optional dependency
-(`pip install -e "backend[embed]"` or the root environment). Without it the
-route returns `503 embedding_unavailable`. Filtered `/profiles?q=...` reorders
-by the best chunk cosine distance and falls back to filters-only order when no
-vector exists.
+`BAAI/bge-m3` (1024-d dense **CLS** vector, L2-normalised, so cosine distance
+is a true cosine), which is an optional dependency (`pip install -e
+"backend[embed]"` or the root environment). Without it the route returns `503
+embedding_unavailable`. `/profiles?q=...` is PostgreSQL full-text search over
+the extraction (OR-ed lexemes, `ts_rank_cd`), not vector ranking: a profile
+that matches none of the words is excluded.
 
-## 8. Inbox worker
+## 8. Offer matching
+
+`GET /offers/{id}/matches` scores every current profile and returns the
+component breakdown. Two versions exist and a response is never mixed:
+
+- **`matching-1.1`** — deterministic. Weights: required skills 0.60, preferred
+  0.15, languages 0.15, experience 0.05, education 0.05, renormalised over the
+  parts the offer specifies. A required skill missing from `profile_skills` but
+  present in the extracted text still counts, labelled `*_matched_via_text`.
+- **`matching-2.0`** — adds one semantic component (weight 0.20) from
+  `services.semantic`: the offer's free-text units (title, description
+  sentences, duties) are compared to the candidate's evidence chunks (summary,
+  experience block, per-bullet chunks), scored as the mean of the top-2
+  cosines and calibrated per requirement kind. The 1.1 weights do not change,
+  so the totals renormalise: required skills 60% → 50% of the score
+  (0.60 / 1.20). Falling back to 1.1 restores the 1.1 shares exactly.
+- **Gate**: 2.0 is used only when the offer *and every candidate in the
+  response* carry current-model vectors on all their chunks. One stale row
+  returns `scoring_version: "matching-1.1"` for the whole response with
+  `semantic_available: false` and a `semantic_status` reason
+  (`candidate_chunks_stale`, `offer_chunks_stale`, `offer_chunks_not_synced`,
+  `offer_has_no_requirements`, `no_evidence_chunks`). Turn 2.0 on with
+  `python -m app.cli embed --force` (candidates) and `embed --offers` (offers).
+- A missing required skill is reported in `required_missing` and lowers the
+  score; it never disqualifies. Seniority, languages and education stay
+  deterministic: a bi-encoder cannot see years, negation or the
+  Java/JavaScript difference.
+
+## 9. Inbox worker
 
 - Poll interval and stability count come from config. A file is processed only
   after its size is identical across `STABLE_POLLS` polls (default 2).
@@ -481,7 +526,7 @@ vector exists.
 The inbox/processed/failed folders stay on the host. Only the optional app
 container mounts them (at `/data/...`).
 
-## 9. Privacy map
+## 10. Privacy map
 
 Candidate PII exists in these places. **Delete must cover all of them.**
 
@@ -545,7 +590,7 @@ separately if they are needed. `docker compose down -v` permanently destroys the
 database volume; use it only with `make db-reset` (confirmation prompt) or
 deliberately.
 
-## 10. Evaluation harness (separate)
+## 11. Evaluation harness (separate)
 
 ```powershell
 # synthetic: numbers are REGRESSION results only
@@ -571,7 +616,7 @@ Behaviour:
 - `--out` writes aggregate counts/rates only. Default output folders are ignored
   by git.
 
-## 11. Tests
+## 12. Tests
 
 ```powershell
 python scripts/run_tests.py
@@ -598,21 +643,30 @@ Coverage includes:
 - delete: no row remains in `documents`, `text_extractions`, `parses`,
   `chunks`, and the file is gone;
 - migrations: pgvector extension, generated tsvector, required indexes,
-  `vector(384)`;
-- chunks: one per unit, readable section text, no PII;
-- embeddings: batch job fills `chunks.embedding`, skips fresh rows, `force` and
-  `limit` work.
+  `vector(1024)`, `offer_chunks`;
+- chunks: one per unit (including bullets), readable section text, no PII;
+- embeddings: batch job fills `chunks.embedding` and `offer_chunks.embedding`,
+  skips fresh rows, `force` and `limit` work, CLS pooling and the no-truncation
+  guard are unit-tested without weights;
+- semantic: offer units are deterministic, top-k mean, coverage clipping,
+  changed units only are re-embedded, cascades remove chunks;
+- matching: 1.1 fallback when embeddings are partial, 2.0 breakdown, and a
+  missing required skill lowers a score without zeroing it.
 
 The suite uses the **real PostgreSQL test database** (not SQLite) because it
 relies on JSONB, GIN, generated tsvector and pgvector.
 
-## 12. Pinned versions and assumptions
+## 13. Pinned versions and assumptions
 
 - Postgres image: **`pgvector/pgvector:pg17`** (PostgreSQL 17, pinned major tag;
   never `latest`).
-- Embedding column dimension: **384**,
-  `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, filled by the
-  separate `embed` job (L2-normalised, so cosine distance is a true cosine).
+- Embedding column dimension: **1024**, `BAAI/bge-m3` (dense CLS vector),
+  filled by the separate `embed` job (L2-normalised, so cosine distance is a
+  true cosine). `embedding/` still uses MiniLM 384-d and is marked legacy
+  there; the two spaces are not comparable.
+- Semantic calibration (`lo`/`hi` in `services.semantic`, weight 0.20) is
+  provisional: `embedding/eval.py` is the tool that must fit it on held-out
+  graded labels before 2.0 can be called an improvement.
 - Full-text: combined **French + English** `to_tsvector` expression, queried with
   both `plainto_tsquery` configs.
 - Status transitions are the ones listed in section 4. Empty/short text stops

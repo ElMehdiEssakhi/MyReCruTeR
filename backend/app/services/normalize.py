@@ -758,6 +758,19 @@ def _text_hash(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+# Bullet chunks are the evidence units semantic matching scores against one
+# offer requirement. A bullet this short ("Pipeline ETL.", "2024 - present")
+# carries nothing retrievable and only adds noise to the evidence matrix.
+# Counted in words, not model tokens, because normalisation must stay
+# model-free; five words is roughly the bge-m3 token count of a real bullet.
+MIN_BULLET_WORDS = 5
+_CONTENT_WORD = re.compile(r"[\w+#.]{2,}", re.UNICODE)
+
+
+def _word_count(text: str) -> int:
+    return len(_CONTENT_WORD.findall(text))
+
+
 def _date_label(value: date | None, precision: str) -> str:
     """Render a resolved date at the precision it was parsed with."""
     if value is None:
@@ -1157,18 +1170,34 @@ def normalize_parse(
 
     for row in experience_rows:
         text = _redact(_experience_chunk_text(row), secrets)
-        if not text:
-            continue
-        chunk_rows.append(
-            Chunk(
-                parse_id=parse_id,
-                kind="experience",
-                source_ref=f"experience:{row.position}",
-                text=text,
-                text_hash=_text_hash(text),
-                normalizer_version=NORMALIZER_VERSION,
+        if text:
+            chunk_rows.append(
+                Chunk(
+                    parse_id=parse_id,
+                    kind="experience",
+                    source_ref=f"experience:{row.position}",
+                    text=text,
+                    text_hash=_text_hash(text),
+                    normalizer_version=NORMALIZER_VERSION,
+                )
             )
-        )
+        # One chunk per bullet: the block above stays for display and for
+        # "whole job" retrieval, the bullets are the evidence units a single
+        # offer requirement is scored against. Same redaction as the block.
+        for bullet_index, bullet in enumerate(row.bullets or []):
+            bullet_text = _redact(" ".join(str(bullet).split()), secrets)
+            if _word_count(bullet_text) < MIN_BULLET_WORDS:
+                continue
+            chunk_rows.append(
+                Chunk(
+                    parse_id=parse_id,
+                    kind="bullet",
+                    source_ref=f"experience:{row.position}:bullet:{bullet_index}",
+                    text=bullet_text,
+                    text_hash=_text_hash(bullet_text),
+                    normalizer_version=NORMALIZER_VERSION,
+                )
+            )
 
     canonical_skills = [
         canonical_by_id[skill_id]

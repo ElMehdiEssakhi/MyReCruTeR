@@ -290,6 +290,16 @@ class ApiTests(DatabaseTestCase):
         self.assertEqual(text.json()["total"], 1)
         self.assertNotIn("cv", text.json()["items"][0])
 
+        # OR-ed lexemes: one unknown word must not veto the other.
+        text_or = self.client.get(
+            "/candidates/search", headers=AUTH, params={"q": "FastAPI COBOL"}
+        )
+        self.assertEqual(text_or.json()["total"], 1, text_or.text)
+        text_miss = self.client.get(
+            "/candidates/search", headers=AUTH, params={"q": "COBOL Fortran"}
+        )
+        self.assertEqual(text_miss.json()["total"], 0, text_miss.text)
+
         paged = self.client.get(
             "/candidates/search",
             headers=AUTH,
@@ -297,6 +307,28 @@ class ApiTests(DatabaseTestCase):
         )
         self.assertEqual(paged.json()["items"], [])
         self.assertEqual(paged.json()["total"], 1)
+
+    def test_profiles_q_is_full_text_not_chunk_distance(self) -> None:
+        uploaded = self._upload()
+        self.assertEqual(uploaded.status_code, 201, uploaded.text)
+        parse_id = uploaded.json()["current_parse"]["id"]
+
+        hit = self.client.get(
+            "/profiles", headers=AUTH, params={"q": "python cobol"}
+        )
+        self.assertEqual(hit.status_code, 200, hit.text)
+        self.assertEqual(
+            [item["parse_id"] for item in hit.json()["items"]], [parse_id]
+        )
+        # The old vector ranking exposed a distance; it is gone.
+        self.assertNotIn("distance", hit.json()["items"][0])
+
+        miss = self.client.get(
+            "/profiles", headers=AUTH, params={"q": "cobol fortran"}
+        )
+        self.assertEqual(miss.status_code, 200, miss.text)
+        self.assertEqual(miss.json()["total"], 0)
+        self.assertEqual(miss.json()["items"], [])
 
 
 if __name__ == "__main__":

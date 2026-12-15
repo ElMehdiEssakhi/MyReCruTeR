@@ -16,8 +16,8 @@ structured JSON** — and treats it as a first stage with hard numbers, not a de
 | 0. Corpus | synthetic CVs + ground-truth JSON, used to score every stage | **done** — `cv_benchmark` |
 | 1. Ingestion | PDF / scan folder → text per document | **done** — `cv_pipeline` |
 | 2. Structuring | text → candidate JSON (identity, experiences, education, skills, languages, certifications) | **done** — `syntax` |
-| 3. Semantic layer | candidate JSON → embeddings | planned |
-| 4. Matching | candidate + job offer → fit score | planned |
+| 3. Semantic layer | candidate JSON → embeddings | **partial** — `backend/` (bge-m3 chunks) |
+| 4. Matching | candidate + job offer → fit score | **partial** — `backend/` (`matching-1.1` / `2.0`) |
 | 5. Recommendation | whole batch → ranked shortlist + explanations | planned |
 
 The JSON schema in `syntax/schema.py` is the contract between stages: it already matches
@@ -83,7 +83,8 @@ syntax/                rule-based text -> JSON parser
   results/             bench_digital.*, bench_all.*
 ```
 
-_Embeddings, matching and recommendation modules do not exist yet (stage 3 and later)._
+_Embeddings and matching live in `backend/` (see its README); recommendation and
+the end-to-end ranking evaluation are still open._
 
 ## Requirements
 
@@ -291,10 +292,11 @@ Jupyter. Jupyter is not a project dependency; if needed:
 uv run --with jupyterlab jupyter lab syntax/parse_demo.ipynb
 ```
 
-## Semantic layer and recommendations (planned)
+## Semantic layer and recommendations
 
-Nothing below is implemented yet; this is the direction the structured output is designed
-for.
+The `backend/` API implements the embedding and matching bullets below; the
+recommendation, feedback and ranking-evaluation work is still open. The notes
+describe the direction the structured output was designed for.
 
 - **Embeddings** — embed each candidate once from the structured JSON (or a normalized
   text rendering of it), so vectors stay stable when the source layout changes. Store them
@@ -345,8 +347,9 @@ python -m unittest discover -s cv_benchmark/tests -v
   a lateral line can land mid-body. Field scores are unaffected, human reading is.
 - **`syntax` confidence is per section and presence-based**, not a calibrated per-field
   probability; it only gates the (currently unused) `refine` hook.
-- **The project stops at structured extraction.** No embeddings, matching, ranking or
-  feedback loop yet, and `main.py` does not run an end-to-end pipeline.
+- **The root pipeline stops at structured extraction.** Embeddings and offer matching
+  live in `backend/`; there is no recommendation or feedback loop yet, and `main.py` does
+  not run an end-to-end pipeline.
 - **The corpus is synthetic.** 1.000 on digital PDFs is a regression baseline, not an
   estimate of accuracy on real resumes.
 

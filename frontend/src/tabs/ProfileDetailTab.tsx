@@ -87,11 +87,6 @@ export function ProfileDetailTab({
           value={text(profile.is_currently_employed)}
         />
         <Field label="gap_months_max" value={text(profile.gap_months_max)} />
-        <Field label="distance (q ranking)" value={
-          profile.distance === null
-            ? "— (no chunk embedding, so q only filtered)"
-            : profile.distance.toFixed(6)
-        } />
       </section>
 
       <section className="border border-gray-400 p-3">

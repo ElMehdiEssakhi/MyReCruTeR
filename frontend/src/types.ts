@@ -296,6 +296,20 @@ export interface OfferMatchUnknownHint {
   candidate_raw: string;
 }
 
+/** One offer requirement and the winning piece of candidate evidence. */
+export interface OfferMatchEvidence {
+  requirement: string;
+  kind: string;
+  source_ref: string;
+  /** mean of the top-k cosines, before calibration */
+  score: number;
+  /** calibrated to [0, 1] with the frozen per-kind lo/hi */
+  coverage: number;
+  evidenced: boolean;
+  evidence: string;
+  evidence_ref: string;
+}
+
 export interface OfferMatchBreakdown {
   required_matched: string[];
   required_matched_via_text: string[];
@@ -318,6 +332,9 @@ export interface OfferMatchBreakdown {
     credit: number | null;
     met: boolean | null;
   };
+  /** empty when the response fell back to matching-1.1 */
+  semantic: OfferMatchEvidence[];
+  semantic_score: number | null;
 }
 
 export interface OfferMatch {
@@ -333,6 +350,10 @@ export interface OfferMatch {
 export interface OfferMatchesResponse {
   offer_id: string;
   scoring_version: string;
+  /** false when any candidate or the offer is missing current embeddings */
+  semantic_available: boolean;
+  /** ready | offer_has_no_requirements | offer_chunks_not_synced | ... */
+  semantic_status: string;
   offer_needs_review: boolean;
   profiles_scored: number;
   unscored_unknown_skills: string[];
@@ -424,8 +445,6 @@ export interface ProfileItem {
   skills: string[];
   languages: ProfileLanguageItem[];
   degree_levels: string[];
-  /** cosine distance from the ``q`` embedding; null when nothing was ranked */
-  distance: number | null;
 }
 
 export interface ProfileListResponse {

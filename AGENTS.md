@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Recruitment automation. The implemented pipeline is **document → text → structured JSON**; embeddings are a prototype, and matching/ranking are not wired end to end. `main.py` is a placeholder, not an entrypoint.
+Recruitment automation. The root pipeline is **document → text → structured JSON**; `backend/` adds **chunks → embeddings → offer matching** (1.1 deterministic, 2.0 adds one semantic component). `main.py` is a placeholder, not an entrypoint.
 
 `README.md` is the full command reference and benchmark log. This file only records what is easy to get wrong.
 
@@ -51,10 +51,20 @@ Module commands run from the repo root. `cv_benchmark/*.py` scripts must run **f
 
 ## Embedding prototype (`embedding/`)
 
-- The root README calls this "planned", but BM25 + dense + hybrid retrieval already exist. Import submodules directly, e.g. `from embedding.bm25 import build_index` (`embedding/__init__.py` is empty).
+- BM25 + dense + hybrid retrieval are standalone here; the root README calls the stage "partial", and this package is not what the API runs. Import submodules directly, e.g. `from embedding.bm25 import build_index` (`embedding/__init__.py` is empty).
 - `build_index` requires each CV dict to have an `id`; `load_cvs()` on the synthetic corpus does.
 - `hybrid_search` / `search_offer` only accept `fusion="rrf"`. The `fusion="raw"` calls in `embedding/tests/embedding_demo.ipynb` are stale and raise `ValueError`.
-- Dense retrieval downloads `paraphrase-multilingual-MiniLM-L12-v2` on first use. No test suite, only the demo notebook.
+- `dense.py` still uses `paraphrase-multilingual-MiniLM-L12-v2` (384-d) and downloads it on first use. That space is **legacy** and not comparable to the backend's bge-m3 vectors.
+- `embedding/eval.py` is the A/B of `matching-1.1` vs `matching-2.0`. It needs graded human pairs in `embedding/data/pairs.json` (not committed) and exits with an explanation otherwise; `--labels … --allow-binary` runs the plumbing on the binary synthetic labels and prints that the numbers prove nothing.
+
+## Backend (`backend/`)
+
+- Tests need Postgres: `backend/scripts/run_tests.py` migrates `TEST_DATABASE_URL` then runs `unittest` (164 tests). The dev container is `ats-backend-db-1`.
+- Embeddings are `BAAI/bge-m3`, 1024-d, **CLS** pooled, L2-normalised, run with `transformers` + `torch` (`app.services.embeddings.Encoder`). Do **not** wrap it in `SentenceTransformer`: the cached snapshot has no `modules.json`/`1_Pooling`, so it silently mean-pools into a different space.
+- `max_length` is 1024 and oversize text raises instead of truncating. Inline embedding happens after commit when `EMBED_AFTER_PARSE` is on (upload/reparse, offer creation) and never rolls back the parse or offer; `python -m app.cli embed [--offers|--offer-id|--parse-id|--force]` is the backfill job.
+- `matching-2.0` blends semantic coverage at weight 0.20, so the 1.1 shares renormalise (required 60% → 50%). It applies only when the offer **and every candidate in the response** carry current-model vectors; otherwise the whole response is `matching-1.1` with a `semantic_status` reason. Never mixed.
+- Calibration (`lo`/`hi` in `app.services.semantic`, the 0.20 weight) is a placeholder until `embedding/eval.py` runs on held-out graded labels.
+- `/profiles?q` is full-text search (OR-ed lexemes, `ts_rank_cd`) and **filters**; it is no longer chunk-cosine ranking, and `distance` was removed from the response.
 
 ## Avoid
 

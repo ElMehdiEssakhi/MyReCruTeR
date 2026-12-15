@@ -308,9 +308,10 @@ export function ProfilesTab({
         compared against the normalized <code>city_norm</code>; skills must be
         canonical names or aliases (an unknown name returns 0 rows);{" "}
         <code>language</code> is mapped from a name in French/English, so{" "}
-        <code>fr</code> also returns 0 rows. <code>q</code> only reorders by
-        chunk-embedding distance — no chunk has an embedding yet, so it changes
-        nothing and <code>distance</code> stays null.
+        <code>fr</code> also returns 0 rows. <code>q</code> is full-text
+        search over the extracted CV text (OR-ed words, ranked by{" "}
+        <code>ts_rank_cd</code>): it filters, so a profile with none of the
+        words is not returned.
       </p>
 
       <ErrorBox error={error} />
@@ -343,7 +344,6 @@ export function ProfilesTab({
               <th className="border border-gray-300 px-2 py-1">degrees</th>
               <th className="border border-gray-300 px-2 py-1">languages</th>
               <th className="border border-gray-300 px-2 py-1">skills</th>
-              <th className="border border-gray-300 px-2 py-1">distance</th>
             </tr>
           </thead>
           <tbody>
@@ -389,9 +389,6 @@ export function ProfilesTab({
                 </td>
                 <td className="border border-gray-300 px-2 py-1 text-xs">
                   {profile.skills.length === 0 ? "—" : profile.skills.join(", ")}
-                </td>
-                <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
-                  {profile.distance === null ? "—" : profile.distance.toFixed(4)}
                 </td>
               </tr>
             ))}

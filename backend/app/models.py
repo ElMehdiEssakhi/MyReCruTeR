@@ -37,10 +37,11 @@ DOCUMENT_STATUSES = (
 )
 
 # The benchmark contract uses these keys; the extra columns are defaults.
-# Dimension of ``paraphrase-multilingual-MiniLM-L12-v2``. The column is sized
-# from this constant, so changing the model means changing the dimension in a
-# migration too (see ``0004_chunk_embedding_384``).
-EMBEDDING_DIMENSIONS = 384
+# Dimension of ``BAAI/bge-m3`` (dense CLS embedding). The column is sized from
+# this constant, so changing the model means changing the dimension in a
+# migration too (see ``0009_bge_m3_embeddings``). ``embedding/`` still uses
+# MiniLM: that space is separate and marked legacy in its README.
+EMBEDDING_DIMENSIONS = 1024
 
 
 def utcnow() -> datetime:
@@ -433,7 +434,7 @@ class Chunk(Base):
     __tablename__ = "chunks"
     __table_args__ = (
         CheckConstraint(
-            "kind IN ('summary','experience','education','skills')",
+            "kind IN ('summary','experience','education','skills','bullet')",
             name="ck_chunks_kind",
         ),
         UniqueConstraint(
@@ -526,6 +527,57 @@ class Offer(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    chunks: Mapped[list["OfferChunk"]] = relationship(
+        back_populates="offer",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class OfferChunk(Base):
+    """One requirement unit of an offer, embedded for semantic matching.
+
+    The offer side of ``chunks``: ``title``, one ``summary`` per description
+    sentence and one ``responsibility`` per parsed duty. Required and
+    preferred skills are *not* here: they are matched exactly through
+    ``offer_skills`` and never by vector similarity.
+
+    ``text_hash`` lets ``services.offers.sync_offer_chunks`` re-embed only
+    the units whose text actually changed.
+    """
+
+    __tablename__ = "offer_chunks"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('title','summary','responsibility')",
+            name="ck_offer_chunks_kind",
+        ),
+        UniqueConstraint(
+            "offer_id", "kind", "source_ref", name="uq_offer_chunks_offer_kind_ref"
+        ),
+        Index("ix_offer_chunks_offer", "offer_id"),
+        Index("ix_offer_chunks_kind", "kind"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    offer_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("offers.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    source_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    text_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    embedding: Mapped[list[float] | None] = mapped_column(
+        Vector(EMBEDDING_DIMENSIONS)
+    )
+    model_name: Mapped[str | None] = mapped_column(String(255))
+    embedded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    offer: Mapped["Offer"] = relationship(back_populates="chunks")
 
 
 class OfferSkill(Base):
@@ -564,6 +616,7 @@ __all__ = [
     "Document",
     "EducationDegreeMap",
     "Offer",
+    "OfferChunk",
     "OfferSkill",
     "Parse",
     "Profile",

@@ -102,7 +102,38 @@ class MigrationTests(DatabaseTestCase):
                 )
             ).scalar()
         self.assertIsNone(remaining)
-        self.assertEqual(formatted, "vector(384)")
+        self.assertEqual(formatted, "vector(1024)")
+
+    def test_bullet_chunks_are_allowed(self) -> None:
+        with self.session() as session:
+            definition = session.execute(
+                text(
+                    "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                    "WHERE conname = 'ck_chunks_kind'"
+                )
+            ).scalar()
+        self.assertIn("bullet", definition)
+
+    def test_offer_chunks_table_matches_the_model(self) -> None:
+        with self.session() as session:
+            columns = dict(
+                session.execute(
+                    text(
+                        "SELECT attname, format_type(atttypid, atttypmod) "
+                        "FROM pg_attribute WHERE attrelid = 'offer_chunks'::regclass "
+                        "AND attnum > 0 AND NOT attisdropped"
+                    )
+                ).all()
+            )
+            unique = session.execute(
+                text(
+                    "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                    "WHERE conname = 'uq_offer_chunks_offer_kind_ref'"
+                )
+            ).scalar()
+        self.assertEqual(columns["embedding"], "vector(1024)")
+        self.assertEqual(columns["text_hash"], "character varying(64)")
+        self.assertIn("offer_id, kind, source_ref", unique)
 
     def test_dictionaries_and_trigram_extension_exist(self) -> None:
         with self.session() as session:

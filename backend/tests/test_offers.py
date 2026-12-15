@@ -8,10 +8,10 @@ import uuid
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.api.main import create_app
-from app.models import OfferSkill, Skill
+from app.models import OfferChunk, OfferSkill, Skill
 from app.parsers._offer_norm import SkillDictionary
 from app.parsers._hybrid.llm_sections import load_template
 from app.parsers._hybrid.ollama import OllamaError
@@ -355,6 +355,30 @@ class OfferApiTests(DatabaseTestCase):
             "/offers/00000000-0000-0000-0000-000000000000", headers=AUTH
         )
         self.assertEqual(response.status_code, 404)
+
+    def test_delete_offer_requires_auth_and_cascades(self) -> None:
+        created = self.client.post(
+            "/offers", headers=AUTH, json={"text": AD_TEXT}
+        )
+        self.assertEqual(created.status_code, 201, created.text)
+        offer_id = created.json()["id"]
+
+        self.assertEqual(self.client.delete(f"/offers/{offer_id}").status_code, 401)
+        deleted = self.client.delete(f"/offers/{offer_id}", headers=AUTH)
+        self.assertEqual(deleted.status_code, 204, deleted.text)
+        self.assertEqual(
+            self.client.get(f"/offers/{offer_id}", headers=AUTH).status_code, 404
+        )
+        self.assertEqual(
+            self.client.delete(f"/offers/{offer_id}", headers=AUTH).status_code, 404
+        )
+        with self.session() as session:
+            self.assertEqual(
+                session.scalar(select(func.count()).select_from(OfferChunk)), 0
+            )
+            self.assertEqual(
+                session.scalar(select(func.count()).select_from(OfferSkill)), 0
+            )
 
     def test_create_offer_with_hybrid_parser_from_fake_client(self) -> None:
         from app.services.offers import create_offer as create_offer_record

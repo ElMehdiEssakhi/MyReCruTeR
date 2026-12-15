@@ -82,7 +82,7 @@ class DatabaseTestCase(unittest.TestCase):
         with test_engine.begin() as connection:
             connection.execute(
                 text(
-                    "TRUNCATE TABLE offer_skills, offers, chunks, profile_skills, skill_review, "
+                    "TRUNCATE TABLE offer_chunks, offer_skills, offers, chunks, profile_skills, skill_review, "
                     "profile_languages, profile_education, profile_experiences, "
                     "profiles, parses, text_extractions, documents "
                     "RESTART IDENTITY CASCADE"
