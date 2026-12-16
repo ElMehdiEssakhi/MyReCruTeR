@@ -152,6 +152,12 @@ python -m app.cli worker
 
 # re-extract one stored document with the configured extractor
 python -m app.cli reextract <document-id>
+
+# email front door (separate terminal, only when MAIL_ENABLED=true)
+python -m app.cli mail-fetch --dry-run   # login + preview; writes nothing
+python -m app.cli mail-fetch --once      # one poll into data/inbox/
+python -m app.cli mail-fetch --loop      # poll forever (MAIL_POLL_SECONDS)
+python -m app.cli mail-fetch --status    # written/skipped/failed counters
 ```
 
 Windows task equivalents:
@@ -537,6 +543,48 @@ component breakdown. Two versions exist and a response is never mixed:
 The inbox/processed/failed folders stay on the host. Only the optional app
 container mounts them (at `/data/...`).
 
+### Email ingestion (`mail-fetch`)
+
+Off by default (`MAIL_ENABLED=false`). When enabled, a small IMAP poller
+copies CV attachments from one folder/label into `inbox/` as
+`mail-<uid>-<name>.pdf`; the folder worker above then ingests them unchanged.
+It runs as its own process (`python -m app.cli mail-fetch --loop`) so a hung
+mail server cannot stall ingestion.
+
+Setup: use a **dedicated** mailbox (Gmail app password with 2-step
+verification; test the login with `--dry-run` first), enable IMAP, and feed
+candidate mail into a dedicated label (e.g. `CV`, via a Gmail filter) —
+set `MAIL_FOLDER` to that label and never poll the whole inbox. The first
+run seeds a baseline (records current UIDs, fetches nothing); pass
+`--backfill` (optionally `--backfill-days N`) to ingest history instead.
+
+Behavior details:
+
+- Selection is by UID state in `data/mail/state.json` (folder +
+  `UIDVALIDITY` + UIDs), not by `\Seen`: mail already opened in Gmail is
+  still ingested, and `\Seen` is only set after a successful write. Mail is
+  never moved or deleted. Re-downloads are absorbed by the pipeline's
+  SHA-256 dedupe.
+- PDFs are accepted by `%PDF-` magic under `MAX_UPLOAD_BYTES` and written
+  atomically (hidden `.part` file + rename), so the worker never sees a
+  half-written file. DOCX/ZIP/HEIC/unknown, oversize and inline parts are
+  skipped with a reason; messages with no attachment are consumed.
+- Images are **skipped by default** (`MAIL_ALLOW_IMAGES=false`): in a
+  recruiting mailbox they are usually ID scans, diplomas or logos. When
+  enabled, images are EXIF-rotated, pixel/size capped, converted to a
+  byte-deterministic PDF and written only if the parsed result looks like a
+  CV (name + skills/experiences) — tune that gate on real photographed CVs
+  before enabling it. HEIC is unsupported in v1.
+- Visibility: every run prints `written/skipped/failed` + reason counts;
+  `mail-fetch --status` shows lifetime totals from `data/mail/status.json`
+  plus `mail-*` files the pipeline later moved to `failed/` (encrypted or
+  corrupt PDFs). Skips are audited one-per-line in `data/mail/skipped.jsonl`
+  (sender/subject — local personal data, pruned after
+  `MAIL_AUDIT_RETENTION_DAYS`); `last_error` stores sanitized codes only.
+- A non-CV PDF that reaches the label (invoice, contract) still becomes a
+  document — the label/filter is the guard. Its `mail-<uid>-` filename makes
+  it findable and deletable via the existing document delete endpoint.
+
 ## 10. Privacy map
 
 Candidate PII exists in these places. **Delete must cover all of them.**
@@ -555,6 +603,7 @@ Candidate PII exists in these places. **Delete must cover all of them.**
 | `chunks.embedding` | vectors of the redacted chunk text | cascade |
 | Docker volume `ats-backend_pgdata` | all of the above | `docker compose down -v` destroys it |
 | database/volume backups | a copy of all of the above | protect like the live data; same retention rules |
+| `data/mail/state.json`, `status.json`, `skipped.jsonl` | processed UIDs, counters, sender/subject of skipped mail | delete the `data/mail/` folder; audit prunes after `MAIL_AUDIT_RETENTION_DAYS` |
 
 `DELETE /documents/{id}` tombstones the managed file before the database
 transaction. If the transaction fails, the file is restored. After a successful

@@ -67,6 +67,27 @@ class Settings(BaseSettings):
     stable_polls: int = Field(default=2, ge=2)
     min_text_chars: int = Field(default=50, ge=0)
 
+    # Email inbox ingestion (``python -m app.cli mail-fetch``). Disabled by
+    # default: the fetcher polls one IMAP label/folder and writes CV
+    # attachments into ``inbox_dir`` for the existing folder worker. The
+    # password is an app password in the gitignored ``.env``, never code.
+    # Selection is by UID state (see services/mail_inbox.py), not by the
+    # ``\Seen`` flag, so mail a human already opened is still ingested.
+    mail_enabled: bool = False
+    mail_host: str = ""
+    mail_port: int = Field(default=993, gt=0)
+    mail_username: str = ""
+    mail_password: SecretStr = SecretStr("")
+    mail_folder: str = "CV"
+    mail_poll_seconds: float = Field(default=60.0, gt=0)
+    mail_state_dir: Path = BACKEND_ROOT / "data" / "mail"
+    mail_allow_images: bool = False
+    mail_max_image_pixels: int = Field(default=25_000_000, gt=0)
+    mail_min_image_kb: int = Field(default=20, ge=0)
+    mail_max_attachments_per_message: int = Field(default=10, gt=0)
+    # 0 disables pruning of the local audit log (skipped.jsonl).
+    mail_audit_retention_days: int = Field(default=30, ge=0)
+
     # Derived profile tables (deterministic normalisation, no LLM).
     # Numbers written without a country prefix use this region. ``MA`` or ``FR``
     # are the expected values; a ``+`` prefix always overrides it.

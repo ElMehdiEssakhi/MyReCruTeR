@@ -6,6 +6,7 @@
     python -m app.cli embed [--parse-id ID] [--offers] [--offer-id ID] [--force]
     python -m app.cli purge [--days N] [--yes]
     python -m app.cli worker
+    python -m app.cli mail-fetch [--dry-run|--loop|--status] [--backfill]
 """
 
 from __future__ import annotations
@@ -233,6 +234,69 @@ def cmd_embed(
     return 0
 
 
+def cmd_mail_fetch(
+    *,
+    settings: Settings | None = None,
+    connection_factory=None,
+    dry_run: bool = False,
+    loop: bool = False,
+    backfill: bool = False,
+    backfill_days: int | None = None,
+    status_only: bool = False,
+) -> int:
+    """Fetch CV attachments from the configured IMAP folder into the inbox.
+
+    ``--dry-run`` logs in and lists what would be ingested without writing
+    files, marking mail or touching state. ``--status`` prints the local
+    counters (written/skipped/failed, reasons, pipeline ``failed/`` mail
+    files) without connecting.
+    """
+    from app.services.mail_inbox import MailFetcher
+
+    if settings is None:
+        settings = get_settings()
+    fetcher = MailFetcher(settings, connection_factory=connection_factory)
+
+    if status_only:
+        status = fetcher.get_status()
+        totals = status["totals"]
+        reasons = ",".join(
+            f"{code}={count}" for code, count in sorted(status["by_reason"].items())
+        )
+        print(
+            f"folder={status['folder']}\tmail_enabled={str(status['mail_enabled']).lower()}\t"
+            f"written={totals['written']}\tskipped={totals['skipped']}\t"
+            f"failed={totals['failed']}\tpipeline_failed_mail={status['pipeline_failed_mail_files']}\t"
+            f"last_fetch_at={status['last_fetch_at'] or '-'}\t"
+            f"last_error={status['last_error'] or '-'}\treasons={reasons or '-'}"
+        )
+        return 0
+
+    if loop:
+        try:
+            fetcher.run_forever()
+        except KeyboardInterrupt:
+            pass
+        return 0
+
+    report = fetcher.fetch_once(
+        dry_run=dry_run, backfill=backfill, backfill_days=backfill_days
+    )
+    if report.disabled:
+        print(
+            "Mail fetch is disabled (MAIL_ENABLED=false). "
+            "Set MAIL_ENABLED=true in .env, or use --dry-run to test login."
+        )
+        return 2
+    print(report.summary())
+    for path in report.written_files:
+        print(f"written\t{path.name}")
+    return 1 if report.failed and report.errors and report.failed == sum(
+        count for code, count in report.errors.items()
+        if code in {"connect_failed", "login_failed", "select_failed", "search_failed", "uidvalidity_failed", "config_missing_host", "config_missing_username", "config_missing_password"}
+    ) and report.written == 0 and report.messages_seen == 0 else 0
+
+
 def cmd_purge(days: int | None, confirmed: bool) -> int:
     settings, factory = _session_factory()
     retention = days if days is not None else settings.retention_days
@@ -311,6 +375,34 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("worker", help="run the inbox poller")
 
+    mail = sub.add_parser(
+        "mail-fetch",
+        help="fetch CV attachments from IMAP into the inbox (--dry-run first)",
+    )
+    mail.add_argument("--once", action="store_true", help="one poll (default)")
+    mail.add_argument("--loop", action="store_true", help="poll forever")
+    mail.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="login and report what would be ingested; write nothing",
+    )
+    mail.add_argument(
+        "--status",
+        action="store_true",
+        help="print written/skipped/failed counters; do not connect",
+    )
+    mail.add_argument(
+        "--backfill",
+        action="store_true",
+        help="ingest existing folder history instead of seeding a baseline",
+    )
+    mail.add_argument(
+        "--backfill-days",
+        type=int,
+        default=None,
+        help="with --backfill: only mail newer than N days (IMAP SINCE)",
+    )
+
     args = parser.parse_args(argv)
     if args.command == "ingest":
         return cmd_ingest(args.paths)
@@ -333,6 +425,14 @@ def main(argv: list[str] | None = None) -> int:
 
         worker_main()
         return 0
+    if args.command == "mail-fetch":
+        return cmd_mail_fetch(
+            dry_run=args.dry_run,
+            loop=args.loop,
+            backfill=args.backfill or args.backfill_days is not None,
+            backfill_days=args.backfill_days,
+            status_only=args.status,
+        )
     return 2
 
 
