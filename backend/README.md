@@ -241,6 +241,7 @@ With `DOCS_ENABLED=false`, the docs routes are not registered and return
 | `GET` | `/offers/{id}` | full structured offer JSON + parse meta |
 | `DELETE` | `/offers/{id}` | hard-delete the offer (requirement units, vectors and skill links cascade); 404 if unknown |
 | `GET` | `/offers/{id}/matches?limit=&offset=&min_score=` | rank every current profile against the offer (`scoring_version` says 1.1 or 2.0) |
+| `GET` | `/profiles/{parse_id}/matches?limit=&offset=&min_score=` | rank every stored offer for one profile (reverse of above; `limit` default 5, max 20; 404 for unknown/deleted profile) |
 | `GET` | `/meta/registries` | registered names (diagnostic, no CV data) |
 
 Search returns document/parse ids, city, received time and a short snippet;
@@ -503,6 +504,16 @@ component breakdown. Two versions exist and a response is never mixed:
   (`candidate_chunks_stale`, `offer_chunks_stale`, `offer_chunks_not_synced`,
   `offer_has_no_requirements`, `no_evidence_chunks`). Turn 2.0 on with
   `python -m app.cli embed --force` (candidates) and `embed --offers` (offers).
+  The reverse rule is the same: every offer in the response and the profile
+  must have current vectors. One stale offer falls the whole profile response
+  back to `matching-1.1` with `semantic_status` and
+  `semantic_blocker_offer_id`; an empty offer table reports `no_offers`.
+- **Reverse direction**: `GET /profiles/{parse_id}/matches` ranks every stored
+  offer for one profile. It calls the same `_score_pair` scorer as
+  `/offers/{id}/matches`, so a pair's score and `breakdown` are identical in
+  both directions; only the match item metadata differs (offer title/company/
+  contract/location instead of candidate name/city/country). Ties break on
+  matched-required count, then newest offer, then offer id.
 - A missing required skill is reported in `required_missing` and lowers the
   score; it never disqualifies. Seniority, languages and education stay
   deterministic: a bi-encoder cannot see years, negation or the

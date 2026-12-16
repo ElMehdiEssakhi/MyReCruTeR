@@ -36,6 +36,13 @@ response falls back to 1.1 with ``scoring_version = "matching-1.1"``:
 mixing 1.1-style and 2.0-style components inside one ranking would make the
 scores incomparable. Semantic scoring is also disabled when the offer has no
 free-text requirements at all, which is the one case where 2.0 is 1.1.
+
+The reverse direction (``match_profile_offers``) ranks every offer for one
+profile using the same ``_score_pair`` function, so a pair's score and
+breakdown are identical in both endpoints. Its gate is equally strict: every
+offer in the response must carry current requirement vectors, otherwise the
+whole response falls back to 1.1 and reports the blocking offer in
+``semantic_blocker_offer_id``.
 """
 
 from __future__ import annotations
@@ -304,14 +311,12 @@ def _load_semantic_state(
 
 
 def _semantic_breakdown(
-    matches: Sequence[semantic.RequirementMatch], state: _SemanticState
+    matches: Sequence[semantic.RequirementMatch], chunks: Sequence[Chunk]
 ) -> list[dict[str, Any]]:
     """Per-requirement explanation; the evidence is the winning chunk."""
     items: list[dict[str, Any]] = []
     for match in matches:
-        evidence = (
-            state.chunks[match.chunk_indices[0]] if match.chunk_indices else None
-        )
+        evidence = chunks[match.chunk_indices[0]] if match.chunk_indices else None
         items.append(
             {
                 "requirement": match.requirement.text,
@@ -327,26 +332,47 @@ def _semantic_breakdown(
     return items
 
 
-def match_offer_candidates(
-    session: Session,
-    offer: Offer,
-    *,
-    limit: int = 20,
-    offset: int = 0,
-    min_score: float | None = None,
-) -> dict[str, Any]:
-    """Rank all current profiles against ``offer`` (see module docstring)."""
-    offer_json = offer.offer or {}
 
-    # --- offer side -----------------------------------------------------
-    offer_skill_rows = session.execute(
-        select(OfferSkill.kind, OfferSkill.skill_id, Skill.canonical, Skill.aliases)
-        .join(Skill, Skill.id == OfferSkill.skill_id)
-        .where(OfferSkill.offer_id == offer.id)
-    ).all()
+@dataclass
+class _OfferSide:
+    offer: Offer
+    required_ids: set[int]
+    preferred_ids: set[int]
+    other_ids: set[int]
+    canonical_by_id: dict[int, str]
+    text_patterns: dict[int, re.Pattern[str]]
+    unknown_skills: list[str]
+    unknown_tokens: dict[str, set[str]]
+    languages: list[dict[str, Any]]
+    required_languages: list[dict[str, Any]]
+    min_years: Any
+    edu_min: str
+    edu_rank: int
+
+    def names(self, ids: set[int]) -> list[str]:
+        return sorted(
+            self.canonical_by_id[skill_id]
+            for skill_id in ids
+            if skill_id in self.canonical_by_id
+        )
+
+
+@dataclass
+class _CandidateSide:
+    profile: Profile
+    skills: set[int]
+    languages: dict[str, str | None]
+    education_rank: int
+    education_level: str
+    folded_text: str
+    review_raw: list[str]
+
+
+def _build_offer_side(offer: Offer, rows: Sequence[Any]) -> _OfferSide:
+    offer_json = offer.offer or {}
     by_kind: dict[str, dict[int, str]] = {"required": {}, "preferred": {}, "other": {}}
     aliases_by_id: dict[int, Any] = {}
-    for kind, skill_id, canonical, aliases in offer_skill_rows:
+    for kind, skill_id, canonical, aliases in rows:
         by_kind.setdefault(kind, {})[skill_id] = canonical
         aliases_by_id[skill_id] = aliases
     required_ids = set(by_kind.get("required", {}))
@@ -372,27 +398,69 @@ def match_offer_candidates(
         item for item in offer_languages if item["requirement"] == "required"
     ]
 
-    offer_min_years = offer.min_years
-    if offer_min_years is None:
+    min_years = offer.min_years
+    if min_years is None:
         experience = offer_json.get("experience") or {}
         if isinstance(experience, dict):
-            offer_min_years = experience.get("min_years")
+            min_years = experience.get("min_years")
 
-    offer_edu_min = offer.education_level_min or ""
-    if not offer_edu_min:
+    edu_min = offer.education_level_min or ""
+    if not edu_min:
         level = offer_json.get("education_level") or {}
         if isinstance(level, dict):
-            offer_edu_min = str(level.get("min") or "")
-    offer_edu_rank = _degree_rank(offer_edu_min)
+            edu_min = str(level.get("min") or "")
 
-    # --- candidate side ---------------------------------------------------
-    profiles = list(
-        session.scalars(
-            select(Profile)
-            .join(Document, Document.id == Profile.document_id)
-            .where(Document.deleted_at.is_(None))
-        ).all()
+    canonical_by_id = {
+        skill_id: canonical
+        for kind_map in by_kind.values()
+        for skill_id, canonical in kind_map.items()
+    }
+    return _OfferSide(
+        offer=offer,
+        required_ids=required_ids,
+        preferred_ids=preferred_ids,
+        other_ids=other_ids,
+        canonical_by_id=canonical_by_id,
+        text_patterns=text_patterns,
+        unknown_skills=unknown_skills,
+        unknown_tokens=unknown_tokens,
+        languages=offer_languages,
+        required_languages=required_languages,
+        min_years=min_years,
+        edu_min=edu_min,
+        edu_rank=_degree_rank(edu_min),
     )
+
+
+def _load_offer_sides(
+    session: Session, offers: Sequence[Offer]
+) -> dict[uuid.UUID, _OfferSide]:
+    offer_ids = [offer.id for offer in offers]
+    rows_by_offer: dict[uuid.UUID, list[Any]] = {}
+    if offer_ids:
+        for offer_id, kind, skill_id, canonical, aliases in session.execute(
+            select(
+                OfferSkill.offer_id,
+                OfferSkill.kind,
+                OfferSkill.skill_id,
+                Skill.canonical,
+                Skill.aliases,
+            )
+            .join(Skill, Skill.id == OfferSkill.skill_id)
+            .where(OfferSkill.offer_id.in_(offer_ids))
+        ).all():
+            rows_by_offer.setdefault(offer_id, []).append(
+                (kind, skill_id, canonical, aliases)
+            )
+    return {
+        offer.id: _build_offer_side(offer, rows_by_offer.get(offer.id, []))
+        for offer in offers
+    }
+
+
+def _load_candidate_sides(
+    session: Session, profiles: Sequence[Profile]
+) -> dict[uuid.UUID, _CandidateSide]:
     parse_ids = [profile.parse_id for profile in profiles]
 
     skills_by_parse: dict[uuid.UUID, set[int]] = {}
@@ -417,7 +485,9 @@ def match_offer_candidates(
                 continue
             current = languages_by_parse.setdefault(parse_id, {})
             known = current.get(lang_iso)
-            if known is None or (cefr and CEFR_RANK.get(cefr, 0) > CEFR_RANK.get(known, 0)):
+            if known is None or (
+                cefr and CEFR_RANK.get(cefr, 0) > CEFR_RANK.get(known, 0)
+            ):
                 current[lang_iso] = cefr
 
         for parse_id, degree_level in session.execute(
@@ -447,153 +517,357 @@ def match_offer_candidates(
         ).all():
             review_by_parse.setdefault(parse_id, []).append(raw)
 
-    canonical_by_id = {
-        skill_id: canonical
-        for kind_map in by_kind.values()
-        for skill_id, canonical in kind_map.items()
-    }
+    sides: dict[uuid.UUID, _CandidateSide] = {}
+    for profile in profiles:
+        education_rank, education_level = education_by_parse.get(
+            profile.parse_id, (0, "")
+        )
+        sides[profile.parse_id] = _CandidateSide(
+            profile=profile,
+            skills=skills_by_parse.get(profile.parse_id, set()),
+            languages=languages_by_parse.get(profile.parse_id, {}),
+            education_rank=education_rank,
+            education_level=education_level,
+            folded_text=folded_text_by_parse.get(profile.parse_id, ""),
+            review_raw=review_by_parse.get(profile.parse_id, []),
+        )
+    return sides
 
-    def names(ids: set[int]) -> list[str]:
-        return sorted(canonical_by_id[skill_id] for skill_id in ids if skill_id in canonical_by_id)
+
+def _score_pair(
+    offer_side: _OfferSide,
+    candidate: _CandidateSide,
+    *,
+    semantic_ready: bool,
+    semantic_matches: Sequence[semantic.RequirementMatch],
+    semantic_chunks: Sequence[Chunk],
+) -> tuple[float, dict[str, Any], int]:
+    """Score one (offer, profile) pair; shared by both match directions.
+
+    Returns ``(score, breakdown, effective_required_count)`` so the two
+    endpoints cannot drift apart: a reverse recommendation for a profile and a
+    forward match for the same offer/profile pair are the same computation.
+    """
+    profile = candidate.profile
+    required_ids = offer_side.required_ids
+    preferred_ids = offer_side.preferred_ids
+    other_ids = offer_side.other_ids
+    candidate_skills = candidate.skills
+    matched_required = candidate_skills & required_ids
+    matched_preferred = candidate_skills & preferred_ids
+    matched_other = candidate_skills & other_ids
+    candidate_languages = candidate.languages
+
+    # Text-evidence fallback: skills the profile link missed (e.g.
+    # mentioned only in CV prose, or canonicalised after this profile
+    # was normalized) still count, but stay visibly separate.
+    folded_text = candidate.folded_text
+    via_text_required: set[int] = set()
+    via_text_preferred: set[int] = set()
+    if folded_text:
+        for skill_id in required_ids - candidate_skills:
+            pattern = offer_side.text_patterns.get(skill_id)
+            if pattern is not None and pattern.search(folded_text):
+                via_text_required.add(skill_id)
+        for skill_id in preferred_ids - candidate_skills:
+            pattern = offer_side.text_patterns.get(skill_id)
+            if pattern is not None and pattern.search(folded_text):
+                via_text_preferred.add(skill_id)
+    effective_required = matched_required | via_text_required
+    effective_preferred = matched_preferred | via_text_preferred
+
+    components: list[tuple[float, float]] = []
+    if required_ids:
+        components.append(
+            (_WEIGHT_REQUIRED, len(effective_required) / len(required_ids))
+        )
+    if preferred_ids:
+        components.append(
+            (_WEIGHT_PREFERRED, len(effective_preferred) / len(preferred_ids))
+        )
+
+    language_entries: list[dict[str, Any]] = []
+    credits: list[float] = []
+    for item in offer_side.languages:
+        iso = item["lang_iso"]
+        present = bool(iso) and iso in candidate_languages
+        candidate_level = candidate_languages.get(iso) if present else None
+        credit: float | None = None
+        met: bool | None = None
+        if item["requirement"] == "required":
+            credit, met = _language_credit(
+                item["level_required"], candidate_level, present
+            )
+            credits.append(credit)
+        elif item["requirement"] == "preferred":
+            met = present
+        language_entries.append(
+            {
+                "language": item["language"],
+                "lang_iso": iso,
+                "requirement": item["requirement"],
+                "level_required": item["level_required"],
+                "candidate_present": present,
+                "candidate_level": candidate_level,
+                "credit": credit,
+                "met": met,
+            }
+        )
+    if offer_side.required_languages:
+        components.append((_WEIGHT_LANGUAGES, sum(credits) / len(credits)))
+
+    # Full-time months are the honest signal for "years of experience"
+    # requirements; total (incl. internships) is only the fallback.
+    if profile.exp_months_fulltime > 0:
+        experience_months = profile.exp_months_fulltime
+        experience_basis = "fulltime"
+    else:
+        experience_months = profile.exp_months_total
+        experience_basis = "total"
+    candidate_years = experience_months / 12.0
+    experience_met: bool | None = None
+    if offer_side.min_years:
+        experience_met = candidate_years >= offer_side.min_years
+        components.append(
+            (
+                _WEIGHT_EXPERIENCE,
+                min(1.0, candidate_years / offer_side.min_years),
+            )
+        )
+
+    candidate_rank = candidate.education_rank
+    candidate_level_name = candidate.education_level
+    education_met: bool | None = None
+    education_credit: float | None = None
+    if offer_side.edu_rank:
+        education_met = candidate_rank >= offer_side.edu_rank
+        if education_met:
+            education_credit = 1.0
+        elif candidate_rank == offer_side.edu_rank - 1:
+            education_credit = 0.5
+        else:
+            education_credit = 0.0
+        components.append((_WEIGHT_EDUCATION, education_credit))
+
+    # Semantic evidence: one component, only when the whole response is
+    # on the current model (see the semantic loaders). A candidate with
+    # no evidence chunks scores 0 here rather than losing the component,
+    # so every candidate keeps the same denominator.
+    semantic_value = 0.0
+    if semantic_ready:
+        semantic_value = semantic.aggregate(semantic_matches)
+        components.append((_WEIGHT_SEMANTIC, semantic_value))
+
+    # Display-only hints for unscored unknown skills: a raw,
+    # uncanonicalised candidate skill sharing a distinctive token.
+    unknown_hints: list[dict[str, str]] = []
+    seen_hints: set[tuple[str, str]] = set()
+    for raw in candidate.review_raw:
+        raw_tokens = _distinctive_tokens(raw)
+        if not raw_tokens:
+            continue
+        for phrase, tokens in offer_side.unknown_tokens.items():
+            if tokens & raw_tokens and (phrase, raw) not in seen_hints:
+                seen_hints.add((phrase, raw))
+                unknown_hints.append({"unknown": phrase, "candidate_raw": raw})
+
+    total_weight = sum(weight for weight, _ratio in components)
+    score = (
+        round(100.0 * sum(w * r for w, r in components) / total_weight, 1)
+        if total_weight
+        else 0.0
+    )
+
+    breakdown = {
+        "required_matched": offer_side.names(matched_required),
+        "required_matched_via_text": offer_side.names(via_text_required),
+        "required_missing": offer_side.names(
+            required_ids - candidate_skills - via_text_required
+        ),
+        "preferred_matched": offer_side.names(matched_preferred),
+        "preferred_matched_via_text": offer_side.names(via_text_preferred),
+        "preferred_missing": offer_side.names(
+            preferred_ids - candidate_skills - via_text_preferred
+        ),
+        "other_matched": offer_side.names(matched_other),
+        "unknown_hints": unknown_hints,
+        "languages": language_entries,
+        "experience": {
+            "offer_min_years": offer_side.min_years,
+            "candidate_years": round(candidate_years, 1),
+            "basis": experience_basis,
+            "met": experience_met,
+        },
+        "education": {
+            "offer_min": offer_side.edu_min or None,
+            "candidate_level": candidate_level_name or None,
+            "credit": education_credit,
+            "met": education_met,
+        },
+        "semantic": _semantic_breakdown(semantic_matches, semantic_chunks),
+        "semantic_score": round(semantic_value, 4) if semantic_ready else None,
+    }
+    return score, breakdown, len(effective_required)
+
+
+@dataclass
+class _ReverseSemanticState:
+    ready: bool
+    reason: str
+    blocker_offer_id: str | None = None
+    chunks: tuple[Chunk, ...] = ()
+    matches_by_offer: dict[uuid.UUID, list[semantic.RequirementMatch]] = field(
+        default_factory=dict
+    )
+
+
+def _load_reverse_semantic_state(
+    session: Session, profile: Profile, offers: Sequence[Offer]
+) -> _ReverseSemanticState:
+    """Profile -> offers gate: mirror of ``_load_semantic_state``.
+
+    Every offer in the scored set must have synced, current-model requirement
+    vectors; otherwise the whole response falls back to 1.1. A single stale
+    offer would put 1.1-style and 2.0-style scores in the same ranking.
+    """
+    if not offers:
+        return _ReverseSemanticState(False, "no_offers")
+
+    offer_ids = [offer.id for offer in offers]
+    rows_by_offer: dict[uuid.UUID, list[OfferChunk]] = {}
+    for row in session.scalars(
+        select(OfferChunk).where(OfferChunk.offer_id.in_(offer_ids))
+    ):
+        rows_by_offer.setdefault(row.offer_id, []).append(row)
+
+    aligned_by_offer: dict[
+        uuid.UUID, list[tuple[semantic.Requirement, OfferChunk]]
+    ] = {}
+    for offer in offers:
+        requirements = semantic.offer_requirements(
+            {
+                "title": offer.title,
+                "description": (offer.offer or {}).get("description") or "",
+                "responsibilities": (offer.offer or {}).get("responsibilities")
+                or [],
+            }
+        )
+        if not requirements:
+            return _ReverseSemanticState(
+                False, "offer_has_no_requirements", blocker_offer_id=str(offer.id)
+            )
+        offer_rows = rows_by_offer.get(offer.id, [])
+        by_ref = {(row.kind, row.source_ref): row for row in offer_rows}
+        aligned: list[tuple[semantic.Requirement, OfferChunk]] = []
+        for requirement in requirements:
+            row = by_ref.get((requirement.kind, requirement.source_ref))
+            if row is None:
+                return _ReverseSemanticState(
+                    False,
+                    "offer_chunks_not_synced",
+                    blocker_offer_id=str(offer.id),
+                )
+            if row.embedding is None or row.model_name != EMBEDDING_MODEL:
+                return _ReverseSemanticState(
+                    False, "offer_chunks_stale", blocker_offer_id=str(offer.id)
+                )
+            aligned.append((requirement, row))
+        if len(offer_rows) != len(requirements):
+            return _ReverseSemanticState(
+                False,
+                "offer_chunks_not_synced",
+                blocker_offer_id=str(offer.id),
+            )
+        aligned_by_offer[offer.id] = aligned
+
+    totals, current = _chunk_counts(session, [profile.parse_id])
+    if totals.get(profile.parse_id, 0) == 0 or current.get(
+        profile.parse_id, 0
+    ) != totals.get(profile.parse_id, 0):
+        logger.info(
+            "semantic_disabled reason=candidate_chunks_stale parse_id=%s",
+            profile.parse_id,
+        )
+        return _ReverseSemanticState(False, "candidate_chunks_stale")
+
+    evidence = tuple(
+        session.scalars(
+            select(Chunk)
+            .where(
+                Chunk.parse_id == profile.parse_id,
+                Chunk.kind.in_(_EVIDENCE_KINDS),
+                Chunk.model_name == EMBEDDING_MODEL,
+                Chunk.embedding.is_not(None),
+            )
+            .order_by(Chunk.kind, Chunk.source_ref)
+        )
+    )
+    if not evidence:
+        return _ReverseSemanticState(False, "no_evidence_chunks")
+
+    chunk_vectors = np.asarray(
+        [row.embedding for row in evidence], dtype=np.float64
+    )
+    owner = str(profile.parse_id)
+    matches_by_offer: dict[uuid.UUID, list[semantic.RequirementMatch]] = {}
+    for offer in offers:
+        aligned = aligned_by_offer[offer.id]
+        req_vectors = np.asarray(
+            [row.embedding for _requirement, row in aligned], dtype=np.float64
+        )
+        scored = semantic.score_requirements(
+            req_vectors,
+            chunk_vectors,
+            [owner] * len(evidence),
+            requirements=[requirement for requirement, _row in aligned],
+        )
+        matches_by_offer[offer.id] = scored.get(owner, [])
+    return _ReverseSemanticState(
+        True,
+        "ready",
+        chunks=evidence,
+        matches_by_offer=matches_by_offer,
+    )
+
+
+def match_offer_candidates(
+    session: Session,
+    offer: Offer,
+    *,
+    limit: int = 20,
+    offset: int = 0,
+    min_score: float | None = None,
+) -> dict[str, Any]:
+    """Rank all current profiles against ``offer`` (see module docstring)."""
+    offer_side = _load_offer_sides(session, [offer])[offer.id]
+
+    profiles = list(
+        session.scalars(
+            select(Profile)
+            .join(Document, Document.id == Profile.document_id)
+            .where(Document.deleted_at.is_(None))
+        ).all()
+    )
+    candidates = _load_candidate_sides(session, profiles)
 
     semantic_state = _load_semantic_state(
         session, offer, [profile.parse_id for profile in profiles]
     )
 
-    # --- scoring ------------------------------------------------------------
     scored: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
     for profile in profiles:
-        candidate_skills = skills_by_parse.get(profile.parse_id, set())
-        matched_required = candidate_skills & required_ids
-        matched_preferred = candidate_skills & preferred_ids
-        matched_other = candidate_skills & other_ids
-        candidate_languages = languages_by_parse.get(profile.parse_id, {})
-
-        # Text-evidence fallback: skills the profile link missed (e.g.
-        # mentioned only in CV prose, or canonicalised after this profile
-        # was normalized) still count, but stay visibly separate.
-        folded_text = folded_text_by_parse.get(profile.parse_id, "")
-        via_text_required: set[int] = set()
-        via_text_preferred: set[int] = set()
-        if folded_text:
-            for skill_id in required_ids - candidate_skills:
-                pattern = text_patterns.get(skill_id)
-                if pattern is not None and pattern.search(folded_text):
-                    via_text_required.add(skill_id)
-            for skill_id in preferred_ids - candidate_skills:
-                pattern = text_patterns.get(skill_id)
-                if pattern is not None and pattern.search(folded_text):
-                    via_text_preferred.add(skill_id)
-        effective_required = matched_required | via_text_required
-        effective_preferred = matched_preferred | via_text_preferred
-
-        components: list[tuple[float, float]] = []
-        if required_ids:
-            components.append(
-                (_WEIGHT_REQUIRED, len(effective_required) / len(required_ids))
-            )
-        if preferred_ids:
-            components.append(
-                (_WEIGHT_PREFERRED, len(effective_preferred) / len(preferred_ids))
-            )
-
-        language_entries: list[dict[str, Any]] = []
-        credits: list[float] = []
-        for item in offer_languages:
-            iso = item["lang_iso"]
-            present = bool(iso) and iso in candidate_languages
-            candidate_level = candidate_languages.get(iso) if present else None
-            credit: float | None = None
-            met: bool | None = None
-            if item["requirement"] == "required":
-                credit, met = _language_credit(
-                    item["level_required"], candidate_level, present
-                )
-                credits.append(credit)
-            elif item["requirement"] == "preferred":
-                met = present
-            language_entries.append(
-                {
-                    "language": item["language"],
-                    "lang_iso": iso,
-                    "requirement": item["requirement"],
-                    "level_required": item["level_required"],
-                    "candidate_present": present,
-                    "candidate_level": candidate_level,
-                    "credit": credit,
-                    "met": met,
-                }
-            )
-        if required_languages:
-            components.append((_WEIGHT_LANGUAGES, sum(credits) / len(credits)))
-
-        # Full-time months are the honest signal for "years of experience"
-        # requirements; total (incl. internships) is only the fallback.
-        if profile.exp_months_fulltime > 0:
-            experience_months = profile.exp_months_fulltime
-            experience_basis = "fulltime"
-        else:
-            experience_months = profile.exp_months_total
-            experience_basis = "total"
-        candidate_years = experience_months / 12.0
-        experience_met: bool | None = None
-        if offer_min_years:
-            experience_met = candidate_years >= offer_min_years
-            components.append(
-                (
-                    _WEIGHT_EXPERIENCE,
-                    min(1.0, candidate_years / offer_min_years),
-                )
-            )
-
-        candidate_rank, candidate_level_name = education_by_parse.get(
-            profile.parse_id, (0, "")
+        semantic_matches = (
+            semantic_state.matches.get(str(profile.parse_id), [])
+            if semantic_state.ready
+            else []
         )
-        education_met: bool | None = None
-        education_credit: float | None = None
-        if offer_edu_rank:
-            education_met = candidate_rank >= offer_edu_rank
-            if education_met:
-                education_credit = 1.0
-            elif candidate_rank == offer_edu_rank - 1:
-                education_credit = 0.5
-            else:
-                education_credit = 0.0
-            components.append((_WEIGHT_EDUCATION, education_credit))
-
-        # Semantic evidence: one component, only when the whole response is
-        # on the current model (see _load_semantic_state). A candidate with
-        # no evidence chunks scores 0 here rather than losing the component,
-        # so every candidate keeps the same denominator.
-        semantic_value = 0.0
-        semantic_matches: list[semantic.RequirementMatch] = []
-        if semantic_state.ready:
-            semantic_matches = semantic_state.matches.get(
-                str(profile.parse_id), []
-            )
-            semantic_value = semantic.aggregate(semantic_matches)
-            components.append((_WEIGHT_SEMANTIC, semantic_value))
-
-        # Display-only hints for unscored unknown skills: a raw,
-        # uncanonicalised candidate skill sharing a distinctive token.
-        unknown_hints: list[dict[str, str]] = []
-        seen_hints: set[tuple[str, str]] = set()
-        for raw in review_by_parse.get(profile.parse_id, []):
-            raw_tokens = _distinctive_tokens(raw)
-            if not raw_tokens:
-                continue
-            for phrase, tokens in unknown_tokens.items():
-                if tokens & raw_tokens and (phrase, raw) not in seen_hints:
-                    seen_hints.add((phrase, raw))
-                    unknown_hints.append({"unknown": phrase, "candidate_raw": raw})
-
-        total_weight = sum(weight for weight, _ratio in components)
-        score = (
-            round(100.0 * sum(w * r for w, r in components) / total_weight, 1)
-            if total_weight
-            else 0.0
+        score, breakdown, matched_required_count = _score_pair(
+            offer_side,
+            candidates[profile.parse_id],
+            semantic_ready=semantic_state.ready,
+            semantic_matches=semantic_matches,
+            semantic_chunks=semantic_state.chunks,
         )
-
         match = {
             "document_id": str(profile.document_id),
             "parse_id": str(profile.parse_id),
@@ -601,41 +875,11 @@ def match_offer_candidates(
             "city": profile.city_norm,
             "country_iso": profile.country_iso,
             "score": score,
-            "breakdown": {
-                "required_matched": names(matched_required),
-                "required_matched_via_text": names(via_text_required),
-                "required_missing": names(
-                    required_ids - candidate_skills - via_text_required
-                ),
-                "preferred_matched": names(matched_preferred),
-                "preferred_matched_via_text": names(via_text_preferred),
-                "preferred_missing": names(
-                    preferred_ids - candidate_skills - via_text_preferred
-                ),
-                "other_matched": names(matched_other),
-                "unknown_hints": unknown_hints,
-                "languages": language_entries,
-                "experience": {
-                    "offer_min_years": offer_min_years,
-                    "candidate_years": round(candidate_years, 1),
-                    "basis": experience_basis,
-                    "met": experience_met,
-                },
-                "education": {
-                    "offer_min": offer_edu_min or None,
-                    "candidate_level": candidate_level_name or None,
-                    "credit": education_credit,
-                    "met": education_met,
-                },
-                "semantic": _semantic_breakdown(semantic_matches, semantic_state),
-                "semantic_score": (
-                    round(semantic_value, 4) if semantic_state.ready else None
-                ),
-            },
+            "breakdown": breakdown,
         }
         sort_key = (
             -score,
-            -len(effective_required),
+            -matched_required_count,
             profile.last_end_date is None,
             -(profile.last_end_date.toordinal() if profile.last_end_date else 0),
             str(profile.parse_id),
@@ -657,10 +901,86 @@ def match_offer_candidates(
         "semantic_status": semantic_state.reason,
         "offer_needs_review": bool((offer.meta or {}).get("needs_review")),
         "profiles_scored": profiles_scored,
-        "unscored_unknown_skills": unknown_skills,
-        "required_skills": names(required_ids),
-        "preferred_skills": names(preferred_ids),
-        "other_skills": names(other_ids),
+        "unscored_unknown_skills": offer_side.unknown_skills,
+        "required_skills": offer_side.names(offer_side.required_ids),
+        "preferred_skills": offer_side.names(offer_side.preferred_ids),
+        "other_skills": offer_side.names(offer_side.other_ids),
+        "total": len(scored),
+        "limit": limit,
+        "offset": offset,
+        "min_score": min_score,
+        "matches": page,
+    }
+
+
+def match_profile_offers(
+    session: Session,
+    profile: Profile,
+    *,
+    limit: int = 5,
+    offset: int = 0,
+    min_score: float | None = None,
+) -> dict[str, Any]:
+    """Rank all stored offers for one profile (the reverse direction).
+
+    Scores are the same ``_score_pair`` computation as
+    :func:`match_offer_candidates`, with the same strict all-or-nothing
+    semantic gate (see ``_load_reverse_semantic_state``).
+    """
+    offers = list(session.scalars(select(Offer)).all())
+    offer_sides = _load_offer_sides(session, offers)
+    candidate = _load_candidate_sides(session, [profile])[profile.parse_id]
+    semantic_state = _load_reverse_semantic_state(session, profile, offers)
+
+    scored: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
+    for offer in offers:
+        semantic_matches = (
+            semantic_state.matches_by_offer.get(offer.id, [])
+            if semantic_state.ready
+            else []
+        )
+        score, breakdown, matched_required_count = _score_pair(
+            offer_sides[offer.id],
+            candidate,
+            semantic_ready=semantic_state.ready,
+            semantic_matches=semantic_matches,
+            semantic_chunks=semantic_state.chunks,
+        )
+        created_at = offer.created_at
+        sort_key = (
+            -score,
+            -matched_required_count,
+            created_at is None,
+            -(created_at.timestamp() if created_at is not None else 0.0),
+            str(offer.id),
+        )
+        match = {
+            "offer_id": str(offer.id),
+            "title": offer.title,
+            "company": offer.company,
+            "contract": offer.contract,
+            "location": offer.location,
+            "needs_review": bool((offer.meta or {}).get("needs_review")),
+            "score": score,
+            "breakdown": breakdown,
+        }
+        scored.append((sort_key, match))
+
+    scored.sort(key=lambda pair: pair[0])
+    offers_scored = len(scored)
+    if min_score is not None:
+        scored = [pair for pair in scored if pair[1]["score"] >= min_score]
+    page = [match for _key, match in scored[offset : offset + limit]]
+
+    return {
+        "parse_id": str(profile.parse_id),
+        "scoring_version": (
+            SCORING_VERSION if semantic_state.ready else FALLBACK_SCORING_VERSION
+        ),
+        "semantic_available": semantic_state.ready,
+        "semantic_status": semantic_state.reason,
+        "semantic_blocker_offer_id": semantic_state.blocker_offer_id,
+        "offers_scored": offers_scored,
         "total": len(scored),
         "limit": limit,
         "offset": offset,

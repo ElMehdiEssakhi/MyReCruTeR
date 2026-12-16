@@ -29,14 +29,14 @@ from app.models import DOCUMENT_STATUSES
 from app.services.deletion import hard_delete_document
 from app.services.embeddings import EmbeddingError, embed_chunks
 from app.services.files import FileStore
-from app.services.matching import match_offer_candidates
+from app.services.matching import match_offer_candidates, match_profile_offers
 from app.parsers.offer_hybrid import build_offer_parser
 from app.services.offers import create_offer as create_offer_record
 from app.services.offers import delete_offer as delete_offer_record
 from app.services.offers import get_offer as get_offer_record
 from app.services.offers import list_offers as list_offer_records
 from app.services.pipeline import DocumentPipeline, EmbeddingOutcome, PipelineError
-from app.services.profiles import find_duplicates, search_profiles
+from app.services.profiles import find_duplicates, get_profile, search_profiles
 from app.services.search import search_candidates
 from app.services.serialization import (
     document_detail,
@@ -402,6 +402,22 @@ def list_profiles(
         query=q,
         page=page,
         page_size=page_size,
+    )
+
+
+@router.get("/profiles/{parse_id}/matches")
+def get_profile_matches(
+    parse_id: uuid.UUID,
+    limit: int = Query(default=5, ge=1, le=20),
+    offset: int = Query(default=0, ge=0),
+    min_score: float | None = Query(default=None, ge=0, le=100),
+    session: Session = Depends(get_session),
+) -> dict:
+    profile = get_profile(session, parse_id)
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    return match_profile_offers(
+        session, profile, limit=limit, offset=offset, min_score=min_score
     )
 
 

@@ -281,6 +281,15 @@ def search_profiles(
     return {"items": items, "total": total, "page": page, "page_size": page_size}
 
 
+def get_profile(session: Session, parse_id: Any) -> Profile | None:
+    """One non-deleted profile by ``parse_id`` (used by reverse matching)."""
+    return session.scalar(
+        select(Profile)
+        .join(Document, Document.id == Profile.document_id)
+        .where(Profile.parse_id == parse_id, Document.deleted_at.is_(None))
+    )
+
+
 def find_duplicates(session: Session, document_id: Any) -> dict[str, Any]:
     """Other documents sharing the email or the phone of this document."""
     target = session.scalar(
@@ -331,4 +340,4 @@ def find_duplicates(session: Session, document_id: Any) -> dict[str, Any]:
     return {"items": items}
 
 
-__all__ = ["find_duplicates", "search_profiles"]
+__all__ = ["find_duplicates", "get_profile", "search_profiles"]

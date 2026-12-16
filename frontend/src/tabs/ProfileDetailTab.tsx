@@ -1,6 +1,12 @@
-import type { ProfileItem } from "../types";
+import { useEffect, useState } from "react";
+import { apiFetch } from "../api";
+import type {
+  ProfileItem,
+  ProfileOfferMatchesResponse,
+} from "../types";
 import { Field, text } from "../components/Field";
 import { JsonTree } from "../components/JsonTree";
+import { ProfileOfferMatches } from "../components/ProfileOfferMatches";
 import { StringList } from "../components/StringList";
 
 export function ProfileDetailTab({
@@ -10,6 +16,39 @@ export function ProfileDetailTab({
   profile: ProfileItem | null;
   onOpenDocument: (documentId: string) => void;
 }) {
+  const parseId = profile?.parse_id ?? null;
+  const [offerMatches, setOfferMatches] =
+    useState<ProfileOfferMatchesResponse | null>(null);
+  const [offerMatchesError, setOfferMatchesError] = useState<unknown>(null);
+  const [offerMatchesLoading, setOfferMatchesLoading] = useState(false);
+
+  useEffect(() => {
+    if (parseId === null) {
+      setOfferMatches(null);
+      setOfferMatchesError(null);
+      return;
+    }
+    let cancelled = false;
+    setOfferMatchesLoading(true);
+    setOfferMatchesError(null);
+    setOfferMatches(null);
+    apiFetch<ProfileOfferMatchesResponse>(`/profiles/${parseId}/matches`, {
+      query: { limit: 5, offset: 0 },
+    })
+      .then((response) => {
+        if (!cancelled) setOfferMatches(response);
+      })
+      .catch((cause: unknown) => {
+        if (!cancelled) setOfferMatchesError(cause);
+      })
+      .finally(() => {
+        if (!cancelled) setOfferMatchesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [parseId]);
+
   if (profile === null) {
     return (
       <p className="text-sm text-gray-600">
@@ -67,6 +106,20 @@ export function ProfileDetailTab({
         />
         <Field label="linkedin_url" value={text(profile.linkedin_url)} />
         <Field label="github_url" value={text(profile.github_url)} />
+      </section>
+
+      <section className="border border-gray-400 p-3">
+        <h2 className="mb-2 text-base font-bold">Recommended offers</h2>
+        <p className="mb-2 text-xs text-gray-700">
+          Ranked by <code>GET /profiles/&#123;parse_id&#125;/matches</code> using
+          the same matching-2.0 scorer as offer {"\u2192"} candidates (same
+          weights, breakdown and all-or-nothing semantic gate).
+        </p>
+        <ProfileOfferMatches
+          data={offerMatches}
+          loading={offerMatchesLoading}
+          error={offerMatchesError}
+        />
       </section>
 
       <section className="border border-gray-400 p-3">

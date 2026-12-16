@@ -347,6 +347,35 @@ export interface OfferMatch {
   breakdown: OfferMatchBreakdown;
 }
 
+/** One ranked offer from GET /profiles/{parse_id}/matches. */
+export interface ProfileOfferMatch {
+  offer_id: string;
+  title: string | null;
+  company: string | null;
+  contract: string | null;
+  location: string | null;
+  needs_review: boolean;
+  score: number;
+  breakdown: OfferMatchBreakdown;
+}
+
+export interface ProfileOfferMatchesResponse {
+  parse_id: string;
+  scoring_version: string;
+  /** false when the profile or any scored offer is missing current embeddings */
+  semantic_available: boolean;
+  /** ready | no_offers | offer_has_no_requirements | ... */
+  semantic_status: string;
+  /** Set when an offer blocked the 2.0 gate; null for profile-side reasons. */
+  semantic_blocker_offer_id: string | null;
+  offers_scored: number;
+  total: number;
+  limit: number;
+  offset: number;
+  min_score: number | null;
+  matches: ProfileOfferMatch[];
+}
+
 export interface OfferMatchesResponse {
   offer_id: string;
   scoring_version: string;

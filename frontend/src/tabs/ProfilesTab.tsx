@@ -1,8 +1,13 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { apiFetch } from "../api";
-import type { ProfileItem, ProfileListResponse } from "../types";
+import type {
+  ProfileItem,
+  ProfileListResponse,
+  ProfileOfferMatchesResponse,
+} from "../types";
 import { CEFR_LEVELS, DEGREE_LEVELS, EXPERIENCE_KINDS } from "../types";
 import { ErrorBox } from "../components/ErrorBox";
+import { ProfileOfferMatches } from "../components/ProfileOfferMatches";
 import { Spinner } from "../components/Spinner";
 import { text } from "../components/Field";
 
@@ -72,6 +77,44 @@ export function ProfilesTab({
   const [data, setData] = useState<ProfileListResponse | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);
+
+  const [expandedParseId, setExpandedParseId] = useState<string | null>(null);
+  const [recommendations, setRecommendations] =
+    useState<ProfileOfferMatchesResponse | null>(null);
+  const [recommendationsError, setRecommendationsError] = useState<unknown>(null);
+  const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+
+  useEffect(() => {
+    setExpandedParseId(null);
+  }, [applied, page, pageSize]);
+
+  useEffect(() => {
+    if (expandedParseId === null) {
+      setRecommendations(null);
+      setRecommendationsError(null);
+      return;
+    }
+    let cancelled = false;
+    setLoadingRecommendations(true);
+    setRecommendationsError(null);
+    setRecommendations(null);
+    apiFetch<ProfileOfferMatchesResponse>(
+      `/profiles/${expandedParseId}/matches`,
+      { query: { limit: 3, offset: 0 } },
+    )
+      .then((response) => {
+        if (!cancelled) setRecommendations(response);
+      })
+      .catch((cause: unknown) => {
+        if (!cancelled) setRecommendationsError(cause);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingRecommendations(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [expandedParseId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -344,54 +387,89 @@ export function ProfilesTab({
               <th className="border border-gray-300 px-2 py-1">degrees</th>
               <th className="border border-gray-300 px-2 py-1">languages</th>
               <th className="border border-gray-300 px-2 py-1">skills</th>
+              <th className="border border-gray-300 px-2 py-1">offers</th>
             </tr>
           </thead>
           <tbody>
-            {data.items.map((profile) => (
-              <tr
-                key={profile.parse_id}
-                onClick={() => onOpen(profile)}
-                className="cursor-pointer align-top hover:bg-yellow-50"
-              >
-                <td className="border border-gray-300 px-2 py-1 break-all">
-                  {text(profile.full_name)}
-                </td>
-                <td className="border border-gray-300 px-2 py-1 break-all">
-                  {text(profile.city)}
-                </td>
-                <td className="border border-gray-300 px-2 py-1">
-                  {text(profile.country_iso)}
-                  {profile.country_inferred === true ? (
-                    <span className="ml-1 border border-amber-600 bg-amber-100 px-1 text-xs">
-                      inferred
-                    </span>
+            {data.items.map((profile) => {
+              const expanded = expandedParseId === profile.parse_id;
+              return (
+                <Fragment key={profile.parse_id}>
+                  <tr
+                    onClick={() => onOpen(profile)}
+                    className="cursor-pointer align-top hover:bg-yellow-50"
+                  >
+                    <td className="border border-gray-300 px-2 py-1 break-all">
+                      {text(profile.full_name)}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 break-all">
+                      {text(profile.city)}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1">
+                      {text(profile.country_iso)}
+                      {profile.country_inferred === true ? (
+                        <span className="ml-1 border border-amber-600 bg-amber-100 px-1 text-xs">
+                          inferred
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
+                      {months(profile)}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
+                      {text(profile.gap_months_max)}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
+                      {text(profile.is_currently_employed)}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
+                      {text(profile.last_end_date)}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
+                      {profile.degree_levels.length === 0
+                        ? "—"
+                        : profile.degree_levels.join(", ")}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
+                      {languageSummary(profile.languages)}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 text-xs">
+                      {profile.skills.length === 0
+                        ? "—"
+                        : profile.skills.join(", ")}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1">
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setExpandedParseId(
+                            expanded ? null : profile.parse_id,
+                          );
+                        }}
+                        className="border border-gray-500 bg-gray-100 px-1 text-xs hover:bg-white"
+                      >
+                        {expanded ? "hide offers" : "match offers"}
+                      </button>
+                    </td>
+                  </tr>
+                  {expanded ? (
+                    <tr>
+                      <td
+                        colSpan={11}
+                        className="border border-gray-300 bg-yellow-50 px-2 py-2"
+                      >
+                        <ProfileOfferMatches
+                          data={recommendations}
+                          loading={loadingRecommendations}
+                          error={recommendationsError}
+                        />
+                      </td>
+                    </tr>
                   ) : null}
-                </td>
-                <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
-                  {months(profile)}
-                </td>
-                <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
-                  {text(profile.gap_months_max)}
-                </td>
-                <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
-                  {text(profile.is_currently_employed)}
-                </td>
-                <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
-                  {text(profile.last_end_date)}
-                </td>
-                <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
-                  {profile.degree_levels.length === 0
-                    ? "—"
-                    : profile.degree_levels.join(", ")}
-                </td>
-                <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
-                  {languageSummary(profile.languages)}
-                </td>
-                <td className="border border-gray-300 px-2 py-1 text-xs">
-                  {profile.skills.length === 0 ? "—" : profile.skills.join(", ")}
-                </td>
-              </tr>
-            ))}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
         </div>

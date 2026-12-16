@@ -447,12 +447,17 @@ def seed_semantic_offer(session) -> Offer:
     return offer
 
 
-def seed_evidence_chunk(session, parse_id: uuid.UUID, vector: list[float]) -> None:
+def seed_evidence_chunk(
+    session,
+    parse_id: uuid.UUID,
+    vector: list[float],
+    source_ref: str = "experience:0:bullet:0",
+) -> None:
     session.add(
         Chunk(
             parse_id=parse_id,
             kind="bullet",
-            source_ref="experience:0:bullet:0",
+            source_ref=source_ref,
             text="Construit des pipelines de données avec Python et SQL.",
             text_hash=uuid.uuid4().hex * 2,
             normalizer_version=VERSION,
@@ -615,6 +620,356 @@ class SemanticMatchingTests(DatabaseTestCase):
         payload = self._matches()
         self.assertEqual(payload["semantic_status"], "candidate_chunks_stale")
         self.assertEqual(payload["scoring_version"], "matching-1.1")
+
+
+def seed_docker_offer(session) -> Offer:
+    """Second offer with a single required skill, for reverse ranking tests."""
+    offer = Offer(
+        text_hash=uuid.uuid4().hex,
+        title="Docker Engineer",
+        company="Alt",
+        contract="cdi",
+        location="Rabat",
+        raw_text="seeded alt offer",
+        offer={},
+        meta={"needs_review": []},
+        parser_name="test",
+        parser_version="0.4",
+        schema_version="1",
+    )
+    session.add(offer)
+    session.flush()
+    session.add(
+        OfferSkill(
+            offer_id=offer.id,
+            skill_id=_skill_id(session, "Docker"),
+            kind="required",
+            parser_version="0.4",
+        )
+    )
+    session.flush()
+    return offer
+
+
+class ReverseMatchingTests(DatabaseTestCase):
+    """Profile -> offers ranking: same scores as the forward endpoint."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.app = create_app(
+            settings=self.settings, session_factory=test_session_factory
+        )
+        self.client = TestClient(self.app)
+        with self.session() as session:
+            self.offer_a = seed_offer(session)
+            self.offer_b = seed_docker_offer(session)
+            self.perfect_parse = seed_profile(
+                session,
+                name="Perfect Match",
+                skills=[*REQUIRED, *PREFERRED, *OTHER],
+                languages=[("fr", "C1"), ("en", "B2")],
+                exp_months=48,
+                degree_level="bac+5",
+            )
+            self.partial_parse = seed_profile(
+                session,
+                name="Partial Match",
+                skills=["Python", "SQL"],
+                languages=[("fr", "B1")],
+                exp_months=12,
+                degree_level="bac+3",
+            )
+            session.commit()
+
+    def tearDown(self) -> None:
+        self.client.close()
+        super().tearDown()
+
+    def _reverse(self, parse_id: uuid.UUID, query: str = "") -> dict:
+        response = self.client.get(
+            f"/profiles/{parse_id}/matches{query}", headers=AUTH
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def test_reverse_scores_match_forward_per_pair(self) -> None:
+        forward_a = self._matches(self.offer_a.id)
+        forward_b = self._matches(self.offer_b.id)
+        reverse = self._reverse(self.perfect_parse)
+
+        self.assertEqual(reverse["parse_id"], str(self.perfect_parse))
+        self.assertEqual(reverse["scoring_version"], "matching-1.1")
+        self.assertFalse(reverse["semantic_available"])
+        self.assertIn(
+            reverse["semantic_status"],
+            {"offer_chunks_not_synced", "offer_chunks_stale"},
+        )
+        self.assertIn(
+            reverse["semantic_blocker_offer_id"],
+            {str(self.offer_a.id), str(self.offer_b.id)},
+        )
+        self.assertEqual(reverse["offers_scored"], 2)
+        self.assertEqual(reverse["total"], 2)
+        self.assertEqual(reverse["limit"], 5)
+        self.assertEqual(reverse["offset"], 0)
+        self.assertIsNone(reverse["min_score"])
+
+        by_offer = {match["offer_id"]: match for match in reverse["matches"]}
+        for offer, forward_payload in (
+            (self.offer_a, forward_a),
+            (self.offer_b, forward_b),
+        ):
+            forward_match = next(
+                match
+                for match in forward_payload["matches"]
+                if match["parse_id"] == str(self.perfect_parse)
+            )
+            reverse_match = by_offer[str(offer.id)]
+            self.assertEqual(reverse_match["score"], forward_match["score"])
+            self.assertEqual(reverse_match["breakdown"], forward_match["breakdown"])
+            self.assertEqual(reverse_match["title"], offer.title)
+            self.assertEqual(reverse_match["company"], offer.company)
+            self.assertFalse(reverse_match["needs_review"])
+
+    def test_ordering_tie_break_and_pagination(self) -> None:
+        # Perfect Match gets 100 on both offers; the 3 required skills of
+        # offer_a break the tie ahead of offer_b's single required skill.
+        payload = self._reverse(self.perfect_parse)
+        self.assertEqual(
+            [match["offer_id"] for match in payload["matches"]],
+            [str(self.offer_a.id), str(self.offer_b.id)],
+        )
+
+        page = self._reverse(self.partial_parse, "?limit=1&offset=1")
+        self.assertEqual(page["total"], 2)
+        self.assertEqual(page["limit"], 1)
+        self.assertEqual(page["offset"], 1)
+        self.assertEqual(len(page["matches"]), 1)
+        self.assertEqual(page["matches"][0]["offer_id"], str(self.offer_b.id))
+
+        filtered = self._reverse(self.partial_parse, "?min_score=10")
+        self.assertEqual(filtered["min_score"], 10.0)
+        self.assertEqual(filtered["offers_scored"], 2)
+        self.assertEqual(filtered["total"], 1)
+        self.assertEqual(filtered["matches"][0]["offer_id"], str(self.offer_a.id))
+
+    def test_unknown_profile_and_deleted_document_are_404(self) -> None:
+        response = self.client.get(
+            "/profiles/00000000-0000-0000-0000-000000000000/matches",
+            headers=AUTH,
+        )
+        self.assertEqual(response.status_code, 404)
+
+        with self.session() as session:
+            session.execute(
+                Document.__table__.update()
+                .where(
+                    Document.id
+                    == select(Profile.document_id)
+                    .where(Profile.parse_id == self.perfect_parse)
+                    .scalar_subquery()
+                )
+                .values(deleted_at=utcnow())
+            )
+            session.commit()
+
+        response = self.client.get(
+            f"/profiles/{self.perfect_parse}/matches", headers=AUTH
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def _matches(self, offer_id: uuid.UUID) -> dict:
+        response = self.client.get(f"/offers/{offer_id}/matches", headers=AUTH)
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+
+class ReverseEmptyOffersTests(DatabaseTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.app = create_app(
+            settings=self.settings, session_factory=test_session_factory
+        )
+        self.client = TestClient(self.app)
+        with self.session() as session:
+            self.parse_id = seed_profile(
+                session,
+                name="No Offers",
+                skills=["Python"],
+                languages=[],
+                exp_months=0,
+                degree_level="bac+5",
+            )
+            session.commit()
+
+    def tearDown(self) -> None:
+        self.client.close()
+        super().tearDown()
+
+    def test_no_offers(self) -> None:
+        response = self.client.get(
+            f"/profiles/{self.parse_id}/matches", headers=AUTH
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()
+        self.assertEqual(payload["scoring_version"], "matching-1.1")
+        self.assertFalse(payload["semantic_available"])
+        self.assertEqual(payload["semantic_status"], "no_offers")
+        self.assertIsNone(payload["semantic_blocker_offer_id"])
+        self.assertEqual(payload["offers_scored"], 0)
+        self.assertEqual(payload["total"], 0)
+        self.assertEqual(payload["matches"], [])
+
+
+class SemanticReverseMatchingTests(DatabaseTestCase):
+    """Reverse direction: 2.0 symmetry and the strict whole-response gate."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.app = create_app(
+            settings=self.settings, session_factory=test_session_factory
+        )
+        self.client = TestClient(self.app)
+        with self.session() as session:
+            self.offer = seed_semantic_offer(session)
+            self.parse_id = seed_profile(
+                session,
+                name="Strong Evidence",
+                skills=["Python"],
+                languages=[],
+                exp_months=0,
+                degree_level="bac+5",
+            )
+            seed_evidence_chunk(session, self.parse_id, _vector(0, 1, 2, 3))
+            session.commit()
+
+    def tearDown(self) -> None:
+        self.client.close()
+        super().tearDown()
+
+    def _reverse(self) -> dict:
+        response = self.client.get(
+            f"/profiles/{self.parse_id}/matches", headers=AUTH
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def test_reverse_2_0_matches_forward_score(self) -> None:
+        forward = self.client.get(
+            f"/offers/{self.offer.id}/matches", headers=AUTH
+        ).json()
+        forward_match = next(
+            match
+            for match in forward["matches"]
+            if match["parse_id"] == str(self.parse_id)
+        )
+        payload = self._reverse()
+
+        self.assertEqual(payload["scoring_version"], "matching-2.0")
+        self.assertTrue(payload["semantic_available"])
+        self.assertEqual(payload["semantic_status"], "ready")
+        self.assertIsNone(payload["semantic_blocker_offer_id"])
+        self.assertEqual(payload["offers_scored"], 1)
+        match = payload["matches"][0]
+        self.assertEqual(match["offer_id"], str(self.offer.id))
+        self.assertAlmostEqual(match["score"], 85.7, delta=0.2)
+        self.assertEqual(match["score"], forward_match["score"])
+        self.assertEqual(match["breakdown"], forward_match["breakdown"])
+        self.assertAlmostEqual(
+            match["breakdown"]["semantic_score"], 0.4286, delta=0.01
+        )
+        self.assertEqual(
+            [item["source_ref"] for item in match["breakdown"]["semantic"]],
+            list(REQUIREMENT_VECTORS),
+        )
+
+    def test_one_stale_offer_falls_back_for_the_whole_ranking(self) -> None:
+        with self.session() as session:
+            stale = seed_semantic_offer(session)
+            row = session.scalars(
+                select(OfferChunk).where(
+                    OfferChunk.offer_id == stale.id,
+                    OfferChunk.source_ref == "title",
+                )
+            ).one()
+            row.model_name = None
+            stale_id = stale.id
+            session.commit()
+
+        payload = self._reverse()
+        self.assertEqual(payload["scoring_version"], "matching-1.1")
+        self.assertFalse(payload["semantic_available"])
+        self.assertEqual(payload["semantic_status"], "offer_chunks_stale")
+        self.assertEqual(payload["semantic_blocker_offer_id"], str(stale_id))
+        self.assertEqual(payload["offers_scored"], 2)
+        for match in payload["matches"]:
+            self.assertEqual(match["breakdown"]["semantic"], [])
+            self.assertIsNone(match["breakdown"]["semantic_score"])
+            self.assertEqual(match["score"], 100.0)
+
+    def test_stale_profile_chunks_fall_back(self) -> None:
+        with self.session() as session:
+            chunk = session.scalars(
+                select(Chunk).where(Chunk.parse_id == self.parse_id)
+            ).one()
+            chunk.model_name = None
+            session.commit()
+
+        payload = self._reverse()
+        self.assertEqual(payload["scoring_version"], "matching-1.1")
+        self.assertEqual(payload["semantic_status"], "candidate_chunks_stale")
+        self.assertIsNone(payload["semantic_blocker_offer_id"])
+        self.assertEqual(payload["matches"][0]["score"], 100.0)
+
+    def test_multiple_evidence_chunks_match_forward_score(self) -> None:
+        # Real profiles have many evidence chunks; the reverse semantic scorer
+        # must pass one owner id per chunk row (not one per profile).
+        with self.session() as session:
+            multi = seed_profile(
+                session,
+                name="Multi Chunk",
+                skills=["Python"],
+                languages=[],
+                exp_months=0,
+                degree_level="bac+5",
+            )
+            seed_evidence_chunk(session, multi, _vector(0, 1, 2, 3))
+            seed_evidence_chunk(
+                session, multi, _vector(10), "experience:0:bullet:1"
+            )
+            session.commit()
+
+        reverse = self.client.get(
+            f"/profiles/{multi}/matches", headers=AUTH
+        )
+        self.assertEqual(reverse.status_code, 200, reverse.text)
+        reverse_payload = reverse.json()
+        self.assertEqual(reverse_payload["scoring_version"], "matching-2.0")
+
+        forward = self.client.get(
+            f"/offers/{self.offer.id}/matches", headers=AUTH
+        ).json()
+        forward_match = next(
+            match
+            for match in forward["matches"]
+            if match["parse_id"] == str(multi)
+        )
+        reverse_match = reverse_payload["matches"][0]
+        self.assertEqual(reverse_match["score"], forward_match["score"])
+        self.assertEqual(reverse_match["breakdown"], forward_match["breakdown"])
+
+    def test_non_evidence_chunks_only_is_no_evidence_chunks(self) -> None:
+        with self.session() as session:
+            chunk = session.scalars(
+                select(Chunk).where(Chunk.parse_id == self.parse_id)
+            ).one()
+            chunk.kind = "skills"
+            session.commit()
+
+        payload = self._reverse()
+        self.assertEqual(payload["scoring_version"], "matching-1.1")
+        self.assertEqual(payload["semantic_status"], "no_evidence_chunks")
+        self.assertIsNone(payload["semantic_blocker_offer_id"])
 
 
 if __name__ == "__main__":

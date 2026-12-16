@@ -59,10 +59,10 @@ Module commands run from the repo root. `cv_benchmark/*.py` scripts must run **f
 
 ## Backend (`backend/`)
 
-- Tests need Postgres: `backend/scripts/run_tests.py` migrates `TEST_DATABASE_URL` then runs `unittest` (164 tests). The dev container is `ats-backend-db-1`.
+- Tests need Postgres: `backend/scripts/run_tests.py` migrates `TEST_DATABASE_URL` then runs `unittest` (173 tests). The dev container is `ats-backend-db-1`.
 - Embeddings are `BAAI/bge-m3`, 1024-d, **CLS** pooled, L2-normalised, run with `transformers` + `torch` (`app.services.embeddings.Encoder`). Do **not** wrap it in `SentenceTransformer`: the cached snapshot has no `modules.json`/`1_Pooling`, so it silently mean-pools into a different space.
 - `max_length` is 1024 and oversize text raises instead of truncating. Inline embedding happens after commit when `EMBED_AFTER_PARSE` is on (upload/reparse, offer creation) and never rolls back the parse or offer; `python -m app.cli embed [--offers|--offer-id|--parse-id|--force]` is the backfill job.
-- `matching-2.0` blends semantic coverage at weight 0.20, so the 1.1 shares renormalise (required 60% → 50%). It applies only when the offer **and every candidate in the response** carry current-model vectors; otherwise the whole response is `matching-1.1` with a `semantic_status` reason. Never mixed.
+- `matching-2.0` blends semantic coverage at weight 0.20, so the 1.1 shares renormalise (required 60% → 50%). It applies only when the offer **and every candidate in the response** carry current-model vectors; otherwise the whole response is `matching-1.1` with a `semantic_status` reason. Never mixed. Reverse matching (`GET /profiles/{parse_id}/matches`, profile → offers) reuses the same pair scorer and the same strict gate (every offer must be current; `semantic_blocker_offer_id` names a blocking offer).
 - Calibration (`lo`/`hi` in `app.services.semantic`, the 0.20 weight) is a placeholder until `embedding/eval.py` runs on held-out graded labels.
 - `/profiles?q` is full-text search (OR-ed lexemes, `ts_rank_cd`) and **filters**; it is no longer chunk-cosine ranking, and `distance` was removed from the response.
 
