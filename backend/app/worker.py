@@ -123,6 +123,43 @@ class InboxWorker:
         logger.info("worker_stopped")
 
 
+def start_mail_poller(
+    settings: Settings,
+    stop_event: threading.Event,
+    *,
+    fetcher_factory=None,
+) -> threading.Thread | None:
+    """Run the IMAP mail poller next to the inbox loop, when enabled.
+
+    ``python -m app.cli worker`` is then the single long-running process:
+    dropping files in ``inbox/`` and sending CV mail to the labelled
+    mailbox both flow into the pipeline with no extra commands. The mail
+    poller runs in its own thread with its own error boundary and backoff,
+    so a hung mail server cannot stall folder ingestion. Returns ``None``
+    (and never connects) when ``mail_enabled`` is false.
+    """
+    if not settings.mail_enabled:
+        return None
+    if fetcher_factory is None:
+        from app.services.mail_inbox import MailFetcher
+
+        fetcher_factory = MailFetcher
+    fetcher = fetcher_factory(settings)
+    thread = threading.Thread(
+        target=fetcher.run_forever,
+        args=(stop_event,),
+        name="mail-poller",
+        daemon=True,
+    )
+    thread.start()
+    logger.info(
+        "mail_poller_started folder=%s poll_seconds=%s",
+        settings.mail_folder,
+        settings.mail_poll_seconds,
+    )
+    return thread
+
+
 def main() -> None:
     logging.basicConfig(
         level=logging.INFO,
@@ -138,7 +175,13 @@ def main() -> None:
 
     signal.signal(signal.SIGINT, _stop)
     signal.signal(signal.SIGTERM, _stop)
-    worker.run_forever(stop)
+    mail_thread = start_mail_poller(settings, stop)
+    try:
+        worker.run_forever(stop)
+    finally:
+        stop.set()
+        if mail_thread is not None:
+            mail_thread.join(timeout=10)
 
 
 if __name__ == "__main__":

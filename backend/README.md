@@ -548,8 +548,11 @@ container mounts them (at `/data/...`).
 Off by default (`MAIL_ENABLED=false`). When enabled, a small IMAP poller
 copies CV attachments from one folder/label into `inbox/` as
 `mail-<uid>-<name>.pdf`; the folder worker above then ingests them unchanged.
-It runs as its own process (`python -m app.cli mail-fetch --loop`) so a hung
-mail server cannot stall ingestion.
+Running `python -m app.cli worker` starts the mail poller in its own thread
+next to the inbox loop (own error boundary/backoff, so a hung mail server
+cannot stall ingestion) — send mail to the labelled mailbox and it flows in
+on the next poll with no extra commands. `python -m app.cli mail-fetch
+--loop` remains available to run the poller as a standalone process.
 
 Setup: use a **dedicated** mailbox (Gmail app password with 2-step
 verification; test the login with `--dry-run` first), enable IMAP, and feed

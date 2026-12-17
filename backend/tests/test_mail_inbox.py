@@ -426,5 +426,68 @@ class MailInboxTests(unittest.TestCase):
         self.assertEqual(code, 2)
 
 
+class WorkerMailPollerTests(unittest.TestCase):
+    """``app.cli worker`` runs the mail poller thread when mail is enabled."""
+
+    def _settings(self, root: Path, *, enabled: bool) -> Settings:
+        return Settings(
+            inbox_dir=root / "inbox",
+            processed_dir=root / "processed",
+            failed_dir=root / "failed",
+            mail_enabled=enabled,
+            mail_host="imap.example.test",
+            mail_username="cv-intake@example.test",
+            mail_password="app-password",
+            mail_folder="CV-TEST",
+            mail_state_dir=root / "mail",
+            mail_poll_seconds=0.01,
+        )
+
+    def test_disabled_worker_never_starts_poller(self) -> None:
+        import threading
+
+        from app.worker import start_mail_poller
+
+        def boom(settings: object) -> object:
+            raise AssertionError("must not build a fetcher when disabled")
+
+        with TemporaryDirectory() as tmp:
+            thread = start_mail_poller(
+                self._settings(Path(tmp), enabled=False),
+                threading.Event(),
+                fetcher_factory=boom,
+            )
+        self.assertIsNone(thread)
+
+    def test_enabled_worker_starts_poller_thread(self) -> None:
+        import threading
+        import time
+
+        from app.worker import start_mail_poller
+
+        started = threading.Event()
+
+        class FakeFetcher:
+            def __init__(self, settings: object) -> None:
+                self.settings = settings
+
+            def run_forever(self, stop_event: threading.Event) -> None:
+                started.set()
+                stop_event.wait(timeout=5)
+
+        with TemporaryDirectory() as tmp:
+            stop = threading.Event()
+            thread = start_mail_poller(
+                self._settings(Path(tmp), enabled=True),
+                stop,
+                fetcher_factory=FakeFetcher,
+            )
+            self.assertIsNotNone(thread)
+            self.assertTrue(started.wait(timeout=2))
+            stop.set()
+            thread.join(timeout=2)  # type: ignore[union-attr]
+            self.assertFalse(thread.is_alive())  # type: ignore[union-attr]
+
+
 if __name__ == "__main__":
     unittest.main()
