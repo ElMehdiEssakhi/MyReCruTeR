@@ -93,6 +93,8 @@ Important variables:
 | `DOCS_ENABLED` | `true` serves `/docs`, `/redoc`, `/openapi.json` without a key; default `false` |
 | `MAX_UPLOAD_BYTES` | upload size cap |
 | `RETENTION_DAYS` | `0` disables purge; a positive value enables it |
+| `FREELM_API_BASE`, `FREELM_API_KEY`, `FREELM_MODEL` | OpenAI-compatible endpoint/credentials and fixed tool-calling model for the offer agent (`auto` is rejected) |
+| `OFFER_AGENT_API_BASE_URL`, `OFFER_AGENT_*_TIMEOUT_SECONDS`, `OFFER_AGENT_MAX_TOOL_STEPS`, `OFFER_AGENT_RETRY_DELAY_SECONDS` | agent save endpoint base URL and timeouts / retry / tool-step bounds |
 | `REAL_CV_DIR` | evaluation harness only; never read by the API |
 
 `.env` is gitignored. `.env.example` contains fake values only.
@@ -236,12 +238,17 @@ With `DOCS_ENABLED=false`, the docs routes are not registered and return
 | `POST` | `/documents/{id}/embed?force=false` | compute chunk embeddings (local model) |
 | `DELETE` | `/documents/{id}` | hard delete file + text + parses + chunks |
 | `GET` | `/candidates/search` | city, skills (`any`/`all`), languages, full text |
-| `POST` | `/offers` | JSON `{"text": ...}`; deterministic parse (`OFFER_PARSER=offer_hybrid` merges an LLM pass by agreement, flags disagreements in `meta.needs_review`), stored in `offers` (+ canonical `offer_skills`); reposting the same ad returns the existing row with `duplicate: true` |
-| `GET` | `/offers?limit=&offset=` | list offers, newest first |
-| `GET` | `/offers/{id}` | full structured offer JSON + parse meta |
+| `POST` | `/offers` | JSON `{"text": ...}` (parsed, published) **or** `{"fields": {...}, "status": "draft"\|"published"}` (structured manual offer; skills/dictionary/contract/remote/degree/languages normalized server-side, `parser_name: "manual"`); reposting the same ad/fields returns the existing row with `duplicate: true` |
+| `GET` | `/offers?status=&limit=&offset=` | list offers, newest first; `status=draft\|published` filters |
+| `GET` | `/offers/{id}` | full structured offer JSON + parse meta + `status` |
+| `PATCH` | `/offers/{id}` | partial field update (`{"fields": {...}}`) and/or `{"status": "draft"\|"published"}`; rebuilds canonical skills/chunks and returns 409 on a duplicate hash |
 | `DELETE` | `/offers/{id}` | hard-delete the offer (requirement units, vectors and skill links cascade); 404 if unknown |
-| `GET` | `/offers/{id}/matches?limit=&offset=&min_score=` | rank every current profile against the offer (`scoring_version` says 1.1 or 2.0) |
-| `GET` | `/profiles/{parse_id}/matches?limit=&offset=&min_score=` | rank every stored offer for one profile (reverse of above; `limit` default 5, max 20; 404 for unknown/deleted profile) |
+| `GET` | `/offers/{id}/matches?limit=&offset=&min_score=` | rank every current profile against the offer (`scoring_version` says 1.1 or 2.0); 409 for a draft |
+| `POST` | `/offers/agent/sessions` | create an offer-agent session (returns `thread_id`) |
+| `GET` | `/offers/agent/sessions/{thread_id}` | session messages, current fields, review payload, save status |
+| `POST` | `/offers/agent/sessions/{thread_id}/messages` | HR description / answer / revision request (JSON `{"message": ...}`); resumes the LangGraph interrupt when a draft awaits review |
+| `POST` | `/offers/agent/sessions/{thread_id}/approve` | approve the pending draft version (`{"draft_version": N}`); saves exactly the reviewed fields through `POST /offers` as the caller; 409 for stale/unknown version |
+| `GET` | `/profiles/{parse_id}/matches?limit=&offset=&min_score=` | rank every published offer for one profile (reverse of above; `limit` default 5, max 20; 404 for unknown/deleted profile) |
 | `GET` | `/meta/registries` | registered names (diagnostic, no CV data) |
 
 Search returns document/parse ids, city, received time and a short snippet;
@@ -482,6 +489,46 @@ the extraction (OR-ed lexemes, `ts_rank_cd`), not vector ranking: a profile
 that matches none of the words is excluded.
 
 ## 8. Offer matching
+
+Offer lifecycle: parsed offers (`POST /offers {"text": ...}`) are stored
+`published`. Structured manual offers (`{"fields": {...}}`, e.g. from the
+frontend form or an agent) default to `published` but can be saved as `draft`,
+edited field-by-field with `PATCH /offers/{id}`, and published later. Drafts
+are hidden from reverse matching (`/profiles/{parse_id}/matches`) and their
+forward match route returns `409`; publishing re-enables both and embeds any
+changed requirement units. Manual fields mirror `JobOffer`; unknown skills stay
+in `offer.unknown_skills` / `meta.needs_review` and are not linked in
+`offer_skills`; missing-field review flags are computed the same way as parsed
+offers. Editing any offer through `PATCH` (including a parsed offer) stores the
+normalized fields with `parser_name: "manual"`.
+
+### Offer drafting agent
+
+The HR-facing offer agent lives in `app/services/offer_agent/`. It is a
+LangGraph state machine (`graph.py`) backed by `PostgresSaver` checkpoints
+(one `thread_id` per session) and a fixed tool-calling `ChatOpenAI` model
+(`llm.py`, pointing at the OpenAI-compatible `FREELM_API_BASE` with
+`FREELM_MODEL`; `auto` is rejected). The only model-facing tool is
+`draft_offer`: factual fields must be grounded in the HR conversation text;
+only `description` and `responsibilities` may be model-generated and are
+marked `generated` in the review payload. Missing required fields (e.g.
+`title`) stay empty and the agent asks HR; enum values come only from the
+backend schema. Validation failures and invalid model output are retried once
+and then surfaced as a clear error, with a per-message tool-step limit.
+
+A complete draft pauses at a LangGraph `interrupt` showing every endpoint
+field, its source (`hr` / `generated` / `empty`) and `draft_version`. The
+model is never given `create_offer` or an approval tool. Approval is bound to
+one `draft_version`; any revision increments it and requires fresh approval.
+No save side effect happens before the interrupt. On approval, `save_offer`
+calls the existing `POST /offers` endpoint (`{"fields": ..., "status":
+"published"}`) with the caller's `X-API-Key`/`Authorization` header forwarded
+transiently through a context variable — credentials never enter graph
+state, checkpoints or logs. `save_status` becomes `saved` only after a
+successful response with an offer id. Timeouts/5xx are reconciled by checking
+the deterministic structured offer hash before one retry; if existence cannot
+be verified the status becomes `unknown` and HR is told to check the offers
+list. Endpoint `422` errors surface the failing field paths.
 
 `GET /offers/{id}/matches` scores every current profile and returns the
 component breakdown. Two versions exist and a response is never mixed:

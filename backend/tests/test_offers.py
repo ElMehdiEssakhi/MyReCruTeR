@@ -356,6 +356,243 @@ class OfferApiTests(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 404)
 
+    def test_create_manual_offer_from_structured_fields(self) -> None:
+        fields = {
+            "title": "Ingénieur Données",
+            "company": "Acme Data",
+            "location": "Rabat, Maroc",
+            "contract": "CDI",
+            "remote": "hybride",
+            "salary": "15 000 MAD",
+            "seniority": "Senior",
+            "description": "Construire des pipelines de données fiables.",
+            "responsibilities": [
+                "Concevoir l'entrepôt de données",
+                "Automatiser les rapports",
+            ],
+            "benefits": ["Mutuelle"],
+            "required_skills": ["Python", "postgres", "Zorglub 9000"],
+            "preferred_skills": ["Docker"],
+            "other_skills": ["SQL"],
+            "experience": {"min_years": 3, "max_years": 5},
+            "education": ["Master informatique"],
+            "education_level": {"min": "Bac+5", "max": ""},
+            "languages": [
+                {
+                    "language": "français",
+                    "level": "B2",
+                    "requirement": "required",
+                }
+            ],
+            "raw_text": "Offre collée manuellement",
+        }
+        created = self.client.post(
+            "/offers", headers=AUTH, json={"fields": fields}
+        )
+        self.assertEqual(created.status_code, 201, created.text)
+        payload = created.json()
+
+        self.assertFalse(payload["duplicate"])
+        self.assertEqual(payload["status"], "published")
+        self.assertEqual(payload["parser_name"], "manual")
+        self.assertEqual(payload["title"], "Ingénieur Données")
+        self.assertEqual(payload["contract"], "cdi")
+        self.assertEqual(payload["min_years"], 3)
+        self.assertEqual(payload["max_years"], 5)
+        self.assertEqual(payload["education_level_min"], "bac+5")
+        self.assertEqual(payload["education_level_max"], "bac+5")
+
+        offer = payload["offer"]
+        self.assertEqual(offer["contract_terms"], ["cdi"])
+        self.assertEqual(offer["remote"], "hybrid")
+        self.assertEqual(offer["source"], "manual")
+        self.assertEqual(offer["required_skills"], ["Python", "PostgreSQL"])
+        self.assertEqual(offer["preferred_skills"], ["Docker"])
+        self.assertEqual(offer["other_skills"], ["SQL"])
+        self.assertEqual(offer["unknown_skills"], ["Zorglub 9000"])
+        self.assertEqual(
+            offer["languages"][0],
+            {
+                "language": "Français",
+                "level": "B2",
+                "level_source": "explicit",
+                "requirement": "required",
+                "raw": "Français B2",
+            },
+        )
+        self.assertEqual(offer["responsibilities"], fields["responsibilities"])
+        self.assertIn("unknown_skills", payload["meta"]["needs_review"])
+        # Unknown skills stay visible in JSON but get no offer_skills row.
+        self.assertEqual(payload["meta"]["parser_version"], "1")
+
+        with self.session() as session:
+            links = (
+                session.execute(
+                    select(OfferSkill.kind, Skill.canonical)
+                    .join(Skill, Skill.id == OfferSkill.skill_id)
+                    .where(OfferSkill.offer_id == uuid.UUID(payload["id"]))
+                )
+                .all()
+            )
+            chunks = session.execute(
+                select(func.count())
+                .select_from(OfferChunk)
+                .where(OfferChunk.offer_id == uuid.UUID(payload["id"]))
+            ).scalar_one()
+        self.assertEqual(
+            sorted(links),
+            [
+                ("other", "SQL"),
+                ("preferred", "Docker"),
+                ("required", "PostgreSQL"),
+                ("required", "Python"),
+            ],
+        )
+        self.assertGreaterEqual(chunks, 4)
+
+        # Re-submitting identical structured fields is idempotent.
+        again = self.client.post(
+            "/offers", headers=AUTH, json={"fields": fields}
+        )
+        self.assertEqual(again.status_code, 201, again.text)
+        self.assertTrue(again.json()["duplicate"])
+        self.assertEqual(again.json()["id"], payload["id"])
+
+    def test_manual_draft_edit_and_publish_flow(self) -> None:
+        created = self.client.post(
+            "/offers",
+            headers=AUTH,
+            json={
+                "status": "draft",
+                "fields": {
+                    "title": "Draft Data Role",
+                    "company": "OldCo",
+                    "required_skills": ["Python"],
+                    "experience": {"min_years": 3, "max_years": 5},
+                },
+            },
+        )
+        self.assertEqual(created.status_code, 201, created.text)
+        draft = created.json()
+        self.assertEqual(draft["status"], "draft")
+        offer_id = draft["id"]
+
+        drafts = self.client.get("/offers?status=draft", headers=AUTH).json()
+        self.assertEqual([item["id"] for item in drafts["items"]], [offer_id])
+        published = self.client.get("/offers?status=published", headers=AUTH).json()
+        self.assertEqual(published["total"], 0)
+
+        # Drafts cannot be scored as an offer.
+        blocked = self.client.get(f"/offers/{offer_id}/matches", headers=AUTH)
+        self.assertEqual(blocked.status_code, 409)
+
+        # Partial PATCH changes only the supplied fields and refreshes links.
+        patched = self.client.patch(
+            f"/offers/{offer_id}",
+            headers=AUTH,
+            json={
+                "fields": {
+                    "company": "NewCo",
+                    "required_skills": ["SQL"],
+                    "experience": {"min_years": 2},
+                }
+            },
+        )
+        self.assertEqual(patched.status_code, 200, patched.text)
+        body = patched.json()
+        self.assertEqual(body["status"], "draft")
+        self.assertEqual(body["company"], "NewCo")
+        self.assertEqual(body["offer"]["required_skills"], ["SQL"])
+        self.assertEqual(body["offer"]["experience"], {"min_years": 2, "max_years": 5})
+        self.assertEqual(body["parser_name"], "manual")
+        with self.session() as session:
+            linked = {
+                row.canonical
+                for row in session.execute(
+                    select(Skill)
+                    .join(OfferSkill, OfferSkill.skill_id == Skill.id)
+                    .where(OfferSkill.offer_id == uuid.UUID(offer_id))
+                ).scalars().all()
+            }
+        self.assertEqual(linked, {"SQL"})
+
+        bad = self.client.patch(
+            f"/offers/{offer_id}", headers=AUTH, json={"fields": {"title": ""}}
+        )
+        self.assertEqual(bad.status_code, 422, bad.text)
+
+        published_resp = self.client.patch(
+            f"/offers/{offer_id}", headers=AUTH, json={"status": "published"}
+        )
+        self.assertEqual(published_resp.status_code, 200, published_resp.text)
+        self.assertEqual(published_resp.json()["status"], "published")
+        scored = self.client.get(f"/offers/{offer_id}/matches", headers=AUTH)
+        self.assertEqual(scored.status_code, 200, scored.text)
+
+        self.assertEqual(
+            self.client.patch(
+                "/offers/00000000-0000-0000-0000-000000000000",
+                headers=AUTH,
+                json={"status": "draft"},
+            ).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.patch(
+                f"/offers/{offer_id}", json={"status": "draft"}
+            ).status_code,
+            401,
+        )
+
+    def test_manual_offer_validation_and_route_guards(self) -> None:
+        self.assertEqual(
+            self.client.post(
+                "/offers",
+                headers=AUTH,
+                json={"fields": {"company": "No title"}},
+            ).status_code,
+            422,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/offers",
+                headers=AUTH,
+                json={
+                    "text": AD_TEXT,
+                    "fields": {"title": "Both sources"},
+                },
+            ).status_code,
+            422,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/offers",
+                headers=AUTH,
+                json={"text": AD_TEXT, "status": "draft"},
+            ).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/offers",
+                headers=AUTH,
+                json={
+                    "fields": {
+                        "title": "Bad experience",
+                        "experience": {"min_years": 5, "max_years": 2},
+                    }
+                },
+            ).status_code,
+            422,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/offers",
+                json={"fields": {"title": "No auth"}},
+            ).status_code,
+            401,
+        )
+
     def test_delete_offer_requires_auth_and_cascades(self) -> None:
         created = self.client.post(
             "/offers", headers=AUTH, json={"text": AD_TEXT}

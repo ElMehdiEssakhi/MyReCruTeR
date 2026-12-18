@@ -241,6 +241,8 @@ export interface OfferMeta {
   source_by_field?: Record<string, string>;
 }
 
+export type OfferStatus = "draft" | "published";
+
 export interface OfferSummary {
   id: string;
   stable_id: string;
@@ -256,7 +258,77 @@ export interface OfferSummary {
   parser_name: string;
   parser_version: string;
   schema_version: string;
+  status: OfferStatus;
   created_at: string | null;
+}
+
+export type OfferLanguageRequirement =
+  | "required"
+  | "preferred"
+  | "excluded"
+  | "unspecified";
+
+export interface OfferLanguageInput {
+  language: string;
+  level: string;
+  requirement: OfferLanguageRequirement;
+}
+
+/** Structured body accepted by POST /offers (`fields`) and PATCH /offers/{id}. */
+export interface OfferFieldsInput {
+  title: string;
+  company: string;
+  location: string;
+  contract: string;
+  remote: string;
+  salary: string;
+  seniority: string;
+  description: string;
+  responsibilities: string[];
+  benefits: string[];
+  required_skills: string[];
+  preferred_skills: string[];
+  other_skills: string[];
+  unknown_skills: string[];
+  experience: { min_years: number | null; max_years: number | null };
+  education: string[];
+  education_level: { min: string; max: string };
+  languages: OfferLanguageInput[];
+  raw_text: string;
+}
+
+export type OfferAgentSaveStatus = "not_saved" | "saved" | "unknown";
+
+export interface OfferAgentMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface OfferAgentReview {
+  draft_version: number;
+  status: OfferStatus;
+  fields: OfferFieldsInput;
+  field_sources: Record<string, string>;
+  generated_fields: string[];
+}
+
+/** Shape returned by the /offers/agent/sessions routes. */
+export interface OfferAgentSession {
+  thread_id: string;
+  initialized: boolean;
+  status: OfferAgentSaveStatus;
+  phase: string;
+  draft_version: number;
+  fields: OfferFieldsInput | null;
+  field_sources: Record<string, string>;
+  generated_fields: string[];
+  review: OfferAgentReview | null;
+  offer_id: string | null;
+  duplicate: boolean;
+  error: string | null;
+  error_fields: string[];
+  missing_fields: string[];
+  messages: OfferAgentMessage[];
 }
 
 export interface OfferDetail extends OfferSummary {

@@ -63,6 +63,19 @@ class Settings(BaseSettings):
     # Hybrid only: store the raw model answer in meta.llm_raw for debugging.
     offer_debug_raw: bool = False
 
+    # Job-offer drafting agent. It talks to an OpenAI-compatible freellmapi
+    # endpoint; FREELM_MODEL must name a fixed tool-calling model (never auto).
+    freelm_api_base: str = ""
+    freelm_api_key: SecretStr = SecretStr("")
+    freelm_model: str = ""
+    # The agent saves approved drafts by calling the existing POST /offers
+    # endpoint on this API base URL with the caller's credentials.
+    offer_agent_api_base_url: str = "http://127.0.0.1:8000"
+    offer_agent_llm_timeout_seconds: float = Field(default=60.0, gt=0)
+    offer_agent_http_timeout_seconds: float = Field(default=15.0, gt=0)
+    offer_agent_max_tool_steps: int = Field(default=4, ge=1, le=20)
+    offer_agent_retry_delay_seconds: float = Field(default=0.5, ge=0, le=10)
+
     poll_interval_seconds: float = Field(default=2.0, gt=0)
     stable_polls: int = Field(default=2, ge=2)
     min_text_chars: int = Field(default=50, ge=0)

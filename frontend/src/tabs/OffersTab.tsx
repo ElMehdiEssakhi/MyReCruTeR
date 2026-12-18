@@ -4,11 +4,15 @@ import type {
   OfferDetail,
   OfferListResponse,
   OfferMatchesResponse,
+  OfferStatus,
 } from "../types";
 import { Elapsed } from "../components/Elapsed";
 import { ErrorBox } from "../components/ErrorBox";
 import { Field, text } from "../components/Field";
 import { JsonTree } from "../components/JsonTree";
+import { OfferAgentPanel } from "../components/OfferAgentPanel";
+import { OfferForm, type OfferFormSubmit } from "../components/OfferForm";
+import { StatusBadge } from "../components/StatusBadge";
 import {
   FitBreakdown,
   RequiredSkillsBreakdown,
@@ -51,15 +55,25 @@ export function OffersTab() {
 
   const [limit, setLimit] = useState(25);
   const [offset, setOffset] = useState(0);
+  const [statusFilter, setStatusFilter] = useState<"all" | OfferStatus>("all");
   const [data, setData] = useState<OfferListResponse | null>(null);
   const [listError, setListError] = useState<unknown>(null);
   const [loadingList, setLoadingList] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  const [creatingOffer, setCreatingOffer] = useState(false);
+  const [createError, setCreateError] = useState<unknown>(null);
+  const [createKey, setCreateKey] = useState(0);
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<OfferDetail | null>(null);
   const [detailError, setDetailError] = useState<unknown>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [editingOffer, setEditingOffer] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<unknown>(null);
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState<unknown>(null);
 
   const [matches, setMatches] = useState<OfferMatchesResponse | null>(null);
   const [matchesError, setMatchesError] = useState<unknown>(null);
@@ -72,7 +86,13 @@ export function OffersTab() {
     let cancelled = false;
     setLoadingList(true);
     setListError(null);
-    apiFetch<OfferListResponse>("/offers", { query: { limit, offset } })
+    apiFetch<OfferListResponse>("/offers", {
+      query: {
+        limit,
+        offset,
+        status: statusFilter === "all" ? undefined : statusFilter,
+      },
+    })
       .then((response) => {
         if (!cancelled) setData(response);
       })
@@ -88,7 +108,7 @@ export function OffersTab() {
     return () => {
       cancelled = true;
     };
-  }, [limit, offset, refreshKey]);
+  }, [limit, offset, statusFilter, refreshKey]);
 
   useEffect(() => {
     if (selectedId === null) {
@@ -100,6 +120,9 @@ export function OffersTab() {
     setLoadingDetail(true);
     setDetailError(null);
     setDetail(null);
+    setEditingOffer(false);
+    setEditError(null);
+    setPublishError(null);
     apiFetch<OfferDetail>(`/offers/${selectedId}`)
       .then((response) => {
         if (!cancelled) setDetail(response);
@@ -115,10 +138,14 @@ export function OffersTab() {
     };
   }, [selectedId]);
 
+  const selectedIsDraft =
+    selectedId !== null && detail !== null && detail.id === selectedId && detail.status === "draft";
+
   useEffect(() => {
-    if (selectedId === null) {
+    if (selectedId === null || selectedIsDraft) {
       setMatches(null);
       setMatchesError(null);
+      setLoadingMatches(false);
       return;
     }
     let cancelled = false;
@@ -148,7 +175,7 @@ export function OffersTab() {
     return () => {
       cancelled = true;
     };
-  }, [selectedId, minScoreText]);
+  }, [selectedId, minScoreText, selectedIsDraft]);
 
   function patch(key: string, changes: Partial<OfferSendItem>) {
     setItems((previous) =>
@@ -247,10 +274,83 @@ export function OffersTab() {
     }
   }
 
+  async function handleCreateOffer(payload: OfferFormSubmit) {
+    setCreatingOffer(true);
+    setCreateError(null);
+    try {
+      const offer = await apiFetch<OfferDetail>("/offers", {
+        method: "POST",
+        json:
+          payload.status === undefined
+            ? { fields: payload.fields }
+            : { fields: payload.fields, status: payload.status },
+      });
+      setSelectedId(offer.id);
+      setDetail(offer);
+      setCreateKey((value) => value + 1);
+      setRefreshKey((value) => value + 1);
+    } catch (error) {
+      setCreateError(error);
+    } finally {
+      setCreatingOffer(false);
+    }
+  }
+
+  async function handleEditOffer(payload: OfferFormSubmit) {
+    if (selectedId === null) return;
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      const updated = await apiFetch<OfferDetail>(`/offers/${selectedId}`, {
+        method: "PATCH",
+        json:
+          payload.status === undefined
+            ? { fields: payload.fields }
+            : { fields: payload.fields, status: payload.status },
+      });
+      setDetail(updated);
+      setEditingOffer(false);
+      setRefreshKey((value) => value + 1);
+    } catch (error) {
+      setEditError(error);
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function handlePublishOffer() {
+    if (selectedId === null || publishing) return;
+    setPublishing(true);
+    setPublishError(null);
+    try {
+      const updated = await apiFetch<OfferDetail>(`/offers/${selectedId}`, {
+        method: "PATCH",
+        json: { status: "published" },
+      });
+      setDetail(updated);
+      setRefreshKey((value) => value + 1);
+    } catch (error) {
+      setPublishError(error);
+    } finally {
+      setPublishing(false);
+    }
+  }
+
   return (
     <div className="space-y-4">
       <section className="border border-gray-400 p-3">
+        <h2 className="mb-2 text-base font-bold">Draft offer with agent</h2>
+        <OfferAgentPanel
+          onSaved={() => setRefreshKey((value) => value + 1)}
+        />
+      </section>
+
+      <section className="border border-gray-400 p-3">
         <h2 className="mb-2 text-base font-bold">Upload offer (.txt)</h2>
+        <p className="mb-2 text-xs text-gray-700">
+          To create or edit an offer field by field (for a human or an agent) and
+          keep it as a draft, use the structured manual form below.
+        </p>
         <input
           type="file"
           multiple
@@ -293,6 +393,26 @@ export function OffersTab() {
           {sendingPaste ? "sending…" : "Send pasted text"}
         </button>
       </section>
+
+      <details className="border border-gray-400 p-3">
+        <summary className="cursor-pointer text-base font-bold">
+          Create offer manually (structured fields)
+        </summary>
+        <p className="mt-2 mb-3 text-xs text-gray-700">
+          Fields are normalized server-side (skills resolved against the
+          dictionary, unknown skills kept for review, contract/remote/degree
+          canonicalized). Save as a draft to edit later; drafts are excluded from
+          matching until published. Uses{" "}
+          <code>POST /offers</code> with <code>{"{\"fields\": {...}, \"status\": ...}"}</code>.
+        </p>
+        <OfferForm
+          key={createKey}
+          mode="create"
+          submitting={creatingOffer}
+          error={createError}
+          onSubmit={handleCreateOffer}
+        />
+      </details>
 
       {items.length === 0 ? (
         <p className="text-sm text-gray-600">No offers sent in this session yet.</p>
@@ -380,6 +500,21 @@ export function OffersTab() {
               ))}
             </select>
           </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-xs text-gray-600">status</span>
+            <select
+              value={statusFilter}
+              onChange={(event) => {
+                setStatusFilter(event.target.value as "all" | OfferStatus);
+                setOffset(0);
+              }}
+              className="border border-gray-400 px-1 py-0.5"
+            >
+              <option value="all">all</option>
+              <option value="draft">draft</option>
+              <option value="published">published</option>
+            </select>
+          </label>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -416,6 +551,7 @@ export function OffersTab() {
                 <th className="border border-gray-300 px-2 py-1">company</th>
                 <th className="border border-gray-300 px-2 py-1">contract</th>
                 <th className="border border-gray-300 px-2 py-1">years</th>
+                <th className="border border-gray-300 px-2 py-1">status</th>
                 <th className="border border-gray-300 px-2 py-1">created_at</th>
                 <th className="border border-gray-300 px-2 py-1">id</th>
               </tr>
@@ -441,6 +577,9 @@ export function OffersTab() {
                   <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
                     {text(offer.min_years)}–{text(offer.max_years)}
                   </td>
+                  <td className="border border-gray-300 px-2 py-1">
+                    <StatusBadge status={offer.status} />
+                  </td>
                   <td className="border border-gray-300 px-2 py-1 font-mono text-xs">
                     {text(offer.created_at)}
                   </td>
@@ -464,7 +603,32 @@ export function OffersTab() {
             <div className="mb-2 flex flex-wrap items-center gap-3">
               <h2 className="text-base font-bold">Offer detail (from database)</h2>
               <span className="font-mono text-xs">{selectedId}</span>
+              {detail === null ? null : <StatusBadge status={detail.status} />}
               {loadingDetail ? <Spinner label="GET /offers/{id}" /> : null}
+              {detail === null ? null : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingOffer((value) => !value);
+                    setEditError(null);
+                  }}
+                  className="ml-auto border border-gray-600 bg-gray-100 px-2 py-0.5 text-xs hover:bg-white"
+                >
+                  {editingOffer ? "close editor" : "edit offer"}
+                </button>
+              )}
+              {detail !== null && detail.status === "draft" && !editingOffer ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handlePublishOffer();
+                  }}
+                  disabled={publishing}
+                  className="border border-green-700 bg-green-100 px-2 py-0.5 text-xs text-green-900 hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {publishing ? "publishing…" : "publish"}
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => {
@@ -472,16 +636,38 @@ export function OffersTab() {
                 }}
                 disabled={deleting}
                 title="DELETE /offers/{id}: removes the offer, its requirement units and vectors, and its skill links."
-                className="ml-auto border border-red-700 bg-red-50 px-2 py-0.5 text-xs text-red-800 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                className={`${detail === null ? "ml-auto " : ""}border border-red-700 bg-red-50 px-2 py-0.5 text-xs text-red-800 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 {deleting ? "deleting…" : "delete offer"}
               </button>
             </div>
             <ErrorBox error={detailError} title="GET /offers/{id}" />
             <ErrorBox error={deleteError} title="DELETE /offers/{id}" />
+            <ErrorBox error={publishError} title="PATCH /offers/{id}" />
+            {detail !== null && editingOffer ? (
+              <div className="border border-gray-300 bg-gray-50 p-2">
+                <p className="mb-2 text-xs text-gray-700">
+                  Saving structured fields normalizes the offer server-side and
+                  marks its parser as <code>manual</code>.{" "}
+                  <code>PATCH /offers/{`{id}`}</code>
+                </p>
+                <OfferForm
+                  mode="edit"
+                  initial={detail}
+                  submitting={savingEdit}
+                  error={editError}
+                  onSubmit={handleEditOffer}
+                  onCancel={() => {
+                    setEditingOffer(false);
+                    setEditError(null);
+                  }}
+                />
+              </div>
+            ) : null}
             {detail === null ? null : (
               <>
                 <Field label="id" value={text(detail.id)} />
+                <Field label="status" value={text(detail.status)} />
                 <Field label="stable_id" value={text(detail.stable_id)} />
                 <Field label="text_hash" value={text(detail.text_hash)} />
                 <Field label="title" value={text(detail.title)} />
@@ -633,7 +819,11 @@ export function OffersTab() {
             ) : null}
             {matches === null || matches.matches.length === 0 ? (
               <p className="text-sm text-gray-600">
-                {loadingMatches ? "Scoring candidates…" : "No candidate profiles to score yet."}
+                {selectedIsDraft
+                  ? "This offer is a draft. Publish it to score candidates."
+                  : loadingMatches
+                    ? "Scoring candidates…"
+                    : "No candidate profiles to score yet."}
               </p>
             ) : (
               <table className="w-full border-collapse text-sm">

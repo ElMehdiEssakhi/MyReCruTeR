@@ -4,6 +4,8 @@ const COLORS: Record<string, string> = {
   failed: "border-red-700 bg-red-200 text-red-900",
   new: "border-gray-500 bg-gray-200 text-gray-800",
   text_extracted: "border-blue-700 bg-blue-200 text-blue-900",
+  draft: "border-amber-700 bg-amber-100 text-amber-900",
+  published: "border-green-700 bg-green-100 text-green-900",
 };
 
 export function StatusBadge({ status }: { status: string | null | undefined }) {

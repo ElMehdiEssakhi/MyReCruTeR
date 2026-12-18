@@ -14,6 +14,7 @@ from app.api.routes import router
 from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory
 from app.plugins import load_plugins
+from app.services.offer_agent.service import OfferAgentService
 
 _DOCS_PATHS = frozenset({"/docs", "/redoc", "/openapi.json"})
 
@@ -50,6 +51,10 @@ def create_app(
     )
     app.state.settings = settings
     app.state.session_factory = session_factory
+    app.state.offer_agent_service = OfferAgentService(
+        settings=settings,
+        session_factory=session_factory,
+    )
 
     @app.middleware("http")
     async def protect_every_route(request: Request, call_next):

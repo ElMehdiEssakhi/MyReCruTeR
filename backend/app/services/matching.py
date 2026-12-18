@@ -927,7 +927,9 @@ def match_profile_offers(
     :func:`match_offer_candidates`, with the same strict all-or-nothing
     semantic gate (see ``_load_reverse_semantic_state``).
     """
-    offers = list(session.scalars(select(Offer)).all())
+    offers = list(
+        session.scalars(select(Offer).where(Offer.status == "published")).all()
+    )
     offer_sides = _load_offer_sides(session, offers)
     candidate = _load_candidate_sides(session, [profile])[profile.parse_id]
     semantic_state = _load_reverse_semantic_state(session, profile, offers)

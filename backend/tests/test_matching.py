@@ -753,6 +753,22 @@ class ReverseMatchingTests(DatabaseTestCase):
         self.assertEqual(filtered["total"], 1)
         self.assertEqual(filtered["matches"][0]["offer_id"], str(self.offer_a.id))
 
+    def test_draft_offers_are_excluded_from_reverse_matching(self) -> None:
+        with self.session() as session:
+            draft = seed_docker_offer(session)
+            draft.status = "draft"
+            session.commit()
+            draft_id = draft.id
+
+        payload = self._reverse(self.perfect_parse)
+        self.assertEqual(payload["offers_scored"], 2)
+        self.assertNotIn(
+            str(draft_id),
+            {match["offer_id"] for match in payload["matches"]},
+        )
+        blocked = self.client.get(f"/offers/{draft_id}/matches", headers=AUTH)
+        self.assertEqual(blocked.status_code, 409)
+
     def test_unknown_profile_and_deleted_document_are_404(self) -> None:
         response = self.client.get(
             "/profiles/00000000-0000-0000-0000-000000000000/matches",

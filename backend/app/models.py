@@ -477,9 +477,13 @@ class Offer(Base):
     __tablename__ = "offers"
     __table_args__ = (
         UniqueConstraint("text_hash", name="uq_offers_text_hash"),
+        CheckConstraint(
+            "status IN ('draft','published')", name="ck_offers_status"
+        ),
         Index("ix_offers_contract", "contract"),
         Index("ix_offers_offer", "offer", postgresql_using="gin"),
         Index("ix_offers_created", "created_at"),
+        Index("ix_offers_status", "status"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -517,6 +521,9 @@ class Offer(Base):
     parser_version: Mapped[str] = mapped_column(String(32), nullable=False)
     schema_version: Mapped[str] = mapped_column(
         String(16), nullable=False, default="1", server_default="1"
+    )
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="published", server_default="published"
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, server_default=sql_text("now()")

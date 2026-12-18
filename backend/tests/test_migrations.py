@@ -135,6 +135,32 @@ class MigrationTests(DatabaseTestCase):
         self.assertEqual(columns["text_hash"], "character varying(64)")
         self.assertIn("offer_id, kind, source_ref", unique)
 
+    def test_offer_status_column_constraint_and_index(self) -> None:
+        with self.session() as session:
+            column = session.execute(
+                text(
+                    "SELECT column_default, is_nullable FROM information_schema.columns "
+                    "WHERE table_name = 'offers' AND column_name = 'status'"
+                )
+            ).one()
+            definition = session.execute(
+                text(
+                    "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                    "WHERE conname = 'ck_offers_status'"
+                )
+            ).scalar()
+            index = session.execute(
+                text(
+                    "SELECT indexname FROM pg_indexes "
+                    "WHERE tablename = 'offers' AND indexname = 'ix_offers_status'"
+                )
+            ).scalar()
+        self.assertIn("published", column[0])
+        self.assertEqual(column[1], "NO")
+        self.assertIn("draft", definition)
+        self.assertIn("published", definition)
+        self.assertEqual(index, "ix_offers_status")
+
     def test_dictionaries_and_trigram_extension_exist(self) -> None:
         with self.session() as session:
             skills = session.execute(text("SELECT count(*) FROM skills")).scalar()

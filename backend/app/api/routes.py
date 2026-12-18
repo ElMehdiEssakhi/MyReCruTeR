@@ -12,12 +12,12 @@ from fastapi import (
     File,
     HTTPException,
     Query,
+    Request,
     Response,
     Security,
     UploadFile,
     status,
 )
-from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.auth import require_route_auth
@@ -31,6 +31,27 @@ from app.services.embeddings import EmbeddingError, embed_chunks
 from app.services.files import FileStore
 from app.services.matching import match_offer_candidates, match_profile_offers
 from app.parsers.offer_hybrid import build_offer_parser
+from app.schemas.offer import (
+    CreateOfferRequest,
+    OfferStatus,
+    UpdateOfferRequest,
+)
+from app.schemas.offer_agent import (
+    ApproveOfferAgentDraftRequest,
+    SendOfferAgentMessageRequest,
+)
+from app.services.offer_agent.llm import OfferAgentConfigError
+from app.services.offer_agent.service import (
+    OfferAgentService,
+    OfferAgentStateError,
+    StaleApprovalError,
+)
+from app.services.offers import (
+    DuplicateOfferError,
+    OfferValidationError,
+    create_manual_offer,
+    update_offer as update_offer_record,
+)
 from app.services.offers import create_offer as create_offer_record
 from app.services.offers import delete_offer as delete_offer_record
 from app.services.offers import get_offer as get_offer_record
@@ -251,18 +272,37 @@ def delete_document(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-class CreateOfferRequest(BaseModel):
-    text: str = Field(min_length=1, max_length=200_000)
-
-
 @router.post("/offers", status_code=status.HTTP_201_CREATED)
 def create_offer(
     payload: CreateOfferRequest,
     settings: Settings = Depends(get_settings),
     session: Session = Depends(get_session),
 ) -> dict:
+    if payload.fields is not None:
+        try:
+            outcome = create_manual_offer(
+                session,
+                payload.fields.model_dump(),
+                status=payload.status,
+                embed=settings.embed_after_parse,
+            )
+        except OfferValidationError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={"error": "invalid_offer", "message": str(exc)},
+            ) from exc
+        result = offer_detail(outcome.offer)
+        result["duplicate"] = outcome.duplicate
+        return result
+
+    assert payload.text is not None
     if not payload.text.strip():
         raise HTTPException(status_code=400, detail="Empty offer text")
+    if payload.status != "published":
+        raise HTTPException(
+            status_code=400,
+            detail="Parsed offers are published immediately; create drafts from structured fields",
+        )
     try:
         offer_parser = build_offer_parser(
             settings.offer_parser,
@@ -289,13 +329,106 @@ def create_offer(
     return result
 
 
+def _offer_agent_service(request: Request) -> OfferAgentService:
+    return request.app.state.offer_agent_service
+
+
+def _forwarded_auth_headers(request: Request) -> dict[str, str]:
+    """Transient caller credentials for the save endpoint; never stored."""
+    headers: dict[str, str] = {}
+    if request.headers.get("x-api-key"):
+        headers["X-API-Key"] = request.headers["x-api-key"]
+    if request.headers.get("authorization"):
+        headers["Authorization"] = request.headers["authorization"]
+    return headers
+
+
+@router.post("/offers/agent/sessions", status_code=status.HTTP_201_CREATED)
+def create_offer_agent_session(request: Request) -> dict:
+    return _offer_agent_service(request).create_session()
+
+
+@router.get("/offers/agent/sessions/{thread_id}")
+def get_offer_agent_session(thread_id: str, request: Request) -> dict:
+    try:
+        return _offer_agent_service(request).get_session(thread_id)
+    except OfferAgentConfigError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"error": "offer_agent_not_configured", "message": str(exc)},
+        ) from exc
+
+
+@router.post("/offers/agent/sessions/{thread_id}/messages")
+def send_offer_agent_message(
+    thread_id: str,
+    payload: SendOfferAgentMessageRequest,
+    request: Request,
+) -> dict:
+    service = _offer_agent_service(request)
+    try:
+        return service.send_message(
+            thread_id,
+            payload.message,
+            auth_headers=_forwarded_auth_headers(request),
+        )
+    except OfferAgentStateError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={"error": "invalid_agent_state", "message": str(exc)},
+        ) from exc
+    except OfferAgentConfigError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"error": "offer_agent_not_configured", "message": str(exc)},
+        ) from exc
+    except StaleApprovalError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={"error": "stale_approval", "message": str(exc)},
+        ) from exc
+
+
+@router.post("/offers/agent/sessions/{thread_id}/approve")
+def approve_offer_agent_draft(
+    thread_id: str,
+    payload: ApproveOfferAgentDraftRequest,
+    request: Request,
+) -> dict:
+    service = _offer_agent_service(request)
+    try:
+        return service.approve(
+            thread_id,
+            payload.draft_version,
+            auth_headers=_forwarded_auth_headers(request),
+        )
+    except StaleApprovalError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={"error": "stale_approval", "message": str(exc)},
+        ) from exc
+    except OfferAgentStateError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={"error": "invalid_agent_state", "message": str(exc)},
+        ) from exc
+    except OfferAgentConfigError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"error": "offer_agent_not_configured", "message": str(exc)},
+        ) from exc
+
+
 @router.get("/offers")
 def list_offers(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    offer_status: OfferStatus | None = Query(default=None, alias="status"),
     session: Session = Depends(get_session),
 ) -> dict:
-    offers, total = list_offer_records(session, limit=limit, offset=offset)
+    offers, total = list_offer_records(
+        session, limit=limit, offset=offset, status=offer_status
+    )
     return {
         "items": [offer_summary(offer) for offer in offers],
         "total": total,
@@ -313,6 +446,42 @@ def get_offer(
     if offer is None:
         raise HTTPException(status_code=404, detail="Offer not found")
     return offer_detail(offer)
+
+
+@router.patch("/offers/{offer_id}")
+def update_offer(
+    offer_id: uuid.UUID,
+    payload: UpdateOfferRequest,
+    settings: Settings = Depends(get_settings),
+    session: Session = Depends(get_session),
+) -> dict:
+    offer = get_offer_record(session, offer_id)
+    if offer is None:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    fields = (
+        payload.fields.model_dump(exclude_unset=True)
+        if payload.fields is not None
+        else None
+    )
+    try:
+        outcome = update_offer_record(
+            session,
+            offer,
+            fields=fields,
+            status=payload.status,
+            embed=settings.embed_after_parse,
+        )
+    except OfferValidationError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"error": "invalid_offer", "message": str(exc)},
+        ) from exc
+    except DuplicateOfferError as exc:
+        detail: dict[str, str] = {"error": "duplicate_offer"}
+        if exc.offer_id is not None:
+            detail["offer_id"] = str(exc.offer_id)
+        raise HTTPException(status_code=409, detail=detail) from exc
+    return offer_detail(outcome.offer)
 
 
 @router.delete("/offers/{offer_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -338,6 +507,11 @@ def get_offer_matches(
     offer = get_offer_record(session, offer_id)
     if offer is None:
         raise HTTPException(status_code=404, detail="Offer not found")
+    if offer.status != "published":
+        raise HTTPException(
+            status_code=409,
+            detail="Offer is a draft; publish it before matching",
+        )
     return match_offer_candidates(
         session, offer, limit=limit, offset=offset, min_score=min_score
     )

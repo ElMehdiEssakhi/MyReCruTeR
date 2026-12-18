@@ -77,7 +77,7 @@ export function buildUrl(
 }
 
 export interface RequestOptions {
-  method?: "GET" | "POST" | "DELETE";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   query?: Record<string, QueryValue>;
   /** multipart body: the browser sets Content-Type with the boundary. */
   form?: FormData;

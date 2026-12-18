@@ -11,9 +11,9 @@ name, never the value itself (same rule as ``app.schemas.cv``).
 from __future__ import annotations
 
 import re
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 OFFER_SCHEMA_VERSION = "1"
 
@@ -95,6 +95,149 @@ class OfferMeta(BaseModel):
     # Per-field provenance for the hybrid parser: "regex" | "llm" | "both"
     # | "unknown". Empty for the deterministic parser.
     source_by_field: dict[str, str] = Field(default_factory=dict)
+
+
+# ---------------------------------------------------------------------------
+# Structured API input (manual creation / draft editing)
+# ---------------------------------------------------------------------------
+
+OfferStatus = Literal["draft", "published"]
+LanguageRequirementKind = Literal[
+    "required", "preferred", "excluded", "unspecified", ""
+]
+
+
+class OfferExperienceInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    min_years: int | None = Field(default=None, ge=0, le=60)
+    max_years: int | None = Field(default=None, ge=0, le=60)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "OfferExperienceInput":
+        if (
+            self.min_years is not None
+            and self.max_years is not None
+            and self.min_years > self.max_years
+        ):
+            raise ValueError("experience.min_years must be <= experience.max_years")
+        return self
+
+
+class OfferExperiencePatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    min_years: int | None = Field(default=None, ge=0, le=60)
+    max_years: int | None = Field(default=None, ge=0, le=60)
+
+
+class OfferEducationLevelInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    min: str = Field(default="", max_length=120)
+    max: str = Field(default="", max_length=120)
+
+
+class OfferEducationLevelPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    min: str | None = Field(default=None, max_length=120)
+    max: str | None = Field(default=None, max_length=120)
+
+
+class OfferLanguageInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    language: str = Field(min_length=1, max_length=120)
+    level: str = Field(default="", max_length=60)
+    requirement: LanguageRequirementKind = "unspecified"
+
+
+class OfferFields(BaseModel):
+    """Editable fields of one offer (mirrors the stored ``JobOffer`` shape).
+
+    Derived values (``contract_terms``, ``seniority_inferred``, canonical
+    skill buckets, ``stable_id``) are computed by the service layer.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=500)
+    company: str = Field(default="", max_length=500)
+    location: str = Field(default="", max_length=500)
+    contract: str = Field(default="", max_length=200)
+    remote: str = Field(default="", max_length=100)
+    salary: str = Field(default="", max_length=500)
+    seniority: str = Field(default="", max_length=100)
+    description: str = Field(default="", max_length=100_000)
+    responsibilities: list[str] = Field(default_factory=list, max_length=200)
+    benefits: list[str] = Field(default_factory=list, max_length=200)
+    required_skills: list[str] = Field(default_factory=list, max_length=300)
+    preferred_skills: list[str] = Field(default_factory=list, max_length=300)
+    other_skills: list[str] = Field(default_factory=list, max_length=300)
+    unknown_skills: list[str] = Field(default_factory=list, max_length=300)
+    experience: OfferExperienceInput = Field(default_factory=OfferExperienceInput)
+    education: list[str] = Field(default_factory=list, max_length=100)
+    education_level: OfferEducationLevelInput = Field(
+        default_factory=OfferEducationLevelInput
+    )
+    languages: list[OfferLanguageInput] = Field(default_factory=list, max_length=50)
+    raw_text: str = Field(default="", max_length=200_000)
+
+
+class OfferFieldsPatch(BaseModel):
+    """Partial field update; omitted keys stay unchanged, null clears them."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    title: str | None = Field(default=None, max_length=500)
+    company: str | None = Field(default=None, max_length=500)
+    location: str | None = Field(default=None, max_length=500)
+    contract: str | None = Field(default=None, max_length=200)
+    remote: str | None = Field(default=None, max_length=100)
+    salary: str | None = Field(default=None, max_length=500)
+    seniority: str | None = Field(default=None, max_length=100)
+    description: str | None = Field(default=None, max_length=100_000)
+    responsibilities: list[str] | None = Field(default=None, max_length=200)
+    benefits: list[str] | None = Field(default=None, max_length=200)
+    required_skills: list[str] | None = Field(default=None, max_length=300)
+    preferred_skills: list[str] | None = Field(default=None, max_length=300)
+    other_skills: list[str] | None = Field(default=None, max_length=300)
+    unknown_skills: list[str] | None = Field(default=None, max_length=300)
+    experience: OfferExperiencePatch | None = None
+    education: list[str] | None = Field(default=None, max_length=100)
+    education_level: OfferEducationLevelPatch | None = None
+    languages: list[OfferLanguageInput] | None = Field(default=None, max_length=50)
+    raw_text: str | None = Field(default=None, max_length=200_000)
+
+
+class CreateOfferRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str | None = Field(default=None, min_length=1, max_length=200_000)
+    fields: OfferFields | None = None
+    status: OfferStatus = "published"
+
+    @model_validator(mode="after")
+    def _one_source(self) -> "CreateOfferRequest":
+        if self.text is None and self.fields is None:
+            raise ValueError("Provide either text or fields")
+        if self.text is not None and self.fields is not None:
+            raise ValueError("Provide either text or fields, not both")
+        return self
+
+
+class UpdateOfferRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    fields: OfferFieldsPatch | None = None
+    status: OfferStatus | None = None
+
+    @model_validator(mode="after")
+    def _has_changes(self) -> "UpdateOfferRequest":
+        if self.fields is None and self.status is None:
+            raise ValueError("Provide fields and/or status")
+        return self
 
 
 # ---------------------------------------------------------------------------

@@ -89,7 +89,19 @@ If the layer is missing or ordered before the auth middleware, preflight returns
    table, `quality` JSON tree, languages table, skills, `degree_levels`, plus an
    "open source document" jump. There is **no** `GET /profiles/{id}`, so this
    view states that it renders the list row and cannot re-fetch by id.
-6. **Search** — disabled tab, labelled `not implemented` (offer matcher and
+6. **Offers** — the **Draft offer with agent** panel chats with the HR offer
+   agent (`POST /offers/agent/sessions`, `.../messages`, `.../approve`),
+   displays its questions, missing fields and errors, renders every review
+   field with its source (`from HR` / `generated — review` / `empty`), and
+   requires explicit approval of the shown `draft_version` before saving;
+   save status (`not_saved`/`saved`/`unknown`) and the saved `offer_id` are
+   shown. Below it you can upload `.txt` ads or paste text
+   (`POST /offers {"text": ...}`), create/edit an offer field by field with
+   the structured manual form (`POST /offers {"fields": {...}, "status":
+   "draft"|"published"}`, `PATCH /offers/{id}`), and browse the stored list
+   filtered by `status` with edit/publish/delete and candidate matches from
+   `GET /offers/{id}/matches`.
+7. **Search** — disabled tab, labelled `not implemented` (offer matcher and
    shortlist/reject feedback are absent).
 
 ## Endpoints used
@@ -105,6 +117,16 @@ exempt from auth when `DOCS_ENABLED=true`).
 | `GET` | `/documents/{document_id}/duplicates` | — |
 | `POST` | `/documents/{document_id}/reparse` | `parser` (optional) |
 | `GET` | `/profiles` | all 11 query params below |
+| `POST` | `/offers` | JSON `text` (parsed) or `fields` + `status` (manual) |
+| `GET` | `/offers` | `status`, `limit`, `offset` |
+| `GET` | `/offers/{offer_id}` | — |
+| `PATCH` | `/offers/{offer_id}` | JSON `fields` and/or `status` |
+| `DELETE` | `/offers/{offer_id}` | — |
+| `GET` | `/offers/{offer_id}/matches` | `limit`, `offset`, `min_score` |
+| `POST` | `/offers/agent/sessions` | — |
+| `GET` | `/offers/agent/sessions/{thread_id}` | — |
+| `POST` | `/offers/agent/sessions/{thread_id}/messages` | JSON `message` |
+| `POST` | `/offers/agent/sessions/{thread_id}/approve` | JSON `draft_version` |
 | `GET` | `/meta/registries` | — |
 
 Every response is `type: object` in the OpenAPI document (the routes return

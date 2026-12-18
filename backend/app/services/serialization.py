@@ -87,6 +87,7 @@ def offer_summary(offer: Offer) -> dict[str, Any]:
         "parser_name": offer.parser_name,
         "parser_version": offer.parser_version,
         "schema_version": offer.schema_version,
+        "status": offer.status,
         "created_at": _iso(offer.created_at),
     }
 
