@@ -311,6 +311,25 @@ class OfferParserUnitTests(unittest.TestCase):
         )
         self.assertEqual(result["offer"]["company"], "F2A Appro Management")
 
+    def test_entreprise_heading_paragraph_is_not_a_company(self) -> None:
+        # Rekrute-style: "ENTREPRISE :" is a heading on its own line; the
+        # paragraph below it must not be captured as the company name.
+        dictionary = SkillDictionary(
+            [{"canonical": "Python", "aliases": ["python"]}]
+        )
+        text = (
+            "Responsable E-Commerce - Casablanca\n"
+            "Secteur de l'entreprise : Cosmétique / Parfumerie\n"
+            "ENTREPRISE :\n"
+            "Une nouvelle enseigne internationale spécialisée dans la "
+            "distribution d'articles de sport s'apprête à ouvrir au Maroc.\n"
+            "Nous recrutons un responsable e-commerce.\n"
+        )
+        result = DeterministicOfferParser().parse(
+            text, dictionary=dictionary, degree_rows=()
+        )
+        self.assertEqual(result["offer"]["company"], "")
+
     def test_confidentiel_company_stays_missing(self) -> None:
         dictionary = SkillDictionary(
             [{"canonical": "Python", "aliases": ["python"]}]

@@ -244,9 +244,11 @@ _COMPANY = re.compile(
 )
 _PLACEHOLDER_COMPANY = re.compile(r"\[(?!EMAIL\]|PHONE\])[^\]]{2,30}\]")
 # Labeled metadata lines some boards append at the end of the ad
-# ("Entreprise : Manpower maroc"). Used only as a last-resort fallback.
+# ("Entreprise : Manpower maroc"). Used only as a fallback. The value must
+# share the label's line: a bare "ENTREPRISE :" heading followed by a
+# paragraph must not capture the paragraph (``\s`` would cross lines).
 _LABELED_COMPANY = re.compile(
-    r"(?im)^[ \t]*(entreprise|soci[ée]t[ée]|company|annonceur)\s*:\s*(.+)$"
+    r"(?im)^[ \t]*(entreprise|soci[ée]t[ée]|company|annonceur)[ \t]*:[ \t]*(\S[^\n]*)$"
 )
 _LABELED_COMPANY_REJECT = {
     "confidentiel", "confidentielle", "non disponible", "n/a", "-", "nc",
@@ -267,8 +269,12 @@ def _labeled_company(text: str) -> str:
     for match in _LABELED_COMPANY.finditer(text):
         label = fold(match.group(1))
         value = _LABELED_COMPANY_CUT.split(match.group(2).strip())[0]
-        value = value.strip().rstrip(".,;")[:60].strip()
-        if not value or not any(ch.isalpha() for ch in value):
+        value = value.strip().rstrip(".,;")
+        # A company name is short; a sentence means the label was a
+        # section heading or the poster wrote prose, not a name.
+        if not value or len(value) > 60 or len(value.split()) > 6:
+            continue
+        if not any(ch.isalpha() for ch in value):
             continue
         if value.startswith("[") or fold(value) in _LABELED_COMPANY_REJECT:
             continue
