@@ -101,6 +101,16 @@ class Settings(BaseSettings):
     # 0 disables pruning of the local audit log (skipped.jsonl).
     mail_audit_retention_days: int = Field(default=30, ge=0)
 
+    # Offer web import (``python -m app.cli scrape-offers|import-offer``).
+    # CLI-only: Rekrute auto-import plus manual text/URL import for other
+    # sites. Fetched/cleaned text lands in ``offers_raw_dir`` (gitignored
+    # runtime data, like ``data/mail``); rows go through the existing offer
+    # parser/storage path, so matching is unchanged.
+    offers_raw_dir: Path = BACKEND_ROOT / "data" / "offers_raw"
+    scrape_delay_seconds: float = Field(default=2.0, ge=0)
+    scrape_timeout_seconds: float = Field(default=20.0, gt=0)
+    scrape_max_bytes: int = Field(default=2 * 1024 * 1024, gt=0)
+
     # Derived profile tables (deterministic normalisation, no LLM).
     # Numbers written without a country prefix use this region. ``MA`` or ``FR``
     # are the expected values; a ``+`` prefix always overrides it.

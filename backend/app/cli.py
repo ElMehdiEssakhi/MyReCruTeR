@@ -7,6 +7,8 @@
     python -m app.cli purge [--days N] [--yes]
     python -m app.cli worker
     python -m app.cli mail-fetch [--dry-run|--loop|--status] [--backfill]
+    python -m app.cli scrape-offers --source rekrute [--pages N] [--limit 20] [--dry-run]
+    python -m app.cli import-offer (--text TEXT | --text-file PATH | --url URL)
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import time
 import uuid
 from datetime import timedelta
 from pathlib import Path
@@ -297,6 +300,279 @@ def cmd_mail_fetch(
     ) and report.written == 0 and report.messages_seen == 0 else 0
 
 
+def _default_offer_importer(settings, factory):
+    """Real importer: existing offer parser + storage, one session per ad."""
+    from app.parsers.offer_hybrid import build_offer_parser
+    from app.services.offers import create_offer as create_offer_record
+
+    try:
+        parser = build_offer_parser(
+            settings.offer_parser,
+            model=settings.offer_model or settings.parser_model,
+            base_url=settings.ollama_base_url,
+            capture_raw=settings.offer_debug_raw,
+        )
+    except KeyError:
+        print(
+            f"Unknown offer parser {settings.offer_parser!r} "
+            "(available: offer_regex, offer_hybrid)."
+        )
+        raise SystemExit(2) from None
+
+    def import_one(text: str):
+        with factory() as session:
+            return create_offer_record(
+                session, text, parser=parser, embed=settings.embed_after_parse
+            )
+
+    return import_one
+
+
+def cmd_import_offer(
+    *,
+    settings: Settings | None = None,
+    factory=None,
+    fetcher=None,
+    importer=None,
+    text: str | None = None,
+    text_file: str | None = None,
+    url: str | None = None,
+    source: str | None = None,
+) -> int:
+    """Import one offer from pasted text, a text file, or an allowlisted URL.
+
+    The manual path for LinkedIn/Stagiaires (``--text``/``--text-file``) and
+    public Rekrute/Stagiaires pages (``--url``). URL imports are CLI-only,
+    HTTPS + domain allowlist (see ``services.offer_scrape``); fetched text is
+    saved under ``offers_raw_dir`` before parsing.
+    """
+    from app.services.offer_scrape import (
+        ScrapeError,
+        ScrapeReport,
+        check_offer_text,
+        extract_offer_text,
+        import_one_offer,
+        raw_stem_for_url,
+        save_raw_offer,
+        source_for_url,
+    )
+
+    if settings is None and factory is None:
+        settings, factory = _session_factory()
+    elif settings is None:
+        settings = get_settings()
+    elif factory is None:
+        factory = _session_factory()[1]
+
+    report = ScrapeReport(source=source or "manual")
+    resolved_text: str | None = None
+    resolved_url = ""
+
+    if text_file is not None:
+        try:
+            resolved_text = Path(text_file).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            report.failed += 1
+            report.count_error("text_file_unreadable")
+            print(report.summary())
+            logger.error("offer_import_failed reason=text_file_unreadable")
+            return 1
+        report.source = source or "manual"
+    elif url is not None:
+        resolved_url = url
+        report.source = source or source_for_url(url)
+        if fetcher is None:
+            from app.services.offer_scrape import PinnedHttpsFetcher
+
+            fetcher = PinnedHttpsFetcher(
+                timeout=settings.scrape_timeout_seconds,
+                max_bytes=settings.scrape_max_bytes,
+            )
+        try:
+            page = fetcher.fetch(url)
+            resolved_text = extract_offer_text(page.text)
+            resolved_url = page.url
+            save_raw_offer(
+                settings.offers_raw_dir,
+                raw_stem_for_url(resolved_url),
+                resolved_text,
+                source=report.source,
+                source_url=resolved_url,
+            )
+        except ScrapeError as exc:
+            report.failed += 1
+            report.count_error(exc.code)
+            print(report.summary())
+            logger.warning("offer_import_failed reason=%s url=%s", exc.code, url)
+            return 1
+    else:
+        resolved_text = text or ""
+
+    if importer is None:
+        importer = _default_offer_importer(settings, factory)
+
+    try:
+        check_offer_text(resolved_text or "")
+    except ScrapeError as exc:
+        report.failed += 1
+        report.count_error(exc.code)
+        print(report.summary())
+        return 1
+
+    before_imported, before_duplicate = report.imported, report.duplicate
+    ok = import_one_offer(importer, resolved_text or "", report)
+    if ok:
+        if report.imported > before_imported:
+            print(f"imported\t{report.source}\t{resolved_url or '-'}")
+        elif report.duplicate > before_duplicate:
+            print(f"duplicate\t{report.source}\t{resolved_url or '-'}")
+    print(report.summary())
+    return 1 if report.failed else 0
+
+
+def cmd_scrape_offers(
+    *,
+    source: str = "rekrute",
+    pages: int = 1,
+    limit: int = 20,
+    dry_run: bool = False,
+    delay_seconds: float | None = None,
+    settings: Settings | None = None,
+    factory=None,
+    fetcher=None,
+    importer=None,
+    sleeper=None,
+) -> int:
+    """Discover offers on a source's listing pages and import them.
+
+    Requests are delayed by at least 2 seconds (``--delay-seconds``), use an
+    identifiable User-Agent, and are pinned to validated public IPs on
+    allowlisted HTTPS hosts. ``--dry-run`` lists discovered offer URLs only.
+    One bad page never stops the batch; a summary line is always printed.
+    """
+    from app.services.offer_scrape import (
+        SCRAPE_SOURCES,
+        PinnedHttpsFetcher,
+        ScrapeError,
+        ScrapeReport,
+        check_offer_text,
+        discover_source_links,
+        extract_offer_text,
+        import_one_offer,
+        polite_fetch,
+        save_raw_offer,
+        scrape_listing_url,
+    )
+
+    if source not in SCRAPE_SOURCES:
+        print(
+            f"Unsupported scrape source: {source} "
+            f"(available: {', '.join(SCRAPE_SOURCES)})."
+        )
+        return 2
+    if settings is None and factory is None:
+        settings, factory = _session_factory()
+    elif settings is None:
+        settings = get_settings()
+    elif factory is None and not dry_run and importer is None:
+        factory = _session_factory()[1]
+
+    delay = settings.scrape_delay_seconds if delay_seconds is None else delay_seconds
+    if delay < 2.0:
+        print(f"Scrape delay must be at least 2 seconds (got {delay}).")
+        return 2
+    if pages < 1 or limit < 1:
+        print("pages and limit must be >= 1.")
+        return 2
+    if sleeper is None:
+        sleeper = time.sleep
+    if fetcher is None:
+        fetcher = PinnedHttpsFetcher(
+            timeout=settings.scrape_timeout_seconds,
+            max_bytes=settings.scrape_max_bytes,
+        )
+
+    report = ScrapeReport(source=source, dry_run=dry_run)
+    state: dict = {}
+    links: list = []
+    seen_urls: set[str] = set()
+
+    for page_no in range(1, pages + 1):
+        try:
+            listing = polite_fetch(
+                fetcher,
+                scrape_listing_url(source, page_no),
+                sleeper=sleeper,
+                delay=delay,
+                state=state,
+            )
+        except ScrapeError as exc:
+            report.failed += 1
+            report.count_error(exc.code)
+            logger.warning(
+                "scrape_listing_failed page=%d reason=%s", page_no, exc.code
+            )
+            break
+        for link in discover_source_links(source, listing.text):
+            if link.url not in seen_urls:
+                seen_urls.add(link.url)
+                links.append(link)
+        if len(links) >= limit:
+            break
+
+    links = links[:limit]
+    report.discovered = len(links)
+    report.urls = [link.url for link in links]
+
+    if dry_run:
+        for url in report.urls:
+            print(f"discovered\t{url}")
+        print(report.summary())
+        return 1 if report.failed else 0
+
+    if importer is None:
+        importer = _default_offer_importer(settings, factory)
+
+    for link in links:
+        try:
+            detail = polite_fetch(
+                fetcher, link.url, sleeper=sleeper, delay=delay, state=state
+            )
+        except ScrapeError as exc:
+            report.failed += 1
+            report.count_error(exc.code)
+            logger.warning(
+                "scrape_detail_failed reason=%s url=%s", exc.code, link.url
+            )
+            continue
+        text = extract_offer_text(detail.text)
+        try:
+            check_offer_text(text)
+        except ScrapeError as exc:
+            report.failed += 1
+            report.count_error(exc.code)
+            logger.warning(
+                "scrape_extract_failed reason=%s url=%s", exc.code, link.url
+            )
+            continue
+        save_raw_offer(
+            settings.offers_raw_dir,
+            f"{source}-{link.external_id}" if link.external_id else link.url,
+            text,
+            source=source,
+            source_url=link.url,
+        )
+        before_imported, before_duplicate = report.imported, report.duplicate
+        if import_one_offer(importer, text, report):
+            if report.imported > before_imported:
+                print(f"imported\t{link.url}")
+            elif report.duplicate > before_duplicate:
+                print(f"duplicate\t{link.url}")
+
+    print(report.summary())
+    return 1 if report.failed else 0
+
+
 def cmd_purge(days: int | None, confirmed: bool) -> int:
     settings, factory = _session_factory()
     retention = days if days is not None else settings.retention_days
@@ -403,6 +679,46 @@ def main(argv: list[str] | None = None) -> int:
         help="with --backfill: only mail newer than N days (IMAP SINCE)",
     )
 
+    scrape = sub.add_parser(
+        "scrape-offers",
+        help="import offers from Rekrute/MarocAnnonces (delayed, allowlisted, CLI-only)",
+    )
+    scrape.add_argument(
+        "--source", default="rekrute", choices=["rekrute", "marocannonces"]
+    )
+    scrape.add_argument("--pages", type=int, default=1)
+    scrape.add_argument("--limit", type=int, default=20)
+    scrape.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="list discovered offer URLs; fetch no details, write nothing",
+    )
+    scrape.add_argument(
+        "--delay-seconds",
+        type=float,
+        default=None,
+        help="seconds between requests (default: config, minimum 2)",
+    )
+
+    imp = sub.add_parser(
+        "import-offer",
+        help="import one offer from --text, --text-file or --url",
+    )
+    imp_input = imp.add_mutually_exclusive_group(required=True)
+    imp_input.add_argument("--text", default=None, help="offer text")
+    imp_input.add_argument("--text-file", default=None, help="UTF-8 text file")
+    imp_input.add_argument(
+        "--url",
+        default=None,
+        help="allowlisted HTTPS offer URL (rekrute.com / stagiaires.ma / linkedin.com)",
+    )
+    imp.add_argument(
+        "--source",
+        default=None,
+        choices=["manual", "rekrute", "marocannonces", "stagiaires", "linkedin"],
+        help="provenance label (default: inferred for --url, else manual)",
+    )
+
     args = parser.parse_args(argv)
     if args.command == "ingest":
         return cmd_ingest(args.paths)
@@ -432,6 +748,21 @@ def main(argv: list[str] | None = None) -> int:
             backfill=args.backfill or args.backfill_days is not None,
             backfill_days=args.backfill_days,
             status_only=args.status,
+        )
+    if args.command == "scrape-offers":
+        return cmd_scrape_offers(
+            source=args.source,
+            pages=args.pages,
+            limit=args.limit,
+            dry_run=args.dry_run,
+            delay_seconds=args.delay_seconds,
+        )
+    if args.command == "import-offer":
+        return cmd_import_offer(
+            text=args.text,
+            text_file=args.text_file,
+            url=args.url,
+            source=args.source,
         )
     return 2
 

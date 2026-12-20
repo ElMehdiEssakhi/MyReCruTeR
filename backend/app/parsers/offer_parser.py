@@ -243,6 +243,40 @@ _COMPANY = re.compile(
     r"(?i:rejoignez|chez|join)\s+([A-Z][\w&.'-]*(?:\s+[A-Z][\w&.'-]*){0,3})"
 )
 _PLACEHOLDER_COMPANY = re.compile(r"\[(?!EMAIL\]|PHONE\])[^\]]{2,30}\]")
+# Labeled metadata lines some boards append at the end of the ad
+# ("Entreprise : Manpower maroc"). Used only as a last-resort fallback.
+_LABELED_COMPANY = re.compile(
+    r"(?im)^[ \t]*(entreprise|soci[ée]t[ée]|company|annonceur)\s*:\s*(.+)$"
+)
+_LABELED_COMPANY_REJECT = {
+    "confidentiel", "confidentielle", "non disponible", "n/a", "-", "nc",
+}
+_LABELED_COMPANY_CUT = re.compile(
+    r"\s+(?:t[ée]l[ée]phone|suivez|suivre|site web|http)\b.*$", re.I
+)
+
+
+def _labeled_company(text: str) -> str:
+    """Company from a labeled ``Entreprise :``/``Annonceur :`` line, if usable.
+
+    ``Entreprise``/``Société``/``Company`` win over ``Annonceur``; values
+    like ``Confidentiel`` or ``Non disponible`` count as missing. The value
+    is cut at the next metadata label glued onto the same line.
+    """
+    by_label: dict[str, str] = {}
+    for match in _LABELED_COMPANY.finditer(text):
+        label = fold(match.group(1))
+        value = _LABELED_COMPANY_CUT.split(match.group(2).strip())[0]
+        value = value.strip().rstrip(".,;")[:60].strip()
+        if not value or not any(ch.isalpha() for ch in value):
+            continue
+        if value.startswith("[") or fold(value) in _LABELED_COMPANY_REJECT:
+            continue
+        by_label.setdefault(label, value)
+    for label in ("entreprise", "societe", "company", "annonceur"):
+        if label in by_label:
+            return by_label[label]
+    return ""
 
 
 
@@ -484,6 +518,11 @@ def extract_company(text: str) -> str:
     match = _COMPANY.search(text)
     if match:
         return match.group(1).strip()
+    # Labeled metadata line ("Entreprise : ...") beats guessing from a
+    # bare header line, which on board pages is often navigation chrome.
+    labeled = _labeled_company(text)
+    if labeled:
+        return labeled
     # Bare line right after the title line (common in real ads):
     # "Atlas Data Solutions" on its own line under the title.
     for line in lines[1:4]:

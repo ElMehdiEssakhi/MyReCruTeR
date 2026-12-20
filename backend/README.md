@@ -160,6 +160,12 @@ python -m app.cli mail-fetch --dry-run   # login + preview; writes nothing
 python -m app.cli mail-fetch --once      # one poll into data/inbox/
 python -m app.cli mail-fetch --loop      # poll forever (MAIL_POLL_SECONDS)
 python -m app.cli mail-fetch --status    # written/skipped/failed counters
+
+# offer import (CLI-only; see "Offer import" below)
+python -m app.cli scrape-offers --source rekrute --pages 1 --limit 20 --dry-run
+python -m app.cli scrape-offers --source rekrute --pages 1 --limit 20
+python -m app.cli import-offer --text-file .\offer.txt   # LinkedIn / Stagiaires: paste text
+python -m app.cli import-offer --url https://www.rekrute.com/fr/offre-emploi-...-123.html
 ```
 
 Windows task equivalents:
@@ -634,6 +640,44 @@ Behavior details:
 - A non-CV PDF that reaches the label (invoice, contract) still becomes a
   document — the label/filter is the guard. Its `mail-<uid>-` filename makes
   it findable and deletable via the existing document delete endpoint.
+
+### Offer import (`scrape-offers` / `import-offer`)
+
+CLI-only front doors into the existing offer pipeline: extracted text goes
+through the same parser/storage as `POST /offers`, so scraped offers appear
+in the Offers tab and match like manual ones. Matching and the frontend are
+unchanged. Runs are one-off/manual (no poller daemon).
+
+- `scrape-offers --source rekrute|marocannonces [--pages N] [--limit 20]
+  [--dry-run]`: discovers offer links on the source's listing pages
+  (Rekrute `p=1..N`; MarocAnnonces category pages), fetches each detail
+  page, strips header/nav/footer/"similar offers" boilerplate
+  (title zone + `<main>` content where present), saves the cleaned text to
+  `data/offers_raw/<source>-<id>.txt`, and imports it. `--dry-run` lists the
+  discovered URLs only. Requests are delayed ≥2 s (`--delay-seconds`,
+  default `SCRAPE_DELAY_SECONDS`), use an identifiable User-Agent
+  (`MyReCruTeR-ATS/1.0`), and time out / cap size
+  (`SCRAPE_TIMEOUT_SECONDS`, `SCRAPE_MAX_BYTES`). One bad page never stops
+  the batch; the run ends with `imported/duplicate/failed` + reason counts.
+  Sites that block automated fetching (observed 403: emploi.ma,
+  ma.indeed.com, stagiaires.ma) are not auto-discovered — import those ads
+  manually with `import-offer`.
+- `import-offer (--text TEXT | --text-file PATH | --url URL)`: manual path
+  for LinkedIn/Stagiaires — paste the ad text, or fetch a public page.
+  `--url` is HTTPS-only, restricted to an allowlist
+  (`rekrute.com`, `marocannonces.com`, `stagiaires.ma`, `linkedin.com` +
+  `www`), with the host
+  resolved once, private/reserved IPs refused, the connection pinned to a
+  validated IP, and every redirect re-validated. There is deliberately no
+  URL-fetching API endpoint (SSRF surface stays CLI-only).
+- Dedupe is the offer store's existing normalized-text hash: re-running a
+  scrape or re-importing the same ad returns the existing row
+  (`duplicate=…`). Cross-posted ads with different boilerplate will not
+  dedupe by hash; delete the duplicate offer manually if needed.
+- `data/offers_raw/` holds fetched third-party ad text: it is local runtime
+  data (gitignored via `data/`) — never commit it. Check each site's terms
+  before automating collection; LinkedIn ads are imported by pasting text,
+  not by scraping.
 
 ## 10. Privacy map
 

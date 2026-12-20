@@ -271,6 +271,63 @@ class OfferParserUnitTests(unittest.TestCase):
         self.assertNotIn("missing_company", result["meta"]["warnings"])
         self.assertNotIn("missing_location", result["meta"]["warnings"])
 
+    def test_labeled_entreprise_line_fills_company(self) -> None:
+        # Boards like MarocAnnonces append a metadata block at the end of
+        # the ad; the company must come from there when the header has none.
+        dictionary = SkillDictionary(
+            [{"canonical": "Python", "aliases": ["python"]}]
+        )
+        text = (
+            "Agent hammam\n"
+            "Agadir\n"
+            "Pour le compte de l'un de nos clients, nous recrutons un agent hammam.\n"
+            "Profil recherché : sens du service, discrétion et professionnalisme.\n"
+            "Domaine : Tourisme / Hôtellerie\n"
+            "Contrat : Interim\n"
+            "Entreprise : Manpower maroc\n"
+            "Salaire : A discuter\n"
+            "Ville : Agadir\n"
+        )
+        result = DeterministicOfferParser().parse(
+            text, dictionary=dictionary, degree_rows=()
+        )
+        offer = result["offer"]
+        self.assertEqual(offer["company"], "Manpower maroc")
+        self.assertNotIn("missing_company", result["meta"]["warnings"])
+        self.assertNotIn("company", result["meta"]["needs_review"])
+
+    def test_annonceur_line_is_cut_at_next_label(self) -> None:
+        dictionary = SkillDictionary(
+            [{"canonical": "Python", "aliases": ["python"]}]
+        )
+        text = (
+            "Comptable confirmé\n"
+            "Mohammedia\n"
+            "Nous recrutons un comptable confirmé pour un cabinet.\n"
+            "Annonceur : F2A Appro Management Téléphone : Non disponible\n"
+        )
+        result = DeterministicOfferParser().parse(
+            text, dictionary=dictionary, degree_rows=()
+        )
+        self.assertEqual(result["offer"]["company"], "F2A Appro Management")
+
+    def test_confidentiel_company_stays_missing(self) -> None:
+        dictionary = SkillDictionary(
+            [{"canonical": "Python", "aliases": ["python"]}]
+        )
+        text = (
+            "Responsable import-export\n"
+            "Berrechid\n"
+            "Nous recrutons un responsable import-export.\n"
+            "Entreprise : Confidentiel\n"
+            "Contrat : CDI\n"
+        )
+        result = DeterministicOfferParser().parse(
+            text, dictionary=dictionary, degree_rows=()
+        )
+        self.assertEqual(result["offer"]["company"], "")
+        self.assertIn("company", result["meta"]["needs_review"])
+
 
 class OfferApiTests(DatabaseTestCase):
     def setUp(self) -> None:
