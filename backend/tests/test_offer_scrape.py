@@ -254,6 +254,40 @@ class ExtractionTests(unittest.TestCase):
         lines = [ln for ln in text.splitlines() if ln.strip()]
         self.assertEqual(lines[0], "Agent commercial")
 
+    def test_profil_card_outside_main_is_captured(self) -> None:
+        # Rekrute puts PROFIL RECHERCHE in a sidebar card outside <main>;
+        # contract/experience/degree must still reach the parser.
+        page = """
+        <html><body>
+          <div id="BlocTitreAnnonce"><p>Comptable - Casablanca</p><p>ACME</p></div>
+          <main><p>Missions de comptable fournisseur.</p></main>
+          <aside><div class="jo-card" id="BloccoupdoeilDetail">
+            <div>PROFIL RECHERCHE</div>
+            <div>Experience Intermediaire (3 a 5 ans)</div>
+            <div>Contrat CDI</div>
+            <div>Niveau d'etude Bac +3 minimum</div>
+          </div></aside>
+        </body></html>
+        """
+        text = extract_offer_text(page)
+        self.assertIn("PROFIL RECHERCHE", text)
+        self.assertIn("Contrat CDI", text)
+        self.assertIn("Bac +3", text)
+
+    def test_marocannonces_footer_is_cut(self) -> None:
+        page = """
+        <html><body><p>Agent hammam</p><p>Agadir</p>
+        <p>Nous recrutons un agent hammam a Agadir.</p>
+        <p>Offres emploi par ville</p><p>Casablanca</p><p>Marrakech</p>
+        <p>VOULEZ-VOUS LES REJOINDRE ?</p>
+        <p>© 2000 - 2026 MarocAnnonces.com, Tous droits reserves</p>
+        </body></html>
+        """
+        text = extract_offer_text(page)
+        self.assertIn("agent hammam a Agadir", text)
+        self.assertNotIn("Marrakech", text)
+        self.assertNotIn("Rabat", text)
+
     def test_discover_links_dedupes_and_extracts_id(self) -> None:
         links = discover_rekrute_links(LISTING_HTML)
         self.assertEqual(

@@ -112,7 +112,7 @@ _DROP_EXACT = {
     "se connecter", "je me connecte", "créer un compte",
     # MarocAnnonces header/breadcrumb chrome (exact menu labels only;
     # ad body lines are never exactly these words).
-    "mes favoris", "connexion", "inscription", "faq", "contact",
+    "mes favoris", "mon compte", "connexion", "inscription", "faq", "contact",
     "maroc annonces.com", "auto-moto", "immobilier", "multi services",
     "ventes diverses", "multimédia", "boutiques recruteurs",
     "vente immobilier", "location immobilier", "emploi",
@@ -126,6 +126,9 @@ _DROP_PREFIXES = (
 _CUT_MARKERS = (
     "offres similaires", "annonces similaires", "similar offers",
     "offres qui pourraient vous intéresser",
+    # MarocAnnonces footer blocks that follow the ad body.
+    "offres emploi par ville", "voulez-vous les rejoindre",
+    "publiez votre annonce", "tous droits reserves", "nos clients voir plus",
 )
 
 
@@ -340,29 +343,41 @@ def source_for_url(url: str) -> str:
 class _OfferTextExtractor(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
-        self._stack: list[tuple[str, bool, bool, bool]] = []
-        # (tag, is_skip, is_main_root, is_title_root)
+        self._stack: list[tuple[str, bool, bool, bool, bool]] = []
+        # (tag, is_skip, is_main_root, is_title_root, is_profil_root)
         self.title_lines: list[str] = []
         self.main_lines: list[str] = []
+        self.profil_lines: list[str] = []
         self.all_lines: list[str] = []
         self.doc_title: str = ""
         self._buf_title: list[str] = []
         self._buf_main: list[str] = []
+        self._buf_profil: list[str] = []
         self._buf_all: list[str] = []
         self._buf_doctitle: list[str] = []
 
-    def _flags(self) -> tuple[bool, bool, bool]:
-        skip = main = title = False
-        for _tag, is_skip, is_main, is_title in self._stack:
-            skip = skip or is_skip
+    def _flags(self) -> tuple[bool, bool, bool, bool]:
+        skip = main = title = profil = False
+        profil_idx = next(
+            (i for i, item in enumerate(self._stack) if item[4]), None
+        )
+        for idx, (_tag, is_skip, is_main, is_title, is_profil) in enumerate(
+            self._stack
+        ):
+            # Inside the profil card, ancestor chrome tags (e.g. the
+            # sidebar <aside>) must not suppress the card's own text.
+            if profil_idx is None or idx >= profil_idx:
+                skip = skip or is_skip
             main = main or is_main
             title = title or is_title
-        return skip, main, title
+            profil = profil or is_profil
+        return skip, main, title, profil
 
     def _flush(self) -> None:
         for buf, out in (
             (self._buf_title, self.title_lines),
             (self._buf_main, self.main_lines),
+            (self._buf_profil, self.profil_lines),
             (self._buf_all, self.all_lines),
         ):
             if buf:
@@ -379,7 +394,12 @@ class _OfferTextExtractor(HTMLParser):
         attr = dict(attrs)
         is_main = tag == "main"
         is_title = attr.get("id") == "BlocTitreAnnonce"
-        self._stack.append((tag, tag in _SKIP_TAGS, is_main, is_title))
+        # Rekrute puts the PROFIL RECHERCHE card in the sidebar, outside
+        # <main>; capture it as its own zone so contract/experience land.
+        is_profil = attr.get("id") == "BloccoupdoeilDetail"
+        self._stack.append(
+            (tag, tag in _SKIP_TAGS, is_main, is_title, is_profil)
+        )
 
     def handle_startendtag(self, tag: str, attrs) -> None:
         if tag in _BLOCK_TAGS or tag == "br":
@@ -388,7 +408,7 @@ class _OfferTextExtractor(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag in _BLOCK_TAGS:
             self._flush()
-        elif tag == "a" and any(item[3] for item in self._stack):
+        elif tag == "a" and any(item[3] or item[4] for item in self._stack):
             # Title-zone action links (like/follow/see-all) sit inline in a
             # block; flushing per link lets the cleaner drop them by line.
             self._flush()
@@ -403,7 +423,7 @@ class _OfferTextExtractor(HTMLParser):
         if self._stack and self._stack[-1][0] == "title":
             self._buf_doctitle.append(data)
             return
-        skip, in_main, in_title = self._flags()
+        skip, in_main, in_title, in_profil = self._flags()
         if skip:
             return
         text = data if data.endswith(" ") else data + " "
@@ -412,6 +432,8 @@ class _OfferTextExtractor(HTMLParser):
             self._buf_main.append(text)
         if in_title:
             self._buf_title.append(text)
+        if in_profil:
+            self._buf_profil.append(text)
 
     def finish(self) -> None:
         self._flush()
@@ -449,9 +471,15 @@ def extract_offer_text(page_html: str) -> str:
     parser = _OfferTextExtractor()
     parser.feed(page_html)
     parser.finish()
-    if parser.title_lines or parser.main_lines:
-        lines = clean_offer_lines(parser.title_lines) + clean_offer_lines(
-            parser.main_lines
+    if parser.title_lines or parser.main_lines or parser.profil_lines:
+        main_clean = clean_offer_lines(parser.main_lines)
+        # If a layout nests the profil card inside <main>, avoid repeats.
+        profil_extra = [
+            ln for ln in clean_offer_lines(parser.profil_lines)
+            if ln not in main_clean
+        ]
+        lines = (
+            clean_offer_lines(parser.title_lines) + main_clean + profil_extra
         )
     else:
         lines = clean_offer_lines(parser.all_lines)
