@@ -10,12 +10,15 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt ./
+COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY alembic.ini ./
-COPY alembic ./alembic
-COPY app ./app
+COPY backend/alembic.ini ./
+COPY backend/alembic ./alembic
+COPY backend/app ./app
+# Classification d'un CV : le service backend réutilise ces paquets de la racine.
+COPY field_classifier ./field_classifier
+COPY syntax ./syntax
 
 EXPOSE 8000
 

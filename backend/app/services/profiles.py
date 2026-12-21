@@ -270,6 +270,8 @@ def search_profiles(
                 ),
                 "is_currently_employed": profile.is_currently_employed,
                 "gap_months_max": profile.gap_months_max,
+                "field": profile.field,
+                "field_score": profile.field_score,
                 "gaps": profile.gaps,
                 "quality": profile.quality,
                 "skills": skills_by_parse.get(profile.parse_id, []),

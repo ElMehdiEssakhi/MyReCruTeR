@@ -836,6 +836,8 @@ def normalize_parse(
     cv: dict[str, Any],
     settings: Settings,
     run_date: date | None = None,
+    field: str | None = None,
+    field_score: float | None = None,
 ) -> NormalizeStats:
     """Replace the derived rows of one parse. Caller owns the transaction."""
     run_date = run_date or datetime.now(timezone.utc).date()
@@ -1135,6 +1137,8 @@ def normalize_parse(
         is_currently_employed=is_currently_employed,
         gaps=gaps if gaps else (None if suppress_gaps else []),
         gap_months_max=gap_max,
+        field=field,
+        field_score=field_score,
         quality=quality,
         normalizer_version=NORMALIZER_VERSION,
     )

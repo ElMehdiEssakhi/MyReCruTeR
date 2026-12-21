@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from app.models import Document, Parse, TextExtraction
+from app.models import Document, Parse, Profile, TextExtraction
 from app.worker import InboxWorker, bind_repository
 from tests.base import (
     DatabaseTestCase,
@@ -70,6 +70,12 @@ class IngestionTests(DatabaseTestCase):
             self.assertEqual(parse.cv["identity"]["phone_e164"], "+212612345678")
             self.assertTrue(parse.is_current)
             self.assertIn("identity.full_name", parse.meta["needs_review"])
+            profile = session.scalar(
+                select(Profile).where(Profile.parse_id == parse.id)
+            )
+            self.assertIsNotNone(profile)
+            self.assertIsNotNone(profile.field)
+            self.assertTrue(0.0 <= profile.field_score <= 1.0)
 
     def test_duplicate_hash_is_skipped_and_kept(self) -> None:
         pdf = make_pdf(CV_TEXT)

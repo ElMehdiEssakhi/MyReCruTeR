@@ -312,6 +312,7 @@ class ApiTests(DatabaseTestCase):
         uploaded = self._upload()
         self.assertEqual(uploaded.status_code, 201, uploaded.text)
         parse_id = uploaded.json()["current_parse"]["id"]
+        self.assertIsNotNone(uploaded.json()["field"])
 
         hit = self.client.get(
             "/profiles", headers=AUTH, params={"q": "python cobol"}
@@ -322,6 +323,7 @@ class ApiTests(DatabaseTestCase):
         )
         # The old vector ranking exposed a distance; it is gone.
         self.assertNotIn("distance", hit.json()["items"][0])
+        self.assertIsNotNone(hit.json()["items"][0]["field"])
 
         miss = self.client.get(
             "/profiles", headers=AUTH, params={"q": "cobol fortran"}

@@ -39,6 +39,13 @@ class Settings(BaseSettings):
     parser: str = "regex_basic"
     repository: str = "sqlalchemy"
 
+    # CV domain classification on stored parse text. "auto" uses the trained
+    # model when it loads and falls back to the keyword baseline; "baseline"
+    # and "model" force one path; "off" skips. Empty model path means
+    # field_classifier/model.joblib at the repository root.
+    field_classifier_method: Literal["auto", "baseline", "model", "off"] = "auto"
+    field_classifier_model: str = ""
+
     # Embed the chunks right after a parse is stored (ingest, reextract and
     # reparse). The parse is committed first: an unavailable embedding model
     # records EMBEDDING_FAILED but never loses the parse. Tests and batch

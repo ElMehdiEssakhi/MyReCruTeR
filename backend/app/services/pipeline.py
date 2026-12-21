@@ -26,6 +26,7 @@ from app.models import Document, Parse, TextExtraction
 from app.schemas.cv import SCHEMA_VERSION, CV, coerce_cv
 from app.schemas.meta import Meta, coerce_meta
 from app.services.embeddings import EmbeddingError, EmbeddingStats, embed_chunks
+from app.services.field_classification import classify_text
 from app.services.files import FileStore, sha256_bytes
 from app.services.normalize import normalize_parse
 
@@ -341,12 +342,15 @@ class DocumentPipeline:
             meta=meta.model_dump(mode="json"),
         )
         # Same transaction as the parse: a stored parse always has derived rows.
+        field, field_score = classify_text(text, self.settings)
         normalize_parse(
             self.session,
             parse_id=parse.id,
             document_id=document.id,
             cv=cv.to_dict(),
             settings=self.settings,
+            field=field,
+            field_score=field_score,
         )
         status = _parse_status(cv, meta)
         self.repository.set_status(document, status)

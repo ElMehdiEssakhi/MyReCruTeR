@@ -25,7 +25,7 @@ from sqlalchemy import select
 
 from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory
-from app.models import Document, Parse, utcnow
+from app.models import Document, Parse, TextExtraction, utcnow
 from app.services.deletion import hard_delete_document
 from app.services.embeddings import (
     EMBEDDING_MODEL,
@@ -34,6 +34,7 @@ from app.services.embeddings import (
     embed_offer_chunks,
 )
 from app.services.files import FileStore
+from app.services.field_classification import classify_text
 from app.services.normalize import normalize_parse
 from app.services.pipeline import DocumentPipeline
 from app.worker import bind_repository
@@ -148,22 +149,26 @@ def cmd_backfill_derived(
 
     with factory() as session:
         rows = session.execute(
-            select(Parse.id, Parse.document_id, Parse.cv)
+            select(Parse.id, Parse.document_id, Parse.cv, TextExtraction.text)
             .join(Document, Document.id == Parse.document_id)
+            .join(TextExtraction, TextExtraction.id == Parse.extraction_id)
             .where(Parse.is_current.is_(True), Document.deleted_at.is_(None))
         ).all()
 
     normalized = 0
     failed = 0
-    for parse_id, document_id, cv in rows:
+    for parse_id, document_id, cv, text in rows:
         with factory() as session:
             try:
+                field, field_score = classify_text(text or "", settings)
                 normalize_parse(
                     session,
                     parse_id=parse_id,
                     document_id=document_id,
                     cv=cv or {},
                     settings=settings,
+                    field=field,
+                    field_score=field_score,
                 )
                 session.commit()
                 normalized += 1

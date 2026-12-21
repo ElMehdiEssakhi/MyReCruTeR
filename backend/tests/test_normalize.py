@@ -82,7 +82,14 @@ CV = {
 }
 
 
-def seed_parse(session, cv: dict, settings) -> Parse:
+def seed_parse(
+    session,
+    cv: dict,
+    settings,
+    *,
+    field: str | None = None,
+    field_score: float | None = None,
+) -> Parse:
     document = Document(
         sha256=uuid.uuid4().hex,
         original_filename="cv.pdf",
@@ -120,6 +127,8 @@ def seed_parse(session, cv: dict, settings) -> Parse:
         cv=cv,
         settings=settings,
         run_date=RUN_DATE,
+        field=field,
+        field_score=field_score,
     )
     return parse
 
@@ -267,6 +276,17 @@ class IdentityRuleTests(unittest.TestCase):
 
 
 class NormalizeParseTests(DatabaseTestCase):
+    def test_stores_classification_fields(self) -> None:
+        with self.session() as session:
+            parse = seed_parse(
+                session, CV, self.settings, field="tech", field_score=0.75
+            )
+            session.commit()
+            profile = session.scalar(
+                select(Profile).where(Profile.parse_id == parse.id)
+            )
+            self.assertEqual((profile.field, profile.field_score), ("tech", 0.75))
+
     def test_writes_all_derived_rows(self) -> None:
         with self.session() as session:
             parse = seed_parse(session, CV, self.settings)

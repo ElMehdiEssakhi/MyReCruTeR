@@ -17,6 +17,7 @@ from sqlalchemy import (
     Computed,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -241,6 +242,8 @@ class Profile(Base):
         Boolean, nullable=False, default=False, server_default=sql_text("false")
     )
     gap_months_max: Mapped[int | None] = mapped_column(Integer)
+    field: Mapped[str | None] = mapped_column(String(32))
+    field_score: Mapped[float | None] = mapped_column(Float)
     gaps: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     quality: Mapped[dict[str, Any]] = mapped_column(
         JSONB,

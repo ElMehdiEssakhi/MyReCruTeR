@@ -81,7 +81,8 @@ def _detail(
 ) -> dict:
     extraction = repository.get_latest_extraction(document.id)
     parse = repository.get_current_parse(document.id)
-    return document_detail(document, extraction, parse)
+    profile = get_profile(session, parse.id) if parse is not None else None
+    return document_detail(document, extraction, parse, profile)
 
 
 def _embedding_payload(outcome: EmbeddingOutcome | None) -> dict:

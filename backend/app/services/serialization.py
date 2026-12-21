@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from app.models import Document, Offer, Parse, TextExtraction
+from app.models import Document, Offer, Parse, Profile, TextExtraction
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -58,6 +58,7 @@ def document_detail(
     document: Document,
     extraction: TextExtraction | None,
     parse: Parse | None,
+    profile: Profile | None = None,
 ) -> dict[str, Any]:
     payload = document_summary(document)
     payload.update(
@@ -66,6 +67,8 @@ def document_detail(
             "error_detail": document.error_detail,
             "extraction": extraction_payload(extraction),
             "current_parse": parse_payload(parse),
+            "field": profile.field if profile is not None else None,
+            "field_score": profile.field_score if profile is not None else None,
         }
     )
     return payload

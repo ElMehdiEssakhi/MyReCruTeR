@@ -26,8 +26,9 @@ services:
   app:
     profiles: ["app"]
     build:
-      context: .
-      dockerfile: docker/app/Dockerfile
+      # racine du dépôt : l'image copie aussi field_classifier/ et syntax/.
+      context: ..
+      dockerfile: backend/docker/app/Dockerfile
     restart: unless-stopped
     env_file:
       - .env
