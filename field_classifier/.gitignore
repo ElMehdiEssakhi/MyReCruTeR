@@ -1,0 +1,8 @@
+# Sécurité : aucune donnée ni modèle dans Git
+*.joblib
+*.csv
+texts/
+reports/
+private/
+authorization.json
+__pycache__/
