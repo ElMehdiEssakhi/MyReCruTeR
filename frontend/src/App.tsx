@@ -1,86 +1,69 @@
-import { useState } from "react";
-import { API_BASE } from "./api";
-import { Banner } from "./components/Banner";
-import { Tabs, type TabItem } from "./components/Tabs";
-import { DocumentDetailTab } from "./tabs/DocumentDetailTab";
-import { DocumentsTab } from "./tabs/DocumentsTab";
-import { OffersTab } from "./tabs/OffersTab";
-import { ProfileDetailTab } from "./tabs/ProfileDetailTab";
-import { ProfilesTab } from "./tabs/ProfilesTab";
-import { UploadTab } from "./tabs/UploadTab";
+import { useEffect, useState } from "react";
+import { apiFetch } from "./api";
+import { Sidebar, type ApiState, type View } from "./components/Sidebar";
 import type { ProfileItem } from "./types";
-
-const TABS: readonly TabItem[] = [
-  { id: "upload", label: "1. Upload" },
-  { id: "documents", label: "2. Documents" },
-  { id: "detail", label: "3. Document detail" },
-  { id: "profiles", label: "4. Profiles" },
-  { id: "profile", label: "5. Profile detail" },
-  { id: "offers", label: "6. Offers" },
-  {
-    id: "search",
-    label: "7. Search — not implemented",
-    disabled: true,
-    title:
-      "Offer search (GET/POST /search) and the shortlist/reject feedback endpoint do not exist in the backend",
-  },
-];
+import { CandidatesView } from "./views/CandidatesView";
+import { ImportView } from "./views/ImportView";
+import { OffersView } from "./views/OffersView";
 
 export default function App() {
-  const [tab, setTab] = useState("upload");
+  const [view, setView] = useState<View>("candidates");
   const [documentId, setDocumentId] = useState<string | null>(null);
   const [profile, setProfile] = useState<ProfileItem | null>(null);
+  const [apiState, setApiState] = useState<ApiState>("unknown");
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<unknown>("/meta/registries")
+      .then(() => {
+        if (!cancelled) setApiState("ok");
+      })
+      .catch(() => {
+        if (!cancelled) setApiState("down");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function openDocument(id: string) {
     setDocumentId(id);
-    setTab("detail");
+    setView("import");
   }
 
-  function openProfile(item: ProfileItem) {
-    setProfile(item);
-    setTab("profile");
-  }
-
-  function documentDeleted() {
-    setDocumentId(null);
-    // The Documents tab remounts, so its list refetches without the row.
-    setTab("documents");
-  }
+  // Esc closes the open dossier, unless the user is typing.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (view === "import" && documentId !== null) setDocumentId(null);
+      else if (view === "candidates" && profile !== null) setProfile(null);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [view, documentId, profile]);
 
   return (
-    <div className="min-h-screen">
-      <Banner />
-      <header className="flex flex-wrap items-baseline gap-3 border-b border-gray-300 px-3 py-2">
-        <h1 className="text-lg font-bold">CV ATS test UI</h1>
-        <span className="font-mono text-xs text-gray-600">{API_BASE}</span>
-      </header>
-
-      <Tabs items={TABS} active={tab} onSelect={setTab} />
-
-      <main className="p-3">
-        {tab === "upload" ? <UploadTab onOpen={openDocument} /> : null}
-        {tab === "documents" ? <DocumentsTab onOpen={openDocument} /> : null}
-        {tab === "detail" ? (
-          <DocumentDetailTab
-            documentId={documentId}
-            onOpen={openDocument}
-            onDeleted={documentDeleted}
+    <div className="shell">
+      <Sidebar view={view} onChange={setView} apiState={apiState} />
+      <main className="workspace">
+        {view === "candidates" ? (
+          <CandidatesView
+            selected={profile}
+            onSelect={setProfile}
+            onOpenDocument={openDocument}
           />
         ) : null}
-        {tab === "profiles" ? <ProfilesTab onOpen={openProfile} /> : null}
-        {tab === "profile" ? (
-          <ProfileDetailTab profile={profile} onOpenDocument={openDocument} />
+        {view === "offers" ? <OffersView /> : null}
+        {view === "import" ? (
+          <ImportView
+            documentId={documentId}
+            onOpenDocument={setDocumentId}
+            onCloseDocument={() => setDocumentId(null)}
+          />
         ) : null}
-        {tab === "offers" ? <OffersTab /> : null}
       </main>
-
-      <footer className="border-t border-gray-300 px-3 py-2 text-xs text-gray-600">
-        A disabled tab means the endpoint is absent from{" "}
-        <code>{API_BASE}/openapi.json</code>. Missing today: the offer matcher{" "}
-        <code>GET/POST /search</code>, the shortlist/reject feedback endpoint,{" "}
-        <code>GET /profiles/&#123;id&#125;</code> and an endpoint for the raw
-        extracted text. No sorting or scoring is done in the browser.
-      </footer>
     </div>
   );
 }

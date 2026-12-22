@@ -1,22 +1,19 @@
 import type { ProfileOfferMatchesResponse } from "../types";
 import { ErrorBox } from "./ErrorBox";
 import { text } from "./Field";
-import {
-  FitBreakdown,
-  RequiredSkillsBreakdown,
-  scoreLabel,
-} from "./MatchBreakdown";
+import { MatchEvidence, MatchFit } from "./MatchBreakdown";
 import { Spinner } from "./Spinner";
+import { VerdictSpine } from "./VerdictSpine";
 
 /**
- * Ranked profile -> offers list, shared by the Profiles row expansion and
- * the Profile detail tab. Endpoint: GET /profiles/{parse_id}/matches.
+ * Ranked profile -> offers list, used by the candidate dossier.
+ * Endpoint: GET /profiles/{parse_id}/matches.
  */
 export function ProfileOfferMatches({
   data,
   loading,
   error,
-  emptyMessage = "No offers stored yet.",
+  emptyMessage = "Aucune offre enregistrée pour l'instant.",
 }: {
   data: ProfileOfferMatchesResponse | null;
   loading: boolean;
@@ -24,81 +21,59 @@ export function ProfileOfferMatches({
   emptyMessage?: string;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="stack">
       <ErrorBox error={error} title="GET /profiles/{id}/matches" />
-      {loading ? <Spinner label="GET /profiles/{id}/matches" /> : null}
+      {loading ? <Spinner label="Calcul des correspondances…" /> : null}
       {data === null ? null : (
         <>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-gray-600">
-            <span>
-              {data.offers_scored} offers scored · scoring{" "}
-              {data.scoring_version}
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            <span className="num">
+              {data.offers_scored} offres évaluées, scoring {data.scoring_version}
             </span>
             {data.semantic_available ? null : (
               <span
-                className="border border-amber-600 bg-amber-100 px-2 py-0.5 text-amber-900"
-                title="matching-2.0 needs current bge-m3 vectors on this profile and on every offer in the response; the whole response falls back to matching-1.1 rather than mixing scores."
+                className="badge border-review bg-review-wash text-review"
+                title="Le scoring 2.0 exige les vecteurs bge-m3 à jour sur ce profil et sur toutes les offres de la réponse ; sinon toute la réponse retombe en matching-1.1 plutôt que de mélanger deux scores."
               >
-                semantic off: {data.semantic_status}
+                Sémantique désactivée : {data.semantic_status}
                 {data.semantic_blocker_offer_id === null
                   ? ""
-                  : ` (offer ${data.semantic_blocker_offer_id.slice(0, 8)})`}
+                  : ` (offre ${data.semantic_blocker_offer_id.slice(0, 8)})`}
               </span>
             )}
           </div>
           {data.matches.length === 0 ? (
-            <p className="text-sm text-gray-600">{emptyMessage}</p>
+            <p className="text-sm text-muted">{emptyMessage}</p>
           ) : (
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="bg-gray-100 text-left">
-                  <th className="border border-gray-300 px-2 py-1">#</th>
-                  <th className="border border-gray-300 px-2 py-1">Offer</th>
-                  <th className="border border-gray-300 px-2 py-1">Score</th>
-                  <th className="border border-gray-300 px-2 py-1">
-                    Required skills
-                  </th>
-                  <th className="border border-gray-300 px-2 py-1">
-                    Languages / exp / edu
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.matches.map((match, index) => (
-                  <tr key={match.offer_id} className="align-top">
-                    <td className="border border-gray-300 px-2 py-1">
-                      {index + 1}
-                    </td>
-                    <td className="border border-gray-300 px-2 py-1">
-                      <div>{text(match.title)}</div>
-                      <div className="text-xs text-gray-600">
-                        {text(match.company)}
-                        {match.contract ? ` · ${match.contract}` : ""}
-                        {match.location ? ` · ${match.location}` : ""}
+            <ol className="stack" style={{ gap: 10 }}>
+              {data.matches.map((match) => (
+                <li
+                  key={match.offer_id}
+                  className="rounded border border-rule bg-sheet p-3"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="name break-words">{text(match.title)}</div>
+                      <div className="text-xs text-muted">
+                        {[match.company, match.contract, match.location]
+                          .filter((value) => value !== null && value !== "")
+                          .join(", ") || "—"}
                       </div>
                       {match.needs_review ? (
-                        <div className="mt-1 inline-block border border-amber-600 bg-amber-100 px-1 text-xs">
-                          needs_review
-                        </div>
+                        <span className="badge mt-1 border-review bg-review-wash text-review">
+                          À vérifier
+                        </span>
                       ) : null}
-                      <div className="break-all font-mono text-xs text-gray-500">
-                        {match.offer_id}
-                      </div>
-                    </td>
-                    <td className="border border-gray-300 px-2 py-1 font-bold">
-                      {match.score}
-                      {scoreLabel(match.score)}
-                    </td>
-                    <td className="border border-gray-300 px-2 py-1 text-xs">
-                      <RequiredSkillsBreakdown breakdown={match.breakdown} />
-                    </td>
-                    <td className="border border-gray-300 px-2 py-1 text-xs">
-                      <FitBreakdown breakdown={match.breakdown} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                    <VerdictSpine score={match.score} breakdown={match.breakdown} />
+                  </div>
+                  <div className="mt-2 flex flex-col gap-2 border-t border-rule pt-2">
+                    <MatchEvidence breakdown={match.breakdown} />
+                    <MatchFit breakdown={match.breakdown} />
+                  </div>
+                </li>
+              ))}
+            </ol>
           )}
         </>
       )}

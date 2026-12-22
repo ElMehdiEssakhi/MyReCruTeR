@@ -171,6 +171,9 @@ export interface DocumentDetail extends DocumentSummary {
   error_detail: string | null;
   extraction: Extraction | null;
   current_parse: Parse | null;
+  /** CV domain classifier output; null when the classifier was unavailable/off. */
+  field: string | null;
+  field_score: number | null;
   /** Only present on POST /documents: true when sha256 matched an existing row. */
   duplicate?: boolean;
   /** Only present on POST /documents/{id}/reparse: what the embed step did. */
@@ -546,6 +549,9 @@ export interface ProfileItem {
   skills: string[];
   languages: ProfileLanguageItem[];
   degree_levels: string[];
+  /** CV domain classifier output; null when the classifier was unavailable/off. */
+  field: string | null;
+  field_score: number | null;
 }
 
 export interface ProfileListResponse {

@@ -20,5 +20,5 @@ export function Elapsed({ since, until }: ElapsedProps) {
 
   const end = until ?? now;
   const seconds = Math.max(0, Math.floor((end - since) / 1000));
-  return <span className="font-mono text-xs text-gray-700">{seconds}s</span>;
+  return <span className="num text-xs text-muted">{seconds} s</span>;
 }

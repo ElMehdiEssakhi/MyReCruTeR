@@ -25,11 +25,11 @@ export function JsonTree({ value, name, depth = 0 }: JsonTreeProps) {
   if (Array.isArray(value)) {
     return (
       <details open={depth < 1} className="text-xs" style={indent}>
-        <summary className="cursor-pointer font-mono">
+        <summary className="mono cursor-pointer text-muted">
           {label}[{value.length}]
         </summary>
         {value.length === 0 ? (
-          <div className="font-mono text-gray-500">(empty array)</div>
+          <div className="mono text-muted">(tableau vide)</div>
         ) : (
           value.map((item, index) => (
             <JsonTree key={index} value={item} name={String(index)} depth={depth + 1} />
@@ -43,14 +43,14 @@ export function JsonTree({ value, name, depth = 0 }: JsonTreeProps) {
     const entries = Object.entries(value);
     return (
       <details open={depth < 1} className="text-xs" style={indent}>
-        <summary className="cursor-pointer font-mono">
+        <summary className="mono cursor-pointer text-muted">
           {label}
           {"{"}
           {entries.length}
           {"}"}
         </summary>
         {entries.length === 0 ? (
-          <div className="font-mono text-gray-500">(empty object)</div>
+          <div className="mono text-muted">(objet vide)</div>
         ) : (
           entries.map(([key, item]) => (
             <JsonTree key={key} value={item} name={key} depth={depth + 1} />
@@ -61,8 +61,8 @@ export function JsonTree({ value, name, depth = 0 }: JsonTreeProps) {
   }
 
   return (
-    <div className="font-mono" style={indent}>
-      {label}
+    <div className="mono" style={indent}>
+      <span className="text-muted">{label}</span>
       {primitive(value)}
     </div>
   );

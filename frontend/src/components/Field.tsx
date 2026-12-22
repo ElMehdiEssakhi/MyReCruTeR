@@ -15,9 +15,9 @@ export function Field({ label, value }: { label: string; value: ReactNode }) {
     value === null || value === undefined || value === "" ? "—" : value;
 
   return (
-    <div className="grid grid-cols-[14rem_1fr] gap-2 border-b border-gray-200 py-1 text-sm">
-      <div className="text-gray-600">{label}</div>
-      <div className="break-words">{shown}</div>
+    <div className="field">
+      <span>{label}</span>
+      <span>{shown}</span>
     </div>
   );
 }
